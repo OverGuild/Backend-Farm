@@ -8,40 +8,87 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-model Land {
-  id               String        @id @default(uuid())
-  walletAddress    String        @map("wallet_address") @unique
-  plotIndex        Int           @map("plot_index") @default(0)
-  soilQuality      Json?         @map("soil_quality")
-  seedType         String?       @map("seed_type")
-  growthStage      String        @map("growth_stage")
-  growthPoints     Int           @map("growth_points") @default(0)
-  taskStatus       Json?         @map("task_status")
-  plantedAt        DateTime?     @map("planted_at")
-  lastProgressAt   DateTime?     @map("last_progress_at")
-  readyAt          DateTime?     @map("ready_at")
-  bountyClaimedAt  DateTime?     @map("bounty_claimed_at")
-  metadata         Json?         @map("metadata")
-  createdAt        DateTime      @map("created_at") @default(now())
-  updatedAt        DateTime      @map("updated_at") @updatedAt
-  tasks            LandTask[]
+// --- IDENTITY & PROFILE ---
+model User {
+  id              String   @id @default(uuid())
+  walletAddress   String   @unique @map("wallet_address")
+  network         String   @default("sui") // 'sui', 'ethereum', 'polygon', etc
+  username        String?
+  avatar          String?  // URL or IPFS hash
+  xp              Int      @default(0)
+  reputationScore Int      @default(0) @map("reputation_score")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  plants          Plant[]
+  inventory       InventoryItem[]
+  missions        MissionLog[]
+  soulboundTokens SoulboundToken[]
 
-  @@map("lands")
+  @@map("users")
 }
 
-model LandTask {
-  id              String    @id @default(uuid())
-  walletAddress   String    @map("wallet_address")
-  taskCode        String    @map("task_code")
-  progress        Int       @default(0)
-  target          Int       @default(1)
-  status          String    @default("locked")
-  lastCompletedAt DateTime? @map("last_completed_at")
-  createdAt       DateTime  @map("created_at") @default(now())
-  updatedAt       DateTime  @map("updated_at") @updatedAt
-  land            Land      @relation(fields: [walletAddress], references: [walletAddress], onDelete: Cascade)
+// --- ECOLOGY (GAME CORE) ---
+model Plant {
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  type             String   // 'SOCIAL', 'TECH', 'BRAND', 'EMPTY'
+  stage            String   // 'EMPTY', 'SEED', 'SPROUT', 'TREE', 'FRUIT', 'DEAD'
+  lastInteractedAt DateTime @default(now()) @map("last_interacted_at")
+  plantedAt        DateTime @default(now()) @map("planted_at")
+  interactions     Int      @default(0) // Số lần được tưới
+  githubCommits    Int      @default(0) @map("github_commits") // Số lần bón phân code
+  isGoldBranch     Boolean  @default(false) @map("is_gold_branch") // Biến thể hiếm
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([walletAddress, taskCode])
-  @@map("land_tasks")
+  @@map("plants")
 }
 
+// --- INVENTORY & ECONOMY ---
+model InventoryItem {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  itemType  String   @map("item_type") // 'SEED_COMMON', 'SEED_RARE', 'WATER', 'FERTILIZER', 'FRUIT'
+  amount    Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, itemType])
+  @@map("inventory_items")
+}
+
+// --- MISSIONS ---
+model MissionLog {
+  id           String    @id @default(uuid())
+  userId       String    @map("user_id")
+  missionType  String    @map("mission_type") // 'DAILY_WATER', 'WEEKLY_HARVEST', 'HIDDEN_NIGHTOWL'
+  progress     Int       @default(0)
+  target       Int       // Mục tiêu (ví dụ: 3 lần)
+  status       String    // 'IN_PROGRESS', 'COMPLETED', 'CLAIMED'
+  resetAt      DateTime? @map("reset_at") // Thời gian reset (cho Daily/Weekly)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("mission_logs")
+}
+
+// --- SOULBOUND TOKENS (CV ON-CHAIN) ---
+model SoulboundToken {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  name        String   // e.g., "Solidity Expert", "Token2049 Veteran"
+  issuedAt    DateTime @default(now()) @map("issued_at")
+  metadata    Json?    // Chi tiết chứng chỉ
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("soulbound_tokens")
+}
