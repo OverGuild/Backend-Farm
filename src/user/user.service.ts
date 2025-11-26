@@ -19,9 +19,14 @@ export class UserService {
         reputationScore: true,
         createdAt: true,
         updatedAt: true,
+        lands: {
+          include: {
+            plant: true, // Include plant info for each land
+          },
+        },
         _count: {
           select: {
-            plants: true,
+            lands: true,
             inventory: true,
             missions: true,
             soulboundTokens: true,

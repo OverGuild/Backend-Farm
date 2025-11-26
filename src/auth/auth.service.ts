@@ -50,7 +50,7 @@ export class AuthService {
 
     this.nonces.delete(wallet);
 
-    // Upsert User và tự động tạo Garden nếu là lần đầu
+    // Upsert User và tự động tạo 1 Land + 1 Plant starter nếu là lần đầu
     const user = await this.prisma.user.upsert({
       where: { walletAddress: wallet },
       create: {
@@ -58,16 +58,22 @@ export class AuthService {
         network: network || 'sui',
         username: username || null,
         avatar: avatar || null,
-        // Tạo luôn 1 Plant starter (empty plot) khi đăng ký
-        plants: {
+        // Tạo 1 mảnh đất (plot 0) với 1 cây starter (SEED)
+        lands: {
           create: {
-            type: 'SOCIAL',
-            stage: 'EMPTY',
-            lastInteractedAt: new Date(),
-            plantedAt: new Date(),
-            interactions: 0,
-            githubCommits: 0,
-            isGoldBranch: false,
+            plotIndex: 0,
+            soilQuality: { fertility: 50, hydration: 50 },
+            plant: {
+              create: {
+                type: 'SOCIAL',
+                stage: 'SEED', // Bắt đầu từ SEED
+                lastInteractedAt: new Date(),
+                plantedAt: new Date(),
+                interactions: 0,
+                githubCommits: 0,
+                isGoldBranch: false,
+              },
+            },
           },
         },
       },
@@ -77,7 +83,11 @@ export class AuthService {
         ...(network && { network }),
       },
       include: {
-        plants: true, // Include plants trong response
+        lands: {
+          include: {
+            plant: true, // Include plant info
+          },
+        },
       },
     });
 
@@ -94,9 +104,10 @@ export class AuthService {
         avatar: user.avatar,
         xp: user.xp,
         reputationScore: user.reputationScore,
-        plantsCount: user.plants.length,
+        landsCount: user.lands.length,
+        plantsCount: user.lands.filter(l => l.plant !== null).length,
       },
-      isNewUser: user.plants.length === 1, // Nếu chỉ có 1 plot = new user
+      isNewUser: user.lands.length === 1, // Nếu chỉ có 1 land = new user
     };
   }
 }
