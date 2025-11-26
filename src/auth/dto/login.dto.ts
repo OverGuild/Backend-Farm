@@ -1,4 +1,4 @@
-import { IsEthereumAddress, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsEthereumAddress, IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class LoginDto {
   @IsEthereumAddress()
@@ -14,5 +14,14 @@ export class LoginDto {
 
   @IsString()
   @IsOptional()
-  username?: string; // Optional: User có thể đặt username lúc login
+  username?: string;
+
+  @IsString()
+  @IsOptional()
+  @IsIn(['sui', 'ethereum', 'polygon', 'bsc', 'arbitrum', 'optimism'])
+  network?: string; // Default: 'sui'
+
+  @IsString()
+  @IsOptional()
+  avatar?: string; // Avatar URL
 }

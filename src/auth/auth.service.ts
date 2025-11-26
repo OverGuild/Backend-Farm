@@ -25,7 +25,7 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    const { walletAddress, signature, nonce, username } = dto;
+    const { walletAddress, signature, nonce, username, network, avatar } = dto;
     const wallet = walletAddress.toLowerCase();
 
     const stored = this.nonces.get(wallet);
@@ -55,7 +55,9 @@ export class AuthService {
       where: { walletAddress: wallet },
       create: {
         walletAddress: wallet,
+        network: network || 'sui',
         username: username || null,
+        avatar: avatar || null,
         // Tạo luôn 1 Plant starter (empty plot) khi đăng ký
         plants: {
           create: {
@@ -71,6 +73,8 @@ export class AuthService {
       },
       update: {
         ...(username && { username }),
+        ...(avatar && { avatar }),
+        ...(network && { network }),
       },
       include: {
         plants: true, // Include plants trong response
@@ -85,9 +89,12 @@ export class AuthService {
       user: {
         id: user.id,
         walletAddress: user.walletAddress,
+        network: user.network,
         username: user.username,
+        avatar: user.avatar,
         xp: user.xp,
         reputationScore: user.reputationScore,
+        plantsCount: user.plants.length,
       },
       isNewUser: user.plants.length === 1, // Nếu chỉ có 1 plot = new user
     };

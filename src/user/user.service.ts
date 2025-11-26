@@ -12,10 +12,21 @@ export class UserService {
       select: {
         id: true,
         walletAddress: true,
+        network: true,
         username: true,
+        avatar: true,
         xp: true,
         reputationScore: true,
         createdAt: true,
+        updatedAt: true,
+        _count: {
+          select: {
+            plants: true,
+            inventory: true,
+            missions: true,
+            soulboundTokens: true,
+          },
+        },
       },
     });
   }
@@ -27,9 +38,12 @@ export class UserService {
       select: {
         id: true,
         walletAddress: true,
+        network: true,
         username: true,
+        avatar: true,
         xp: true,
         reputationScore: true,
+        updatedAt: true,
       },
     });
   }
