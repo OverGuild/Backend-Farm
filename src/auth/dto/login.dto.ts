@@ -1,4 +1,4 @@
-import { IsEthereumAddress, IsNotEmpty, IsString } from 'class-validator';
+import { IsEthereumAddress, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class LoginDto {
   @IsEthereumAddress()
@@ -10,5 +10,9 @@ export class LoginDto {
 
   @IsString()
   @IsNotEmpty()
-  message: string; // message đã được sign ở phía frontend
+  nonce: string;
+
+  @IsString()
+  @IsOptional()
+  username?: string; // Optional: User có thể đặt username lúc login
 }
