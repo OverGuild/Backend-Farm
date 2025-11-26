@@ -9,12 +9,20 @@ export class SupabaseService {
   private readonly client: SupabaseClient<Database>;
 
   constructor(private readonly configService: ConfigService) {
-    const supabaseUrl = this.configService.get<string>('SUPABASE_URL');
-    const supabaseKey = this.configService.get<string>(
-      'SUPABASE_SERVICE_ROLE_KEY',
-    );
+    // Ưu tiên ConfigService (đọc từ .env), nhưng fallback sang process.env
+    const supabaseUrl =
+      this.configService.get<string>('SUPABASE_URL') ?? process.env.SUPABASE_URL;
+
+    const supabaseKey =
+      this.configService.get<string>('SUPABASE_SERVICE_ROLE_KEY') ??
+      process.env.SUPABASE_SERVICE_ROLE_KEY ??
+      this.configService.get<string>('SUPABASE_ANON_KEY') ??
+      process.env.SUPABASE_ANON_KEY;
 
     if (!supabaseUrl || !supabaseKey) {
+      this.logger.error(
+        `Supabase credentials are not configured. hasUrl=${!!supabaseUrl}, hasKey=${!!supabaseKey}`,
+      );
       throw new Error('Supabase credentials are not configured');
     }
 
