@@ -50,16 +50,30 @@ export class AuthService {
 
     this.nonces.delete(wallet);
 
-    // Upsert với username nếu có
+    // Upsert User và tự động tạo Garden nếu là lần đầu
     const user = await this.prisma.user.upsert({
       where: { walletAddress: wallet },
       create: {
         walletAddress: wallet,
-        username: username || null, // Nếu không có username, để null
+        username: username || null,
+        // Tạo luôn 1 Plant starter (empty plot) khi đăng ký
+        plants: {
+          create: {
+            type: 'SOCIAL',
+            stage: 'EMPTY',
+            lastInteractedAt: new Date(),
+            plantedAt: new Date(),
+            interactions: 0,
+            githubCommits: 0,
+            isGoldBranch: false,
+          },
+        },
       },
       update: {
-        // Chỉ update username nếu user gửi lên VÀ DB chưa có
         ...(username && { username }),
+      },
+      include: {
+        plants: true, // Include plants trong response
       },
     });
 
@@ -75,6 +89,7 @@ export class AuthService {
         xp: user.xp,
         reputationScore: user.reputationScore,
       },
+      isNewUser: user.plants.length === 1, // Nếu chỉ có 1 plot = new user
     };
   }
 }
