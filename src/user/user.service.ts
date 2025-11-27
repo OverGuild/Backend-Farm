@@ -22,6 +22,7 @@ export class UserService {
         lands: {
           include: {
             plant: true,
+            plant: true, // Include plant info for each land
           },
         },
         _count: {

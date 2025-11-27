@@ -52,6 +52,7 @@ export class AuthService {
 
     this.nonces.delete(wallet);
 
+    // Upsert User và tự động tạo 1 Land + 1 Plant starter nếu là lần đầu
     const user = await this.prisma.user.upsert({
       where: { walletAddress: wallet },
       create: {
@@ -59,6 +60,7 @@ export class AuthService {
         network: network || 'sui',
         username: username || null,
         avatar: avatar || null,
+        // Tạo 1 mảnh đất (plot 0) với 1 cây starter (SEED)
         lands: {
           create: {
             plotIndex: 0,
@@ -67,6 +69,7 @@ export class AuthService {
               create: {
                 type: 'SOCIAL',
                 stage: 'SEED',
+                stage: 'SEED', // Bắt đầu từ SEED
                 lastInteractedAt: new Date(),
                 plantedAt: new Date(),
                 interactions: 0,
@@ -88,6 +91,7 @@ export class AuthService {
         lands: {
           include: {
             plant: true,
+            plant: true, // Include plant info
           },
         },
       },
@@ -110,6 +114,7 @@ export class AuthService {
         plantsCount: user.lands.filter(l => l.plant !== null).length,
       },
       isNewUser: user.lands.length === 1,
+      isNewUser: user.lands.length === 1, // Nếu chỉ có 1 land = new user
     };
   }
 }
