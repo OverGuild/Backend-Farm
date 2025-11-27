@@ -1,14 +1,15 @@
-import { IsEnum, IsOptional } from 'class-validator';
+import { IsString, IsOptional, IsIn } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { SeedType, SeedRarity } from '@prisma/client';
 
 export class AddSeedDto {
-  @ApiProperty({ enum: SeedType, example: SeedType.SOCIAL })
-  @IsEnum(SeedType)
-  type: SeedType;
+  @ApiProperty({ enum: ['SOCIAL', 'TECH', 'CREATIVE', 'BUSINESS'], example: 'SOCIAL' })
+  @IsString()
+  @IsIn(['SOCIAL', 'TECH', 'CREATIVE', 'BUSINESS'])
+  type: string;
 
-  @ApiProperty({ enum: SeedRarity, example: SeedRarity.COMMON, required: false })
-  @IsEnum(SeedRarity)
+  @ApiProperty({ enum: ['COMMON', 'RARE', 'EPIC', 'LEGENDARY'], example: 'COMMON', required: false })
+  @IsString()
+  @IsIn(['COMMON', 'RARE', 'EPIC', 'LEGENDARY'])
   @IsOptional()
-  rarity?: SeedRarity;
+  rarity?: string;
 }

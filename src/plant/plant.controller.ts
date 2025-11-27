@@ -3,7 +3,7 @@ import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { PlantService } from './plant.service';
-import { PlantSeedDto, WaterPlantDto, InteractPlantDto } from './dto';
+import { PlantSeedDto, InteractPlantDto } from './dto/plant.dto';
 
 @ApiTags('Plant')
 @ApiBearerAuth('JWT-auth')

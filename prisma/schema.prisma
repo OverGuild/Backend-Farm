@@ -8,140 +8,133 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// --- IDENTITY & PROFILE ---
 model User {
   id              String   @id @default(uuid())
   walletAddress   String   @unique @map("wallet_address")
-  network         String   @default("sui") // 'sui', 'ethereum', 'polygon', etc
   username        String?
-  avatar          String?  // URL or IPFS hash
+  network         String   @default("sui")
+  avatar          String?
   xp              Int      @default(0)
   reputationScore Int      @default(0) @map("reputation_score")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
-  
-  // Relations
-  plants          Plant[]
-  inventory       InventoryItem[]
-  missions        MissionLog[]
-  soulboundTokens SoulboundToken[]
+
+  lands            Land[]
   seeds            Seed[]
+  inventory        Inventory[]
+  missions         Mission[]
+  soulboundTokens  SoulboundToken[]
 
   @@map("users")
 }
 
+model Land {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  plotIndex   Int      @map("plot_index")
+  soilQuality Json     @default("{\"fertility\":50,\"hydration\":50}") @map("soil_quality")
+  
+  plant       Plant?
+  
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, plotIndex])
+  @@index([userId])
+  @@map("lands")
+}
+
+model Plant {
+  id                String    @id @default(uuid())
+  landId            String    @unique @map("land_id")
+  land              Land      @relation(fields: [landId], references: [id], onDelete: Cascade)
+  
+  type              String
+  stage             String    @default("SEED")
+  
+  plantedAt         DateTime  @map("planted_at")
+  lastInteractedAt  DateTime  @map("last_interacted_at")
+  
+  interactions      Int       @default(0)
+  githubCommits     Int       @default(0) @map("github_commits")
+  isGoldBranch      Boolean   @default(false) @map("is_gold_branch")
+  
+  growthPoints      Int       @default(0) @map("growth_points")
+  stageThresholds   Json      @default("{\"SEED\":0,\"SPROUT\":100,\"BLOOM\":250,\"FRUIT\":500}") @map("stage_thresholds")
+  
+  wateredBy         String[]  @default([]) @map("watered_by")
+  lastWateredAt     DateTime? @map("last_watered_at")
+  waterCount        Int       @default(0) @map("water_count")
+  
+  isHarvestable     Boolean   @default(false) @map("is_harvestable")
+  harvestedAt       DateTime? @map("harvested_at")
+  fruitYield        Int       @default(0) @map("fruit_yield")
+  
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@index([landId])
+  @@map("plants")
+}
+
 model Seed {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String     @id @default(uuid())
+  userId    String     @map("user_id")
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  type      SeedType
-  rarity    SeedRarity @default(COMMON)
-  quantity  Int      @default(1)
+  type      String
+  rarity    String     @default("COMMON")
+  quantity  Int        @default(1)
   
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
   
   @@index([userId, type])
   @@map("seeds")
 }
 
-// --- ECOLOGY (GAME CORE) ---
-model Plant {
-  id               String   @id @default(uuid())
-  userId           String   @map("user_id")
-  type             String   // 'SOCIAL', 'TECH', 'BRAND', 'EMPTY'
-  stage            String   // 'EMPTY', 'SEED', 'SPROUT', 'TREE', 'FRUIT', 'DEAD'
-  lastInteractedAt DateTime @default(now()) @map("last_interacted_at")
-  plantedAt        DateTime @default(now()) @map("planted_at")
-  interactions     Int      @default(0) // Số lần được tưới
-  githubCommits    Int      @default(0) @map("github_commits") // Số lần bón phân code
-  isGoldBranch     Boolean  @default(false) @map("is_gold_branch") // Biến thể hiếm
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
-  
-  // Growth mechanics
-  growthPoints    Int      @default(0)
-  stageThresholds Json     @default("{\"SEED\":0,\"SPROUT\":100,\"BLOOM\":250,\"FRUIT\":500}")
-  
-  // Social watering
-  wateredBy       String[]
-  lastWateredAt   DateTime?
-  waterCount      Int      @default(0)
-  
-  // Harvest
-  isHarvestable   Boolean  @default(false)
-  harvestedAt     DateTime?
-  fruitYield      Int      @default(0)
-  
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("plants")
-}
-
-// --- INVENTORY & ECONOMY ---
-model InventoryItem {
+model Inventory {
   id        String   @id @default(uuid())
   userId    String   @map("user_id")
-  itemType  String   @map("item_type") // 'SEED_COMMON', 'SEED_RARE', 'WATER', 'FERTILIZER', 'FRUIT'
-  amount    Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  @@unique([userId, itemType])
-  @@map("inventory_items")
-}
-
-// --- MISSIONS ---
-model MissionLog {
-  id           String    @id @default(uuid())
-  userId       String    @map("user_id")
-  missionType  String    @map("mission_type") // 'DAILY_WATER', 'WEEKLY_HARVEST', 'HIDDEN_NIGHTOWL'
-  progress     Int       @default(0)
-  target       Int       // Mục tiêu (ví dụ: 3 lần)
-  status       String    // 'IN_PROGRESS', 'COMPLETED', 'CLAIMED'
-  resetAt      DateTime? @map("reset_at") // Thời gian reset (cho Daily/Weekly)
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  itemType  String   @map("item_type")
+  quantity  Int      @default(1)
   
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@map("mission_logs")
+  @@unique([userId, itemType])
+  @@map("inventory")
 }
 
-// --- SOULBOUND TOKENS (CV ON-CHAIN) ---
-model SoulboundToken {
+model Mission {
   id          String   @id @default(uuid())
   userId      String   @map("user_id")
-  name        String   // e.g., "Solidity Expert", "Token2049 Veteran"
-  issuedAt    DateTime @default(now()) @map("issued_at")
-  metadata    Json?    // Chi tiết chứng chỉ
-  
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  missionType String   @map("mission_type")
+  status      String   @default("active")
+  progress    Int      @default(0)
+  target      Int
+  
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("missions")
+}
+
+model SoulboundToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  tokenType String   @map("token_type")
+  metadata  Json
+  
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@map("soulbound_tokens")
-}
-
-enum SeedType {
-  SOCIAL
-  TECH
-  CREATIVE
-  BUSINESS
-}
-
-enum SeedRarity {
-  COMMON
-  RARE
-  EPIC
-  LEGENDARY
-}
-
-enum PlantStage {
-  SEED
-  SPROUT
-  BLOOM
-  FRUIT
-  WILTED
 }

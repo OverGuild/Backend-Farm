@@ -52,7 +52,6 @@ export class AuthService {
 
     this.nonces.delete(wallet);
 
-    // Upsert User và tự động tạo Garden nếu là lần đầu
     const user = await this.prisma.user.upsert({
       where: { walletAddress: wallet },
       create: {
@@ -70,6 +69,9 @@ export class AuthService {
                 stage: 'SEED',
                 lastInteractedAt: new Date(),
                 plantedAt: new Date(),
+                interactions: 0,
+                githubCommits: 0,
+                isGoldBranch: false,
                 growthPoints: 0,
                 stageThresholds: { SEED: 0, SPROUT: 100, BLOOM: 250, FRUIT: 500 },
               },
@@ -83,14 +85,13 @@ export class AuthService {
         ...(network && { network }),
       },
       include: {
-        plants: true, // Include plants trong response
+        lands: {
+          include: {
+            plant: true,
+          },
+        },
       },
     });
-
-    // Give starter seed to new users
-    if (user.lands.length === 1) {
-      await this.seedService.addSeed(user.id, 'SOCIAL' as any, 'COMMON' as any);
-    }
 
     const payload = { sub: user.id, walletAddress: user.walletAddress };
     const accessToken = await this.jwtService.signAsync(payload);
@@ -105,9 +106,10 @@ export class AuthService {
         avatar: user.avatar,
         xp: user.xp,
         reputationScore: user.reputationScore,
-        plantsCount: user.plants.length,
+        landsCount: user.lands.length,
+        plantsCount: user.lands.filter(l => l.plant !== null).length,
       },
-      isNewUser: user.plants.length === 1, // Nếu chỉ có 1 plot = new user
+      isNewUser: user.lands.length === 1,
     };
   }
 }

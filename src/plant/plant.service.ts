@@ -1,5 +1,5 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { PrismaClient, PlantStage } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { SeedService } from '../seed/seed.service';
 
 @Injectable()
@@ -32,17 +32,20 @@ export class PlantService {
       throw new BadRequestException('Land already has a plant');
     }
 
-    await this.seedService.consumeSeed(userId, seedType as any);
+    await this.seedService.consumeSeed(userId, seedType);
 
     return this.prisma.plant.create({
       data: {
         landId,
         type: seedType,
-        stage: PlantStage.SEED,
+        stage: 'SEED',
         plantedAt: new Date(),
         lastInteractedAt: new Date(),
         growthPoints: 0,
         stageThresholds: this.STAGE_THRESHOLDS,
+        interactions: 0,
+        githubCommits: 0,
+        isGoldBranch: false,
       },
     });
   }
@@ -57,7 +60,7 @@ export class PlantService {
       throw new NotFoundException('Plant not found');
     }
 
-    if (plant.stage === PlantStage.WILTED) {
+    if (plant.stage === 'WILTED') {
       throw new BadRequestException('Cannot water wilted plant');
     }
 
@@ -108,12 +111,12 @@ export class PlantService {
   private async checkAndUpgradeStage(plant: any) {
     let newStage = plant.stage;
 
-    if (plant.growthPoints >= this.STAGE_THRESHOLDS.FRUIT && plant.stage !== PlantStage.FRUIT) {
-      newStage = PlantStage.FRUIT;
-    } else if (plant.growthPoints >= this.STAGE_THRESHOLDS.BLOOM && plant.stage === PlantStage.SPROUT) {
-      newStage = PlantStage.BLOOM;
-    } else if (plant.growthPoints >= this.STAGE_THRESHOLDS.SPROUT && plant.stage === PlantStage.SEED) {
-      newStage = PlantStage.SPROUT;
+    if (plant.growthPoints >= this.STAGE_THRESHOLDS.FRUIT && plant.stage !== 'FRUIT') {
+      newStage = 'FRUIT';
+    } else if (plant.growthPoints >= this.STAGE_THRESHOLDS.BLOOM && plant.stage === 'SPROUT') {
+      newStage = 'BLOOM';
+    } else if (plant.growthPoints >= this.STAGE_THRESHOLDS.SPROUT && plant.stage === 'SEED') {
+      newStage = 'SPROUT';
     }
 
     if (newStage !== plant.stage) {
@@ -121,7 +124,7 @@ export class PlantService {
         where: { id: plant.id },
         data: { 
           stage: newStage,
-          isHarvestable: newStage === PlantStage.FRUIT,
+          isHarvestable: newStage === 'FRUIT',
         },
       });
     }
@@ -139,7 +142,7 @@ export class PlantService {
       throw new NotFoundException('Plant not found');
     }
 
-    if (!plant.isHarvestable || plant.stage !== PlantStage.FRUIT) {
+    if (!plant.isHarvestable || plant.stage !== 'FRUIT') {
       throw new BadRequestException('Plant is not ready for harvest');
     }
 
@@ -165,9 +168,9 @@ export class PlantService {
     return this.prisma.plant.updateMany({
       where: {
         lastInteractedAt: { lt: wiltThreshold },
-        stage: { not: PlantStage.WILTED },
+        stage: { not: 'WILTED' },
       },
-      data: { stage: PlantStage.WILTED },
+      data: { stage: 'WILTED' },
     });
   }
 }

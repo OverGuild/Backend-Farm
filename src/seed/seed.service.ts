@@ -1,5 +1,5 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { PrismaClient, SeedType, SeedRarity } from '@prisma/client';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaClient } from '@prisma/client';
 
 @Injectable()
 export class SeedService {
@@ -12,7 +12,7 @@ export class SeedService {
     });
   }
 
-  async addSeed(userId: string, type: SeedType, rarity: SeedRarity = SeedRarity.COMMON) {
+  async addSeed(userId: string, type: string, rarity: string = 'COMMON') {
     const existingSeed = await this.prisma.seed.findFirst({
       where: { userId, type, rarity },
     });
@@ -29,7 +29,7 @@ export class SeedService {
     });
   }
 
-  async consumeSeed(userId: string, type: SeedType) {
+  async consumeSeed(userId: string, type: string) {
     const seed = await this.prisma.seed.findFirst({
       where: { userId, type, quantity: { gt: 0 } },
     });
@@ -47,24 +47,5 @@ export class SeedService {
       where: { id: seed.id },
       data: { quantity: { decrement: 1 } },
     });
-  }
-
-  async getSeedInfo(type: SeedType, rarity: SeedRarity) {
-    const rarityMultiplier = {
-      [SeedRarity.COMMON]: 1,
-      [SeedRarity.RARE]: 1.5,
-      [SeedRarity.EPIC]: 2,
-      [SeedRarity.LEGENDARY]: 3,
-    };
-
-    const baseYield = { SOCIAL: 5, TECH: 7, CREATIVE: 6, BUSINESS: 8 };
-
-    return {
-      type,
-      rarity,
-      expectedYield: Math.floor(baseYield[type] * rarityMultiplier[rarity]),
-      growthDuration: '24-72h',
-      description: `A ${rarity.toLowerCase()} ${type.toLowerCase()} seed`,
-    };
   }
 }

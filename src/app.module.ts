@@ -13,9 +13,9 @@ import { PlantModule } from './plant/plant.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     SupabaseModule,
-    LandModule,
     AuthModule,
     UserModule,
+    LandModule,
     SeedModule,
     PlantModule,
   ],
