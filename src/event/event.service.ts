@@ -1,7 +1,8 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { CheckInDto } from './dto/check-in.dto';
 import { FundxApiClient, FundxEvent } from './fundx-api.client';
+import { MissionService } from '../mission/mission.service';
 
 @Injectable()
 export class EventService {
@@ -10,6 +11,8 @@ export class EventService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly fundxApi: FundxApiClient,
+    @Inject(forwardRef(() => MissionService))
+    private readonly missionService: MissionService,
   ) {}
 
   /**
@@ -101,6 +104,15 @@ export class EventService {
     this.logger.log(
       `User ${userId} checked in to "${event.name}" (${eventId}), received 3 seeds`,
     );
+
+    // Track mission progress
+    try {
+      await this.missionService.trackEventCheckIn(userId, new Date());
+      this.logger.log(`Mission progress updated for user ${userId}`);
+    } catch (error) {
+      this.logger.error(`Failed to update mission progress: ${error.message}`);
+      // Don't fail check-in if mission tracking fails
+    }
 
     return {
       success: true,

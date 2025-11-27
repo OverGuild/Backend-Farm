@@ -9,6 +9,7 @@ import { UserModule } from './user/user.module';
 import { SeedModule } from './seed/seed.module';
 import { PlantModule } from './plant/plant.module';
 import { EventModule } from './event/event.module';
+import { MissionModule } from './mission/mission.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { EventModule } from './event/event.module';
     SeedModule,
     PlantModule,
     EventModule,
+    MissionModule,
   ],
   controllers: [AppController],
   providers: [AppService],
