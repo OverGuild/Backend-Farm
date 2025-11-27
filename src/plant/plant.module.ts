@@ -1,12 +1,13 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { JwtModule } from '@nestjs/jwt';
 import { PlantController } from './plant.controller';
 import { PlantService } from './plant.service';
 import { SeedModule } from '../seed/seed.module';
+import { MissionModule } from '../mission/mission.module';
 
 @Module({
-  imports: [JwtModule, SeedModule],
+  imports: [JwtModule, SeedModule, forwardRef(() => MissionModule)],
   controllers: [PlantController],
   providers: [
     PlantService,
