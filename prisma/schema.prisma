@@ -25,8 +25,25 @@ model User {
   inventory       InventoryItem[]
   missions        MissionLog[]
   soulboundTokens SoulboundToken[]
+  seeds            Seed[]
 
   @@map("users")
+}
+
+model Seed {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type      SeedType
+  rarity    SeedRarity @default(COMMON)
+  quantity  Int      @default(1)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([userId, type])
+  @@map("seeds")
 }
 
 // --- ECOLOGY (GAME CORE) ---
@@ -42,6 +59,20 @@ model Plant {
   isGoldBranch     Boolean  @default(false) @map("is_gold_branch") // Biến thể hiếm
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
+  
+  // Growth mechanics
+  growthPoints    Int      @default(0)
+  stageThresholds Json     @default("{\"SEED\":0,\"SPROUT\":100,\"BLOOM\":250,\"FRUIT\":500}")
+  
+  // Social watering
+  wateredBy       String[]
+  lastWateredAt   DateTime?
+  waterCount      Int      @default(0)
+  
+  // Harvest
+  isHarvestable   Boolean  @default(false)
+  harvestedAt     DateTime?
+  fruitYield      Int      @default(0)
   
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -91,4 +122,26 @@ model SoulboundToken {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("soulbound_tokens")
+}
+
+enum SeedType {
+  SOCIAL
+  TECH
+  CREATIVE
+  BUSINESS
+}
+
+enum SeedRarity {
+  COMMON
+  RARE
+  EPIC
+  LEGENDARY
+}
+
+enum PlantStage {
+  SEED
+  SPROUT
+  BLOOM
+  FRUIT
+  WILTED
 }

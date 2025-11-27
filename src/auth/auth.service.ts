@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
 import { ethers } from 'ethers';
 import { LoginDto } from './dto/login.dto';
+import { SeedService } from '../seed/seed.service';
 
 @Injectable()
 export class AuthService {
@@ -11,6 +12,7 @@ export class AuthService {
   constructor(
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaClient,
+    private readonly seedService: SeedService,
   ) {}
 
   async getChallenge(walletAddress: string) {
@@ -58,16 +60,20 @@ export class AuthService {
         network: network || 'sui',
         username: username || null,
         avatar: avatar || null,
-        // Tạo luôn 1 Plant starter (empty plot) khi đăng ký
-        plants: {
+        lands: {
           create: {
-            type: 'SOCIAL',
-            stage: 'EMPTY',
-            lastInteractedAt: new Date(),
-            plantedAt: new Date(),
-            interactions: 0,
-            githubCommits: 0,
-            isGoldBranch: false,
+            plotIndex: 0,
+            soilQuality: { fertility: 50, hydration: 50 },
+            plant: {
+              create: {
+                type: 'SOCIAL',
+                stage: 'SEED',
+                lastInteractedAt: new Date(),
+                plantedAt: new Date(),
+                growthPoints: 0,
+                stageThresholds: { SEED: 0, SPROUT: 100, BLOOM: 250, FRUIT: 500 },
+              },
+            },
           },
         },
       },
@@ -80,6 +86,11 @@ export class AuthService {
         plants: true, // Include plants trong response
       },
     });
+
+    // Give starter seed to new users
+    if (user.lands.length === 1) {
+      await this.seedService.addSeed(user.id, 'SOCIAL' as any, 'COMMON' as any);
+    }
 
     const payload = { sub: user.id, walletAddress: user.walletAddress };
     const accessToken = await this.jwtService.signAsync(payload);
