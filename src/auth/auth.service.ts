@@ -69,14 +69,11 @@ export class AuthService {
               create: {
                 type: 'SOCIAL',
                 stage: 'SEED',
-                stage: 'SEED', // Bắt đầu từ SEED
                 lastInteractedAt: new Date(),
                 plantedAt: new Date(),
                 interactions: 0,
                 githubCommits: 0,
                 isGoldBranch: false,
-                growthPoints: 0,
-                stageThresholds: { SEED: 0, SPROUT: 100, BLOOM: 250, FRUIT: 500 },
               },
             },
           },
@@ -91,7 +88,6 @@ export class AuthService {
         lands: {
           include: {
             plant: true,
-            plant: true, // Include plant info
           },
         },
       },
@@ -114,7 +110,6 @@ export class AuthService {
         plantsCount: user.lands.filter(l => l.plant !== null).length,
       },
       isNewUser: user.lands.length === 1,
-      isNewUser: user.lands.length === 1, // Nếu chỉ có 1 land = new user
     };
   }
 }

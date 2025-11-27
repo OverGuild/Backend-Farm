@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
 import { SeedModule } from './seed/seed.module';
 import { PlantModule } from './plant/plant.module';
+import { EventModule } from './event/event.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { PlantModule } from './plant/plant.module';
     LandModule,
     SeedModule,
     PlantModule,
+    EventModule,
   ],
   controllers: [AppController],
   providers: [AppService],

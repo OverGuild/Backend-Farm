@@ -9,21 +9,6 @@ datasource db {
 }
 
 model User {
-  id              String   @id @default(uuid())
-  walletAddress   String   @unique @map("wallet_address")
-  username        String?
-  network         String   @default("sui")
-  avatar          String?
-  xp              Int      @default(0)
-  reputationScore Int      @default(0) @map("reputation_score")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
-
-  lands            Land[]
-  seeds            Seed[]
-  inventory        Inventory[]
-  missions         Mission[]
-  soulboundTokens  SoulboundToken[]
   id              String           @id @default(dbgenerated("gen_random_uuid()"))
   walletAddress   String           @unique(map: "users_walletAddress_key") @map("wallet_address")
   username        String?
@@ -33,29 +18,19 @@ model User {
   network         String           @default("sui")
   avatar          String?
   updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at")
-  inventory       InventoryItem[]
+  
+  seeds           Seed[]
+  inventory       Inventory[]
+  inventoryItems  InventoryItem[]
   lands           Land[]
-  missions        MissionLog[]
+  missions        Mission[]
+  missionLogs     MissionLog[]
   soulboundTokens SoulboundToken[]
 
   @@map("users")
 }
 
 model Land {
-  id          String   @id @default(uuid())
-  userId      String   @map("user_id")
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  plotIndex   Int      @map("plot_index")
-  soilQuality Json     @default("{\"fertility\":50,\"hydration\":50}") @map("soil_quality")
-  
-  plant       Plant?
-  
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@unique([userId, plotIndex])
-  @@index([userId])
   id          String   @id @default(dbgenerated("gen_random_uuid()"))
   userId      String   @map("user_id")
   plotIndex   Int      @map("plot_index")
@@ -71,33 +46,6 @@ model Land {
 }
 
 model Plant {
-  id                String    @id @default(uuid())
-  landId            String    @unique @map("land_id")
-  land              Land      @relation(fields: [landId], references: [id], onDelete: Cascade)
-  
-  type              String
-  stage             String    @default("SEED")
-  
-  plantedAt         DateTime  @map("planted_at")
-  lastInteractedAt  DateTime  @map("last_interacted_at")
-  
-  interactions      Int       @default(0)
-  githubCommits     Int       @default(0) @map("github_commits")
-  isGoldBranch      Boolean   @default(false) @map("is_gold_branch")
-  
-  growthPoints      Int       @default(0) @map("growth_points")
-  stageThresholds   Json      @default("{\"SEED\":0,\"SPROUT\":100,\"BLOOM\":250,\"FRUIT\":500}") @map("stage_thresholds")
-  
-  wateredBy         String[]  @default([]) @map("watered_by")
-  lastWateredAt     DateTime? @map("last_watered_at")
-  waterCount        Int       @default(0) @map("water_count")
-  
-  isHarvestable     Boolean   @default(false) @map("is_harvestable")
-  harvestedAt       DateTime? @map("harvested_at")
-  fruitYield        Int       @default(0) @map("fruit_yield")
-  
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
   id               String   @id @default(dbgenerated("(gen_random_uuid())::text"))
   landId           String   @unique @map("land_id")
   type             String
@@ -111,36 +59,41 @@ model Plant {
   updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
   land             Land     @relation(fields: [landId], references: [id], onDelete: Cascade)
 
-  @@index([landId])
   @@map("plants")
 }
 
+// --- SEED ---
 model Seed {
-  id        String     @id @default(uuid())
-  userId    String     @map("user_id")
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  id        String   @id @default(dbgenerated("gen_random_uuid()"))
+  userId    String   @map("user_id")
   type      String
-  rarity    String     @default("COMMON")
-  quantity  Int        @default(1)
+  rarity    String   @default("COMMON")
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
   
-  createdAt DateTime   @default(now()) @map("created_at")
-  updatedAt DateTime   @updatedAt @map("updated_at")
-  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, type])
   @@map("seeds")
 }
 
+// --- INVENTORY (items like water, fertilizer) ---
 model Inventory {
-  id        String   @id @default(uuid())
+  id        String   @id @default(dbgenerated("gen_random_uuid()"))
   userId    String   @map("user_id")
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
   itemType  String   @map("item_type")
   quantity  Int      @default(1)
-  
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemType])
+  @@map("inventory")
+}
+
+// --- INVENTORY ITEM (for event rewards) ---
 model InventoryItem {
   id        String   @id @default(dbgenerated("gen_random_uuid()"))
   userId    String   @map("user_id")
@@ -151,21 +104,26 @@ model InventoryItem {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, itemType])
-  @@map("inventory")
+  @@map("inventory_items")
 }
 
+// --- MISSION ---
 model Mission {
-  id          String   @id @default(uuid())
+  id          String   @id @default(dbgenerated("gen_random_uuid()"))
   userId      String   @map("user_id")
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
   missionType String   @map("mission_type")
   status      String   @default("active")
   progress    Int      @default(0)
   target      Int
-  
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("missions")
+}
+
+// --- MISSION LOG ---
 model MissionLog {
   id          String    @id @default(dbgenerated("gen_random_uuid()"))
   userId      String    @map("user_id")
@@ -178,18 +136,10 @@ model MissionLog {
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@map("missions")
+  @@map("mission_logs")
 }
 
 model SoulboundToken {
-  id        String   @id @default(uuid())
-  userId    String   @map("user_id")
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  tokenType String   @map("token_type")
-  metadata  Json
-  
-  createdAt DateTime @default(now()) @map("created_at")
   id       String   @id @default(dbgenerated("gen_random_uuid()"))
   userId   String   @map("user_id")
   name     String

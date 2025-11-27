@@ -34,6 +34,7 @@ export class PlantService {
 
     await this.seedService.consumeSeed(userId, seedType);
 
+    // Simple plant creation for MVP
     return this.prisma.plant.create({
       data: {
         landId,
@@ -41,8 +42,6 @@ export class PlantService {
         stage: 'SEED',
         plantedAt: new Date(),
         lastInteractedAt: new Date(),
-        growthPoints: 0,
-        stageThresholds: this.STAGE_THRESHOLDS,
         interactions: 0,
         githubCommits: 0,
         isGoldBranch: false,
@@ -60,28 +59,20 @@ export class PlantService {
       throw new NotFoundException('Plant not found');
     }
 
-    if (plant.stage === 'WILTED') {
-      throw new BadRequestException('Cannot water wilted plant');
+    if (plant.stage === 'DEAD') {
+      throw new BadRequestException('Cannot water dead plant');
     }
 
-    if (plant.wateredBy.includes(watererId)) {
-      throw new BadRequestException('Already watered by this user today');
-    }
-
-    const growthGain = watererId === plant.land.userId ? 10 : 15;
-
+    // Simple water logic for MVP
     const updatedPlant = await this.prisma.plant.update({
       where: { id: plantId },
       data: {
-        waterCount: { increment: 1 },
-        growthPoints: { increment: growthGain },
-        lastWateredAt: new Date(),
-        wateredBy: { push: watererId },
+        interactions: { increment: 1 },
         lastInteractedAt: new Date(),
       },
     });
 
-    return this.checkAndUpgradeStage(updatedPlant);
+    return updatedPlant;
   }
 
   async interactPlant(plantId: string, userId: string, action: 'visit' | 'social') {
@@ -94,83 +85,31 @@ export class PlantService {
       throw new NotFoundException('Plant not found');
     }
 
-    const growthGain = action === 'visit' ? 5 : 8;
-
-    const updated = await this.prisma.plant.update({
+    // Simple interaction for MVP
+    return this.prisma.plant.update({
       where: { id: plantId },
       data: {
         interactions: { increment: 1 },
-        growthPoints: { increment: growthGain },
         lastInteractedAt: new Date(),
       },
     });
-
-    return this.checkAndUpgradeStage(updated);
-  }
-
-  private async checkAndUpgradeStage(plant: any) {
-    let newStage = plant.stage;
-
-    if (plant.growthPoints >= this.STAGE_THRESHOLDS.FRUIT && plant.stage !== 'FRUIT') {
-      newStage = 'FRUIT';
-    } else if (plant.growthPoints >= this.STAGE_THRESHOLDS.BLOOM && plant.stage === 'SPROUT') {
-      newStage = 'BLOOM';
-    } else if (plant.growthPoints >= this.STAGE_THRESHOLDS.SPROUT && plant.stage === 'SEED') {
-      newStage = 'SPROUT';
-    }
-
-    if (newStage !== plant.stage) {
-      return this.prisma.plant.update({
-        where: { id: plant.id },
-        data: { 
-          stage: newStage,
-          isHarvestable: newStage === 'FRUIT',
-        },
-      });
-    }
-
-    return plant;
   }
 
   async harvestPlant(plantId: string, userId: string) {
-    const plant = await this.prisma.plant.findUnique({
-      where: { id: plantId },
-      include: { land: true },
-    });
-
-    if (!plant || plant.land.userId !== userId) {
-      throw new NotFoundException('Plant not found');
-    }
-
-    if (!plant.isHarvestable || plant.stage !== 'FRUIT') {
-      throw new BadRequestException('Plant is not ready for harvest');
-    }
-
-    const fruitYield = Math.floor(3 + plant.waterCount * 0.5);
-
-    await this.prisma.plant.update({
-      where: { id: plantId },
-      data: {
-        harvestedAt: new Date(),
-        fruitYield,
-        isHarvestable: false,
-      },
-    });
-
-    await this.prisma.plant.delete({ where: { id: plantId } });
-
-    return { fruitYield, message: 'Harvest successful!' };
+    // TODO: Implement harvest logic (need to add waterCount, harvestedAt, fruitYield, isHarvestable to schema)
+    throw new BadRequestException('Harvest feature not yet implemented');
   }
 
   async checkWiltStatus() {
     const wiltThreshold = new Date(Date.now() - this.WILT_HOURS * 60 * 60 * 1000);
 
+    // Mark plants as DEAD if not interacted for 72h
     return this.prisma.plant.updateMany({
       where: {
         lastInteractedAt: { lt: wiltThreshold },
-        stage: { not: 'WILTED' },
+        stage: { not: 'DEAD' },
       },
-      data: { stage: 'WILTED' },
+      data: { stage: 'DEAD' },
     });
   }
 }

@@ -22,14 +22,13 @@ export class UserService {
         lands: {
           include: {
             plant: true,
-            plant: true, // Include plant info for each land
           },
         },
         _count: {
           select: {
             lands: true,
-            inventory: true,
-            missions: true,
+            inventoryItems: true,
+            missionLogs: true,
             soulboundTokens: true,
           },
         },
