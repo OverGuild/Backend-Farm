@@ -6,14 +6,18 @@ import { SupabaseModule } from './supabase/supabase.module';
 import { LandModule } from './land/land.module';
 import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
+import { SeedModule } from './seed/seed.module';
+import { PlantModule } from './plant/plant.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     SupabaseModule,
-    LandModule,
     AuthModule,
     UserModule,
+    LandModule,
+    SeedModule,
+    PlantModule,
   ],
   controllers: [AppController],
   providers: [AppService],

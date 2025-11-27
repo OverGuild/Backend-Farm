@@ -21,6 +21,7 @@ export class UserService {
         updatedAt: true,
         lands: {
           include: {
+            plant: true,
             plant: true, // Include plant info for each land
           },
         },
