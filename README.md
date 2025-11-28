@@ -25,8 +25,7 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 ## ✨ Features
 
 ### 🔐 Authentication
-- **Metamask Wallet Login** - Challenge-response nonce system
-- **Signature Verification** - Using ethers.js for secure authentication
+- **Metamask Wallet Login** - Single-step wallet-based login (no signature)
 - **JWT Tokens** - Stateless authentication
 - **Auto-create Assets** - New users receive 1 Land + 1 Plant automatically
 
@@ -55,7 +54,7 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 - **Language**: [TypeScript](https://www.typescriptlang.org/) - Type-safe JavaScript
 - **Database**: [Supabase](https://supabase.com/) (PostgreSQL) - Open-source Firebase alternative
 - **ORM**: [Prisma](https://www.prisma.io/) - Next-generation ORM
-- **Authentication**: [ethers.js](https://docs.ethers.org/) - Ethereum wallet signature verification
+- **Authentication**: [@nestjs/jwt](https://docs.nestjs.com/security/authentication) - Wallet-based JWT tokens
 - **Documentation**: [Swagger/OpenAPI](https://swagger.io/) - Interactive API docs
 - **Package Manager**: [pnpm](https://pnpm.io/) - Fast, disk space efficient
 
@@ -203,8 +202,7 @@ http://localhost:3000/api
 #### Authentication
 
 ```http
-GET  /auth/challenge?walletAddress=0x...  # Get nonce for signing
-POST /auth/login                          # Login with signature
+POST /auth/login                          # Login with wallet address
 ```
 
 #### User Profile
@@ -232,31 +230,14 @@ POST /plant/:id/harvest  # Harvest fruits
 
 ### Example: Login Flow
 
-1. **Get Challenge**
-```bash
-curl "http://localhost:3000/auth/challenge?walletAddress=0xYourAddress"
-```
-
-Response:
-```json
-{
-  "nonce": "0x...",
-  "message": "Sign this message to login to OverGuild:\n\nNonce: 0x...\nTimestamp: 2025-11-27T..."
-}
-```
-
-2. **Sign message with Metamask** (in frontend)
-
-3. **Login**
 ```bash
 curl -X POST http://localhost:3000/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "walletAddress": "0xYourAddress",
-    "signature": "0x...",
-    "nonce": "0x...",
     "username": "Alice",
-    "network": "sui"
+    "network": "sui",
+    "avatar": "https://example.com/avatar.png"
   }'
 ```
 

@@ -4,7 +4,6 @@ import { PrismaClient } from '@prisma/client';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { SeedModule } from '../seed/seed.module';
 
 @Module({
   imports: [
@@ -13,7 +12,6 @@ import { SeedModule } from '../seed/seed.module';
       signOptions: { expiresIn: '7d' },
       global: true,
     }),
-    SeedModule, // Import SeedModule to access SeedService
   ],
   controllers: [AuthController],
   providers: [

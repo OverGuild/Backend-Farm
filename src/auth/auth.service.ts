@@ -1,56 +1,18 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
-import { ethers } from 'ethers';
 import { LoginDto } from './dto/login.dto';
-import { SeedService } from '../seed/seed.service';
 
 @Injectable()
 export class AuthService {
-  private nonces = new Map<string, { nonce: string; message: string; expiresAt: number }>();
-
   constructor(
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaClient,
-    private readonly seedService: SeedService,
   ) {}
 
-  async getChallenge(walletAddress: string) {
-    const nonce = ethers.hexlify(ethers.randomBytes(32));
-    const timestamp = new Date().toISOString();
-    const message = `Sign this message to login to OverGuild:\n\nNonce: ${nonce}\nTimestamp: ${timestamp}`;
-    const expiresAt = Date.now() + 5 * 60 * 1000;
-
-    this.nonces.set(walletAddress.toLowerCase(), { nonce, message, expiresAt });
-
-    return { nonce, message };
-  }
-
   async login(dto: LoginDto) {
-    const { walletAddress, signature, nonce, username, network, avatar } = dto;
+    const { walletAddress, username, network, avatar } = dto;
     const wallet = walletAddress.toLowerCase();
-
-    const stored = this.nonces.get(wallet);
-    if (!stored || stored.nonce !== nonce) {
-      throw new UnauthorizedException('Invalid or expired nonce');
-    }
-    if (Date.now() > stored.expiresAt) {
-      this.nonces.delete(wallet);
-      throw new UnauthorizedException('Nonce expired');
-    }
-
-    let recovered: string;
-    try {
-      recovered = ethers.verifyMessage(stored.message, signature);
-    } catch (e) {
-      throw new UnauthorizedException('Invalid signature');
-    }
-
-    if (recovered.toLowerCase() !== wallet) {
-      throw new UnauthorizedException('Signature does not match wallet');
-    }
-
-    this.nonces.delete(wallet);
 
     // Upsert User và tự động tạo 1 Land + 1 Plant starter nếu là lần đầu
     const user = await this.prisma.user.upsert({
