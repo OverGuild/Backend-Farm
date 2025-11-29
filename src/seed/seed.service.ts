@@ -5,47 +5,90 @@ import { PrismaClient } from '@prisma/client';
 export class SeedService {
   constructor(private readonly prisma: PrismaClient) {}
 
+  /**
+   * Get user seeds from inventory_items
+   * Filters for SEED_* item types
+   */
   async getUserSeeds(userId: string) {
-    return this.prisma.seed.findMany({
-      where: { userId },
+    const seedItems = await this.prisma.inventoryItem.findMany({
+      where: {
+        userId,
+        itemType: {
+          startsWith: 'SEED_',
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
+
+    // Transform to match old format for backward compatibility
+    return seedItems.map(item => ({
+      id: item.id,
+      userId: item.userId,
+      type: item.itemType.replace('SEED_', ''), // SEED_COMMON -> COMMON
+      rarity: this.getRarityFromType(item.itemType),
+      quantity: item.amount,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    }));
   }
 
+  /**
+   * Add seed to inventory_items
+   * @param type - Seed type (e.g., 'COMMON', 'RARE') - will be stored as 'SEED_COMMON'
+   */
   async addSeed(userId: string, type: string, rarity: string = 'COMMON') {
-    const existingSeed = await this.prisma.seed.findFirst({
-      where: { userId, type, rarity },
-    });
-
-    if (existingSeed) {
-      return this.prisma.seed.update({
-        where: { id: existingSeed.id },
-        data: { quantity: { increment: 1 } },
-      });
-    }
-
-    return this.prisma.seed.create({
-      data: { userId, type, rarity, quantity: 1 },
+    const itemType = `SEED_${type.toUpperCase()}`;
+    
+    return this.prisma.inventoryItem.upsert({
+      where: {
+        userId_itemType: { userId, itemType },
+      },
+      create: {
+        userId,
+        itemType,
+        amount: 1,
+      },
+      update: {
+        amount: { increment: 1 },
+      },
     });
   }
 
+  /**
+   * Consume seed from inventory_items
+   * @param type - Seed type (e.g., 'COMMON', 'RARE') - will look for 'SEED_COMMON'
+   */
   async consumeSeed(userId: string, type: string) {
-    const seed = await this.prisma.seed.findFirst({
-      where: { userId, type, quantity: { gt: 0 } },
+    const itemType = `SEED_${type.toUpperCase()}`;
+    
+    const seedItem = await this.prisma.inventoryItem.findUnique({
+      where: {
+        userId_itemType: { userId, itemType },
+      },
     });
 
-    if (!seed) {
+    if (!seedItem || seedItem.amount < 1) {
       throw new NotFoundException(`No ${type} seed available`);
     }
 
-    if (seed.quantity === 1) {
-      await this.prisma.seed.delete({ where: { id: seed.id } });
+    if (seedItem.amount === 1) {
+      await this.prisma.inventoryItem.delete({ where: { id: seedItem.id } });
       return null;
     }
 
-    return this.prisma.seed.update({
-      where: { id: seed.id },
-      data: { quantity: { decrement: 1 } },
+    return this.prisma.inventoryItem.update({
+      where: { id: seedItem.id },
+      data: { amount: { decrement: 1 } },
     });
+  }
+
+  /**
+   * Get rarity from seed item type
+   */
+  private getRarityFromType(itemType: string): string {
+    if (itemType.includes('LEGENDARY')) return 'LEGENDARY';
+    if (itemType.includes('EPIC')) return 'EPIC';
+    if (itemType.includes('RARE')) return 'RARE';
+    return 'COMMON';
   }
 }
