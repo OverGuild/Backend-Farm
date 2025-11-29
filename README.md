@@ -43,11 +43,15 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 - **Reward System** - 3x SEED_COMMON per check-in
 - **Duplicate Prevention** - One check-in per user per event
 
-### 🌱 Game Mechanics (MVP)
-- **Land Ownership** - Users can own multiple land plots
-- **Plant Growth** - Plants grow from SEED → SPROUT → BLOOM → FRUIT
-- **Social Watering** - Water other users' plants
-- **72h Wilt System** - Plants die if not interacted with for 72 hours
+### 🌱 Ecology Service (Plant Lifecycle)
+- **Auto Plant on Register** - New users receive 1 Land + 1 Plant (SEED stage) automatically
+- **Plant Growth Stages** - Plants grow through SEED → SPROUT → BLOOM → FRUIT
+- **Social Watering** - Water any plant to help it grow (rate limit: 1 water per hour per plant)
+- **Growth Thresholds** - 3 waters to SPROUT, 8 to BLOOM, 15 to FRUIT
+- **Harvest System** - Harvest fruits when plant reaches FRUIT stage (base 3 + bonus fruits)
+- **72h Wilt System** - Plants automatically marked as DEAD if not interacted with for 72 hours
+- **Cron Job** - Automatic wilt check runs every hour
+- **Health Status** - Real-time health tracking (HEALTHY, WILTING, CRITICAL, DEAD)
 
 ## 🛠 Tech Stack
 
@@ -222,12 +226,13 @@ GET  /events/active      # Get active/upcoming events
 POST /events/check-in    # Check-in to event
 ```
 
-#### Game (Future)
+#### Ecology Service (Garden & Plants)
 
 ```http
-POST /plant/plant        # Plant a seed
-POST /plant/:id/water    # Water a plant
-POST /plant/:id/harvest  # Harvest fruits
+GET  /garden             # Get user's garden (all lands with plants and growth info)
+POST /plant/plant        # Plant a seed on a land plot
+PATCH /plant/:id/water   # Water a plant (social feature)
+POST /plant/:id/harvest  # Harvest fruits from mature plant
 ```
 
 ### Example: Register Flow
@@ -307,6 +312,103 @@ Response:
   "message": "User not found. Please register first."
 }
 ```
+
+### Example: Ecology Service Flow
+
+#### 1. Get Garden (View all plants)
+```bash
+curl -X GET http://localhost:3000/garden \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+Response:
+```json
+[
+  {
+    "landId": "uuid",
+    "plotIndex": 0,
+    "soilQuality": { "fertility": 50, "hydration": 50 },
+    "plant": {
+      "id": "plant-uuid",
+      "type": "SOCIAL",
+      "stage": "SEED",
+      "interactions": 0,
+      "plantedAt": "2025-11-29T...",
+      "lastInteractedAt": "2025-11-29T...",
+      "age": 0
+    },
+    "growth": {
+      "currentStage": "SEED",
+      "nextStage": "SPROUT",
+      "progress": 0,
+      "interactionsNeeded": 3
+    },
+    "health": {
+      "status": "HEALTHY",
+      "hoursToWilt": 71,
+      "isWilting": false,
+      "isCritical": false,
+      "wiltTime": "2025-12-02T...",
+      "message": "Plant is healthy. 71 hours until wilt"
+    },
+    "watering": {
+      "canWaterNow": true,
+      "nextWaterTime": null
+    },
+    "status": "GROWING"
+  }
+]
+```
+
+#### 2. Water Plant
+```bash
+curl -X PATCH http://localhost:3000/plant/PLANT_ID/water \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+Response:
+```json
+{
+  "plant": { ... },
+  "stageChanged": true,
+  "oldStage": "SEED",
+  "newStage": "SPROUT",
+  "interactions": 3,
+  "nextStage": "BLOOM",
+  "interactionsNeeded": 5,
+  "progress": 37,
+  "message": "🎉 Plant grew to SPROUT stage!"
+}
+```
+
+#### 3. Harvest Plant (when FRUIT stage)
+```bash
+curl -X POST http://localhost:3000/plant/PLANT_ID/harvest \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+Response:
+```json
+{
+  "success": true,
+  "harvest": {
+    "fruitYield": 6,
+    "baseYield": 3,
+    "bonusYield": 3,
+    "plantType": "SOCIAL",
+    "interactions": 15
+  },
+  "message": "🎉 Harvested 6 fruits! Land is now empty and ready for a new seed."
+}
+```
+
+#### Growth Stages:
+- **SEED** (0 interactions) → **SPROUT** (3 interactions) → **BLOOM** (8 interactions) → **FRUIT** (15 interactions)
+
+#### Wilt System:
+- Plants must be watered/interacted with within **72 hours** or they will be marked as **DEAD**
+- Health status: `HEALTHY` → `WILTING` (< 24h) → `CRITICAL` (< 12h) → `DEAD` (0h)
+- Cron job runs every hour to check and mark wilted plants
 
 ## 📁 Project Structure
 
@@ -470,11 +572,11 @@ This project is licensed under the MIT License.
 - [x] Reward system
 
 ### 🚧 Phase 2 (In Progress)
-- [ ] Plant growth mechanics
+- [x] Plant growth mechanics (SEED → SPROUT → BLOOM → FRUIT)
 - [ ] Social watering system
 - [ ] Seed planting
 - [ ] Harvest & composting
-- [ ] 72h wilt mechanism (cron job)
+- [x] 72h wilt mechanism (cron job runs every hour)
 
 ### 📅 Phase 3 (Planned)
 - [ ] Mission system (daily/weekly)

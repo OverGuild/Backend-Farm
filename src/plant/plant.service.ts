@@ -1,4 +1,5 @@
 import { Injectable, BadRequestException, NotFoundException, Logger, Inject, forwardRef } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaClient } from '@prisma/client';
 import { SeedService } from '../seed/seed.service';
 import { MissionService } from '../mission/mission.service';
@@ -308,10 +309,12 @@ export class PlantService {
       const plant = land.plant;
       const nextStageInfo = this.getNextStageInfo(plant.stage, plant.interactions);
       
-      // Calculate time to wilt
+      // Calculate time to wilt (72 hours from last interaction)
       const wiltTime = new Date(plant.lastInteractedAt.getTime() + this.WILT_HOURS * 60 * 60 * 1000);
       const hoursToWilt = Math.max(0, (wiltTime.getTime() - now.getTime()) / (1000 * 60 * 60));
-      const isWilting = hoursToWilt < 24; // Warning if less than 24h
+      const isWilting = hoursToWilt < 24; // Warning if less than 24h remaining
+      const isCritical = hoursToWilt < 12; // Critical warning if less than 12h remaining
+      const isDead = plant.stage === 'DEAD' || hoursToWilt <= 0;
 
       // Calculate next water time
       const nextWaterTime = new Date(plant.lastInteractedAt.getTime() + this.WATER_COOLDOWN_HOURS * 60 * 60 * 1000);
@@ -338,9 +341,18 @@ export class PlantService {
           interactionsNeeded: nextStageInfo.interactionsNeeded,
         },
         health: {
-          status: plant.stage === 'DEAD' ? 'DEAD' : isWilting ? 'WILTING' : 'HEALTHY',
-          hoursToWilt: plant.stage === 'DEAD' ? 0 : Math.floor(hoursToWilt),
+          status: isDead ? 'DEAD' : isCritical ? 'CRITICAL' : isWilting ? 'WILTING' : 'HEALTHY',
+          hoursToWilt: isDead ? 0 : Math.floor(hoursToWilt),
           isWilting,
+          isCritical,
+          wiltTime: isDead ? null : wiltTime.toISOString(),
+          message: isDead 
+            ? 'This plant has wilted and cannot be revived' 
+            : isCritical 
+            ? `⚠️ Critical: Plant will wilt in ${Math.floor(hoursToWilt)} hours!` 
+            : isWilting 
+            ? `⚠️ Warning: Plant will wilt in ${Math.floor(hoursToWilt)} hours` 
+            : `Plant is healthy. ${Math.floor(hoursToWilt)} hours until wilt`,
         },
         watering: {
           canWaterNow,
@@ -353,7 +365,9 @@ export class PlantService {
 
   /**
    * Cron job: Check and mark wilted plants as DEAD
+   * Runs every hour to check for plants that haven't been interacted with for 72 hours
    */
+  @Cron(CronExpression.EVERY_HOUR)
   async checkWiltStatus() {
     const wiltThreshold = new Date(Date.now() - this.WILT_HOURS * 60 * 60 * 1000);
 
@@ -366,7 +380,9 @@ export class PlantService {
     });
 
     if (result.count > 0) {
-      this.logger.warn(`Marked ${result.count} plants as DEAD due to 72h inactivity`);
+      this.logger.warn(`🌱 Marked ${result.count} plants as DEAD due to 72h inactivity`);
+    } else {
+      this.logger.debug('🌱 Wilt check: No plants to mark as DEAD');
     }
 
     return result;
