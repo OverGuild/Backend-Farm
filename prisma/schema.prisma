@@ -23,8 +23,6 @@ model User {
   discord         String?
   updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at")
   
-  seeds           Seed[]
-  inventory       Inventory[]
   inventoryItems  InventoryItem[]
   lands           Land[]
   missions        Mission[]
@@ -66,38 +64,8 @@ model Plant {
   @@map("plants")
 }
 
-// --- SEED ---
-model Seed {
-  id        String   @id @default(dbgenerated("gen_random_uuid()"))
-  userId    String   @map("user_id")
-  type      String
-  rarity    String   @default("COMMON")
-  quantity  Int      @default(1)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, type])
-  @@map("seeds")
-}
-
-// --- INVENTORY (items like water, fertilizer) ---
-model Inventory {
-  id        String   @id @default(dbgenerated("gen_random_uuid()"))
-  userId    String   @map("user_id")
-  itemType  String   @map("item_type")
-  quantity  Int      @default(1)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, itemType])
-  @@map("inventory")
-}
-
-// --- INVENTORY ITEM (for event rewards) ---
+// --- INVENTORY ITEM (for all items: fruits, seeds, fertilizers, etc.) ---
+// Seeds are stored as SEED_COMMON, SEED_RARE, SEED_EPIC, SEED_LEGENDARY in itemType
 model InventoryItem {
   id        String   @id @default(dbgenerated("gen_random_uuid()"))
   userId    String   @map("user_id")
