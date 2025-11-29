@@ -25,7 +25,8 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 ## ✨ Features
 
 ### 🔐 Authentication
-- **Metamask Wallet Login** - Single-step wallet-based login (no signature)
+- **Wallet Registration** - Register new users with wallet address
+- **Wallet Login** - Login with existing wallet address (no signature)
 - **JWT Tokens** - Stateless authentication
 - **Auto-create Assets** - New users receive 1 Land + 1 Plant automatically
 
@@ -202,7 +203,8 @@ http://localhost:3000/api
 #### Authentication
 
 ```http
-POST /auth/login                          # Login with wallet address
+POST /auth/register                        # Register new user
+POST /auth/login                           # Login with wallet address
 ```
 
 #### User Profile
@@ -228,6 +230,45 @@ POST /plant/:id/water    # Water a plant
 POST /plant/:id/harvest  # Harvest fruits
 ```
 
+### Example: Register Flow
+
+```bash
+curl -X POST http://localhost:3000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "walletAddress": "0xYourAddress",
+    "username": "Alice",
+    "network": "sui",
+    "avatar": "https://example.com/avatar.png"
+  }'
+```
+
+Response:
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "uuid",
+    "walletAddress": "0x...",
+    "username": "Alice",
+    "network": "sui",
+    "avatar": "https://example.com/avatar.png",
+    "xp": 0,
+    "reputationScore": 0,
+    "landsCount": 1,
+    "plantsCount": 1
+  }
+}
+```
+
+**Error Response (409 Conflict)** - If user already exists:
+```json
+{
+  "statusCode": 409,
+  "message": "User with this wallet address already exists"
+}
+```
+
 ### Example: Login Flow
 
 ```bash
@@ -250,10 +291,20 @@ Response:
     "walletAddress": "0x...",
     "username": "Alice",
     "network": "sui",
+    "avatar": "https://example.com/avatar.png",
+    "xp": 0,
+    "reputationScore": 0,
     "landsCount": 1,
     "plantsCount": 1
-  },
-  "isNewUser": true
+  }
+}
+```
+
+**Error Response (404 Not Found)** - If user doesn't exist:
+```json
+{
+  "statusCode": 404,
+  "message": "User not found. Please register first."
 }
 ```
 
