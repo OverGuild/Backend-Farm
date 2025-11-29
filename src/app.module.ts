@@ -11,6 +11,7 @@ import { SeedModule } from './seed/seed.module';
 import { PlantModule } from './plant/plant.module';
 import { EventModule } from './event/event.module';
 import { MissionModule } from './mission/mission.module';
+import { FertilizerModule } from './fertilizer/fertilizer.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { MissionModule } from './mission/mission.module';
     PlantModule,
     EventModule,
     MissionModule,
+    FertilizerModule,
   ],
   controllers: [AppController],
   providers: [AppService],
