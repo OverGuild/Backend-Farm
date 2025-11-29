@@ -3,6 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaClient } from '@prisma/client';
 import { SeedService } from '../seed/seed.service';
 import { MissionService } from '../mission/mission.service';
+import { SoulboundTokenService } from '../soulbound-token/soulbound-token.service';
 
 @Injectable()
 export class PlantService {
@@ -24,6 +25,8 @@ export class PlantService {
     private readonly seedService: SeedService,
     @Inject(forwardRef(() => MissionService))
     private readonly missionService: MissionService,
+    @Inject(forwardRef(() => SoulboundTokenService))
+    private readonly soulboundTokenService: SoulboundTokenService,
   ) {}
 
   /**
@@ -65,6 +68,13 @@ export class PlantService {
     });
 
     this.logger.log(`User ${userId} planted ${seedType} on land ${landId}`);
+
+    // Check and issue badges (first plant)
+    try {
+      await this.soulboundTokenService.checkAndIssueBadges(userId);
+    } catch (error) {
+      this.logger.error(`Failed to check badges: ${error.message}`);
+    }
 
     return {
       plant,
@@ -263,6 +273,13 @@ export class PlantService {
       await this.missionService.trackFruitHarvest(userId);
     } catch (error) {
       this.logger.error(`Failed to track harvest mission: ${error.message}`);
+    }
+
+    // Check and issue badges (harvest-related)
+    try {
+      await this.soulboundTokenService.checkAndIssueBadges(userId);
+    } catch (error) {
+      this.logger.error(`Failed to check badges: ${error.message}`);
     }
 
     this.logger.log(`User ${userId} harvested plant ${plantId}, received ${totalYield} fruits`);

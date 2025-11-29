@@ -12,6 +12,7 @@ import { PlantModule } from './plant/plant.module';
 import { EventModule } from './event/event.module';
 import { MissionModule } from './mission/mission.module';
 import { FertilizerModule } from './fertilizer/fertilizer.module';
+import { SoulboundTokenModule } from './soulbound-token/soulbound-token.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { FertilizerModule } from './fertilizer/fertilizer.module';
     EventModule,
     MissionModule,
     FertilizerModule,
+    SoulboundTokenModule,
   ],
   controllers: [AppController],
   providers: [AppService],
