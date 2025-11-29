@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
 import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 
 @Injectable()
 export class AuthService {
@@ -10,14 +11,22 @@ export class AuthService {
     private readonly prisma: PrismaClient,
   ) {}
 
-  async login(dto: LoginDto) {
+  async register(dto: RegisterDto) {
     const { walletAddress, username, network, avatar } = dto;
     const wallet = walletAddress.toLowerCase();
 
-    // Upsert User và tự động tạo 1 Land + 1 Plant starter nếu là lần đầu
-    const user = await this.prisma.user.upsert({
+    // Kiểm tra user đã tồn tại chưa
+    const existingUser = await this.prisma.user.findUnique({
       where: { walletAddress: wallet },
-      create: {
+    });
+
+    if (existingUser) {
+      throw new ConflictException('User with this wallet address already exists');
+    }
+
+    // Tạo user mới với 1 Land + 1 Plant starter
+    const user = await this.prisma.user.create({
+      data: {
         walletAddress: wallet,
         network: network || 'sui',
         username: username || null,
@@ -40,11 +49,6 @@ export class AuthService {
             },
           },
         },
-      },
-      update: {
-        ...(username && { username }),
-        ...(avatar && { avatar }),
-        ...(network && { network }),
       },
       include: {
         lands: {
@@ -71,7 +75,62 @@ export class AuthService {
         landsCount: user.lands.length,
         plantsCount: user.lands.filter(l => l.plant !== null).length,
       },
-      isNewUser: user.lands.length === 1,
+    };
+  }
+
+  async login(dto: LoginDto) {
+    const { walletAddress, username, network, avatar } = dto;
+    const wallet = walletAddress.toLowerCase();
+
+    // Tìm user đã tồn tại
+    const user = await this.prisma.user.findUnique({
+      where: { walletAddress: wallet },
+      include: {
+        lands: {
+          include: {
+            plant: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found. Please register first.');
+    }
+
+    // Cập nhật thông tin nếu có
+    const updatedUser = await this.prisma.user.update({
+      where: { walletAddress: wallet },
+      data: {
+        ...(username && { username }),
+        ...(avatar && { avatar }),
+        ...(network && { network }),
+      },
+      include: {
+        lands: {
+          include: {
+            plant: true,
+          },
+        },
+      },
+    });
+
+    const payload = { sub: updatedUser.id, walletAddress: updatedUser.walletAddress };
+    const accessToken = await this.jwtService.signAsync(payload);
+
+    return {
+      accessToken,
+      user: {
+        id: updatedUser.id,
+        walletAddress: updatedUser.walletAddress,
+        network: updatedUser.network,
+        username: updatedUser.username,
+        avatar: updatedUser.avatar,
+        xp: updatedUser.xp,
+        reputationScore: updatedUser.reputationScore,
+        landsCount: updatedUser.lands.length,
+        plantsCount: updatedUser.lands.filter(l => l.plant !== null).length,
+      },
     };
   }
 }
