@@ -123,3 +123,17 @@ model SoulboundToken {
 
   @@map("soulbound_tokens")
 }
+
+// --- EVENTS (local OverGuild events, decoupled from FundX) ---
+model Event {
+  id          String   @id @default(dbgenerated("gen_random_uuid()"))
+  name        String
+  description String?
+  location    String
+  startTime   DateTime @map("start_time")
+  endTime     DateTime @map("end_time")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("events")
+}
