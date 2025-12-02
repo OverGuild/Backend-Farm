@@ -15,7 +15,9 @@ model User {
   xp              Int              @default(0)
   reputationScore Int              @default(0) @map("reputation_score")
   createdAt       DateTime         @default(now()) @map("created_at")
-  network         String           @default("sui")
+  // Primary network label for display only. Actual multi-chain
+  // addresses can be handled separately later.
+  network         String           @default("multi-chain")
   avatar          String?
   bio             String?
   twitter         String?
@@ -120,4 +122,18 @@ model SoulboundToken {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("soulbound_tokens")
+}
+
+// --- EVENTS (local OverGuild events, decoupled from FundX) ---
+model Event {
+  id          String   @id @default(dbgenerated("gen_random_uuid()"))
+  name        String
+  description String?
+  location    String
+  startTime   DateTime @map("start_time")
+  endTime     DateTime @map("end_time")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("events")
 }

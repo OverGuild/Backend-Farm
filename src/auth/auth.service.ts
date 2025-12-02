@@ -12,7 +12,7 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const { walletAddress, username, network, avatar } = dto;
+    const { walletAddress } = dto;
     const wallet = walletAddress.toLowerCase();
 
     // Kiểm tra user đã tồn tại chưa
@@ -28,9 +28,13 @@ export class AuthService {
     const user = await this.prisma.user.create({
       data: {
         walletAddress: wallet,
-        network: network || 'sui',
-        username: username || null,
-        avatar: avatar || null,
+        // Network chỉ là label hiển thị; multi-chain thực sự sẽ được
+        // handle riêng sau (nhiều địa chỉ / chain).
+        network: 'multi-chain',
+        // Các thông tin khác (username, avatar, social links, ...) 
+        // sẽ được cập nhật sau qua API update profile / multi-chain setup
+        username: null,
+        avatar: null,
         // Tạo 1 mảnh đất (plot 0) với 1 cây starter (SEED)
         lands: {
           create: {
@@ -79,7 +83,7 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    const { walletAddress, username, network, avatar } = dto;
+    const { walletAddress } = dto;
     const wallet = walletAddress.toLowerCase();
 
     // Tìm user đã tồn tại
@@ -98,38 +102,23 @@ export class AuthService {
       throw new NotFoundException('User not found. Please register first.');
     }
 
-    // Cập nhật thông tin nếu có
-    const updatedUser = await this.prisma.user.update({
-      where: { walletAddress: wallet },
-      data: {
-        ...(username && { username }),
-        ...(avatar && { avatar }),
-        ...(network && { network }),
-      },
-      include: {
-        lands: {
-          include: {
-            plant: true,
-          },
-        },
-      },
-    });
-
-    const payload = { sub: updatedUser.id, walletAddress: updatedUser.walletAddress };
+    // Login chỉ dựa trên walletAddress,
+    // các thông tin profile sẽ được cập nhật qua user/profile API
+    const payload = { sub: user.id, walletAddress: user.walletAddress };
     const accessToken = await this.jwtService.signAsync(payload);
 
     return {
       accessToken,
       user: {
-        id: updatedUser.id,
-        walletAddress: updatedUser.walletAddress,
-        network: updatedUser.network,
-        username: updatedUser.username,
-        avatar: updatedUser.avatar,
-        xp: updatedUser.xp,
-        reputationScore: updatedUser.reputationScore,
-        landsCount: updatedUser.lands.length,
-        plantsCount: updatedUser.lands.filter(l => l.plant !== null).length,
+        id: user.id,
+        walletAddress: user.walletAddress,
+        network: user.network,
+        username: user.username,
+        avatar: user.avatar,
+        xp: user.xp,
+        reputationScore: user.reputationScore,
+        landsCount: user.lands.length,
+        plantsCount: user.lands.filter(l => l.plant !== null).length,
       },
     };
   }
