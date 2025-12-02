@@ -51,8 +51,8 @@ export class SeedService {
       update: {
         amount: { increment: 1 },
       },
-    });
-  }
+      });
+    }
 
   /**
    * Consume seed from inventory_items

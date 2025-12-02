@@ -13,6 +13,7 @@ import { EventModule } from './event/event.module';
 import { MissionModule } from './mission/mission.module';
 import { FertilizerModule } from './fertilizer/fertilizer.module';
 import { SoulboundTokenModule } from './soulbound-token/soulbound-token.module';
+import { ProgressionModule } from './progression/progression.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { SoulboundTokenModule } from './soulbound-token/soulbound-token.module';
     MissionModule,
     FertilizerModule,
     SoulboundTokenModule,
+    ProgressionModule,
   ],
   controllers: [AppController],
   providers: [AppService],
