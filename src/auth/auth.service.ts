@@ -10,6 +10,8 @@ import { RegisterDto } from "./dto/register.dto";
 
 @Injectable()
 export class AuthService {
+  private nonces = new Map<string, { nonce: string; expiresAt: number; message: string }>();
+
   constructor(
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaClient
@@ -95,7 +97,7 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto) {
+async login(dto: LoginDto) {
     const { walletAddress } = dto;
     const wallet = walletAddress.toLowerCase();
 
