@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 
 @Injectable()
@@ -80,6 +80,37 @@ export class SeedService {
       where: { id: seedItem.id },
       data: { amount: { decrement: 1 } },
     });
+  }
+
+  /**
+   * Craft MUSHROOM seed from 5 ALGAE fruits
+   */
+  async craftMushroom(userId: string) {
+    // Check if user has 5 ALGAE fruits
+    const algaeFruit = await this.prisma.inventoryItem.findUnique({
+      where: {
+        userId_itemType: { userId, itemType: 'FRUIT_ALGAE' },
+      },
+    });
+
+    if (!algaeFruit || algaeFruit.amount < 5) {
+      throw new BadRequestException('You need 5 ALGAE fruits to craft MUSHROOM seed');
+    }
+
+    // Consume 5 ALGAE fruits
+    await this.prisma.inventoryItem.update({
+      where: { id: algaeFruit.id },
+      data: { amount: { decrement: 5 } },
+    });
+
+    // Add MUSHROOM seed
+    const seed = await this.addSeed(userId, 'MUSHROOM', 'COMMON');
+
+    return {
+      success: true,
+      seed,
+      message: '🍄 Crafted 1 MUSHROOM seed from 5 ALGAE fruits!',
+    };
   }
 
   /**

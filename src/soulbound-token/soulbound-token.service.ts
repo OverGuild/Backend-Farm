@@ -125,7 +125,9 @@ export class SoulboundTokenService {
       where: { id: userId },
       include: {
         lands: {
-          include: { plant: true },
+          include: { 
+            plant: true, // This will now include isGoldBranch field
+          },
         },
         missions: {
           where: { status: 'CLAIMED' },
@@ -139,7 +141,7 @@ export class SoulboundTokenService {
     });
 
     if (!user) {
-      return { issued: [] };
+      return { issued: [], message: 'User not found' };
     }
 
     const issuedBadges: string[] = [];
@@ -155,7 +157,7 @@ export class SoulboundTokenService {
       }
     }
 
-    // Check HARVEST_MASTER badge (count from mission logs or fruits)
+    // Check HARVEST_MASTER badge
     const fruitItem = user.inventoryItems.find(i => i.itemType === 'FRUIT');
     const harvestCount = fruitItem?.amount || 0;
     if (harvestCount >= 10 && !existingBadgeNames.has(this.BADGE_CONFIGS.HARVEST_MASTER.name)) {
@@ -178,7 +180,7 @@ export class SoulboundTokenService {
       }
     }
 
-    // Check GOLD_BRANCH_OWNER badge
+    // Check GOLD_BRANCH_OWNER badge (now works because isGoldBranch field exists)
     const hasGoldBranch = user.lands.some(l => l.plant?.isGoldBranch);
     if (hasGoldBranch && !existingBadgeNames.has(this.BADGE_CONFIGS.GOLD_BRANCH_OWNER.name)) {
       try {
