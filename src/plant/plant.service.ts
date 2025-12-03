@@ -7,8 +7,9 @@ import { SeedService } from '../seed/seed.service';
 export class PlantService {
   private readonly logger = new Logger(PlantService.name);
 
-  // Plant type configurations based on the image
+  // Plant type configurations based on the image + legacy types
   private readonly PLANT_CONFIGS = {
+    // New growth cycle plants (from image)
     ALGAE: {
       name: 'Tảo',
       source: 'Shop/Starter',
@@ -36,6 +37,44 @@ export class PlantService {
       growingHours: 720, // 30 days
       totalHours: 792, // ~33 days
       baseYield: 10,
+    },
+
+    // Legacy plant types (for backward compatibility with existing data)
+    SOCIAL: {
+      name: 'Social Plant',
+      source: 'Starter',
+      bucketRequired: 1,
+      diggingHours: 1,
+      growingHours: 12,
+      totalHours: 13,
+      baseYield: 3,
+    },
+    TECH: {
+      name: 'Tech Plant',
+      source: 'Starter',
+      bucketRequired: 1,
+      diggingHours: 1,
+      growingHours: 12,
+      totalHours: 13,
+      baseYield: 3,
+    },
+    CREATIVE: {
+      name: 'Creative Plant',
+      source: 'Starter',
+      bucketRequired: 1,
+      diggingHours: 1,
+      growingHours: 12,
+      totalHours: 13,
+      baseYield: 3,
+    },
+    BUSINESS: {
+      name: 'Business Plant',
+      source: 'Starter',
+      bucketRequired: 1,
+      diggingHours: 1,
+      growingHours: 12,
+      totalHours: 13,
+      baseYield: 3,
     },
   };
 
@@ -338,7 +377,17 @@ export class PlantService {
       }
 
       const plant = land.plant;
-      const config = this.PLANT_CONFIGS[plant.type];
+      
+      // Safely get config with fallback
+      const config = this.PLANT_CONFIGS[plant.type] || {
+        name: plant.type,
+        source: 'Unknown',
+        bucketRequired: 1,
+        diggingHours: 1,
+        growingHours: 12,
+        totalHours: 13,
+        baseYield: 3,
+      };
 
       let progress = 0;
       let timeRemaining = '';
