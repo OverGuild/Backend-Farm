@@ -25,18 +25,29 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 ## ✨ Features
 
 ### 🔐 Authentication
+
 - **Wallet Registration** - Register new users with wallet address
 - **Wallet Login** - Login with existing wallet address (no signature)
 - **JWT Tokens** - Stateless authentication
 - **Auto-create Assets** - New users receive 1 Land + 1 Plant automatically
 
 ### 👤 User Management
+
 - **Profile Management** - Get/Update username, avatar, network
 - **Multi-chain Support** - Sui, Ethereum networks
-- **Inventory Tracking** - Seeds, items, event rewards
 - **QR Code Generation** - For user identity and social interactions
 
+### 📦 Inventory System
+
+- **Complete Item Management** - View, add, remove, transfer all items
+- **Item Categories** - Seeds, Fruits, Fertilizers, Event Rewards
+- **Filtering & Search** - Filter by category, search by item type
+- **Item Transfer** - Send items to other users (by wallet or user ID)
+- **Rich Metadata** - Item names, rarity, icons, descriptions
+- **Inventory Summary** - Quick overview of totals by category
+
 ### 📍 Event Check-in (Location Service)
+
 - **FundX Integration** - Microservice communication via REST API
 - **Active Events** - Get upcoming events from FundX
 - **Check-in System** - Validate event time and status
@@ -44,6 +55,7 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 - **Duplicate Prevention** - One check-in per user per event
 
 ### 🌱 Ecology Service (Plant Lifecycle)
+
 - **Auto Plant on Register** - New users receive 1 Land + 1 Plant (SEED stage) automatically
 - **Plant Growth Stages** - Plants grow through SEED → SPROUT → BLOOM → FRUIT
 - **Social Watering** - Water any plant to help it grow (rate limit: 1 water per hour per plant)
@@ -67,7 +79,7 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 
 ### Prerequisites
 
-- Node.js 18+ 
+- Node.js 18+
 - pnpm 8+
 - Supabase account
 - Git
@@ -75,17 +87,20 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 ### Installation
 
 1. **Clone the repository**
+
 ```bash
 git clone https://github.com/FundX-OGX/Backend-Farm.git
 cd Backend-Farm
 ```
 
 2. **Install dependencies**
+
 ```bash
 pnpm install
 ```
 
 3. **Setup environment variables**
+
 ```bash
 cp env.example .env
 ```
@@ -93,11 +108,13 @@ cp env.example .env
 Edit `.env` with your credentials (see [Environment Variables](#-environment-variables))
 
 4. **Generate Prisma client**
+
 ```bash
 pnpm prisma generate
 ```
 
 5. **Run database migrations** (if needed)
+
 ```bash
 # Pull schema from Supabase
 pnpm prisma db pull
@@ -107,6 +124,7 @@ pnpm prisma db push
 ```
 
 6. **Start development server**
+
 ```bash
 pnpm run start:dev
 ```
@@ -226,6 +244,17 @@ GET  /events/active      # Get active/upcoming events
 POST /events/check-in    # Check-in to event
 ```
 
+#### Inventory Management
+
+```http
+GET    /inventory                    # Get complete inventory (with filters)
+GET    /inventory/summary            # Get inventory summary
+POST   /inventory/add                # Add item (admin/system)
+DELETE /inventory/remove             # Remove item
+POST   /inventory/transfer           # Transfer item to another user
+GET    /inventory/check/:type/:amt   # Check item availability
+```
+
 #### Ecology Service (Garden & Plants)
 
 ```http
@@ -249,6 +278,7 @@ curl -X POST http://localhost:3000/auth/register \
 ```
 
 Response:
+
 ```json
 {
   "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -267,6 +297,7 @@ Response:
 ```
 
 **Error Response (409 Conflict)** - If user already exists:
+
 ```json
 {
   "statusCode": 409,
@@ -288,6 +319,7 @@ curl -X POST http://localhost:3000/auth/login \
 ```
 
 Response:
+
 ```json
 {
   "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -306,6 +338,7 @@ Response:
 ```
 
 **Error Response (404 Not Found)** - If user doesn't exist:
+
 ```json
 {
   "statusCode": 404,
@@ -316,12 +349,14 @@ Response:
 ### Example: Ecology Service Flow
 
 #### 1. Get Garden (View all plants)
+
 ```bash
 curl -X GET http://localhost:3000/garden \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 Response:
+
 ```json
 [
   {
@@ -361,12 +396,14 @@ Response:
 ```
 
 #### 2. Water Plant
+
 ```bash
 curl -X PATCH http://localhost:3000/plant/PLANT_ID/water \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 Response:
+
 ```json
 {
   "plant": { ... },
@@ -382,12 +419,14 @@ Response:
 ```
 
 #### 3. Harvest Plant (when FRUIT stage)
+
 ```bash
 curl -X POST http://localhost:3000/plant/PLANT_ID/harvest \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 Response:
+
 ```json
 {
   "success": true,
@@ -403,9 +442,11 @@ Response:
 ```
 
 #### Growth Stages:
+
 - **SEED** (0 interactions) → **SPROUT** (3 interactions) → **BLOOM** (8 interactions) → **FRUIT** (15 interactions)
 
 #### Wilt System:
+
 - Plants must be watered/interacted with within **72 hours** or they will be marked as **DEAD**
 - Health status: `HEALTHY` → `WILTING` (< 24h) → `CRITICAL` (< 12h) → `DEAD` (0h)
 - Cron job runs every hour to check and mark wilted plants
@@ -432,9 +473,22 @@ backend-farm/
 │   │   ├── fundx-api.client.ts
 │   │   └── dto/
 │   │       └── check-in.dto.ts
-│   ├── land/                  # Land management (future)
-│   ├── plant/                 # Plant growth (future)
-│   ├── seed/                  # Seed inventory (future)
+│   ├── inventory/             # Inventory management module
+│   │   ├── inventory.controller.ts
+│   │   ├── inventory.service.ts
+│   │   ├── inventory.module.ts
+│   │   ├── constants/
+│   │   │   └── item-types.ts
+│   │   └── dto/
+│   │       ├── query-inventory.dto.ts
+│   │       └── add-item.dto.ts
+│   ├── land/                  # Land management
+│   ├── plant/                 # Plant growth & lifecycle
+│   ├── seed/                  # Seed operations
+│   ├── fertilizer/            # Fertilizer & composting
+│   ├── mission/               # Mission system
+│   ├── soulbound-token/       # Achievement badges
+│   ├── progression/           # User progression
 │   ├── supabase/              # Supabase client
 │   ├── app.module.ts          # Root module
 │   └── main.ts                # Entry point
@@ -505,11 +559,13 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 1. **Set environment variables** in platform dashboard
 
 2. **Build command**:
+
 ```bash
 pnpm install && pnpm prisma generate && pnpm run build
 ```
 
 3. **Start command**:
+
 ```bash
 pnpm run start:prod
 ```
@@ -565,20 +621,27 @@ This project is licensed under the MIT License.
 ## 🎯 Roadmap
 
 ### ✅ Phase 1 (MVP - Completed)
-- [x] Metamask authentication
+
+- [x] Wallet authentication (no signature)
 - [x] User profile management
 - [x] Event check-in system
 - [x] FundX API integration
 - [x] Reward system
 
-### 🚧 Phase 2 (In Progress)
+### ✅ Phase 2 (Completed)
+
 - [x] Plant growth mechanics (SEED → SPROUT → BLOOM → FRUIT)
-- [ ] Social watering system
-- [ ] Seed planting
-- [ ] Harvest & composting
+- [x] Social watering system
+- [x] Seed planting
+- [x] Harvest & composting
 - [x] 72h wilt mechanism (cron job runs every hour)
+- [x] **Inventory system** - Complete item management with transfer, filtering, search
+- [x] Fertilizer system with composting
+- [x] Mission system (daily/weekly)
+- [x] Soulbound tokens (achievement badges)
 
 ### 📅 Phase 3 (Planned)
+
 - [ ] Mission system (daily/weekly)
 - [ ] Marketplace
 - [ ] Land expansion
@@ -586,6 +649,7 @@ This project is licensed under the MIT License.
 - [ ] Soulbound tokens (on-chain)
 
 ### 🔮 Phase 4 (Future)
+
 - [ ] Guild system
 - [ ] Leaderboards
 - [ ] PvP mechanics
