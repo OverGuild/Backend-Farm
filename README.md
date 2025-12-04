@@ -63,6 +63,20 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 | **Latest iPhone**      | 150 Trees / 3000 Mushrooms / 6000 Spores    |
 | **1 Seed NFT**         | _5000 Mushrooms / 10000 Spores_ (no Trees)  |
 
+### 🛒 Gold Shop
+
+- **Gold Currency** - Uses `balanceGold` from the user profile as soft currency
+- **Weekly / Daily Limits** - Some items have per-day or per-week purchase caps
+- **Mushroom Spore Exchange** - Convert Algae Spores into Mushrooms via the shop
+
+| Item                    | Price / Requirement                            | Limit             |
+| ----------------------- | ---------------------------------------------- | ----------------- |
+| **Shovel**              | 500 Gold                                       | 1 / week          |
+| **Bug Catch Glove**     | 30 Gold                                        | Unlimited         |
+| **Growth Water**        | 100 Gold                                       | 1 / day           |
+| **Fish Food**           | 20 Gold                                        | Unlimited         |
+| **Mushroom Spore Swap** | 0 Gold + 5x Algae Spore (FRUIT_ALGAE) → 1x Mushroom (FRUIT_MUSHROOM) | 2 / week |
+
 ### 📍 Event Check-in (Location Service)
 
 - **FundX Integration** - Microservice communication via REST API
@@ -270,6 +284,13 @@ POST   /inventory/add                # Add item (admin/system)
 DELETE /inventory/remove             # Remove item
 POST   /inventory/transfer           # Transfer item to another user
 GET    /inventory/check/:type/:amt   # Check item availability
+```
+
+#### Shop
+
+```http
+GET  /shop/gold           # Get Gold Shop catalog and current gold balance
+POST /shop/gold/purchase  # Purchase an item from the Gold Shop
 ```
 
 #### Phygital Exchange
