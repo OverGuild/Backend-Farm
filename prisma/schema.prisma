@@ -33,6 +33,7 @@ model User {
   missionLogs     MissionLog[]
   soulboundTokens SoulboundToken[]
   seeds           Seed[]
+  phygitalRedemptions PhygitalRedemption[]
 
   @@map("users")
 }
@@ -180,4 +181,21 @@ model Event {
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@map("events")
+}
+
+model PhygitalRedemption {
+  id          String   @id @default(dbgenerated("gen_random_uuid()"))
+  userId      String   @map("user_id")
+  rewardKey   String   @map("reward_key")
+  paymentType String   @map("payment_type")
+  costAmount  Int      @map("cost_amount")
+  status      String   @default("PENDING")
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("phygital_redemptions")
 }
