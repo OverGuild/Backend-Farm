@@ -12,7 +12,7 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-    })
+    }),
   );
 
   // CORS
@@ -32,7 +32,7 @@ async function bootstrap() {
         description: "Enter JWT token",
         in: "header",
       },
-      "JWT-auth"
+      "JWT-auth",
     )
     .addTag("Auth", "Authentication")
     .addTag("User", "User management")
