@@ -14,6 +14,8 @@ model User {
   username        String?
   xp              Int      @default(0)
   reputationScore Int      @default(0) @map("reputation_score")
+  balanceRuby     Int      @default(0) @map("balance_ruby")
+  balanceGold     Int      @default(0) @map("balance_gold")
   createdAt       DateTime @default(now()) @map("created_at")
   // Primary network label for display only. Actual multi-chain
   // addresses can be handled separately later.
