@@ -1,7 +1,6 @@
 #!/bin/bash
-
-# test-full-flow.sh
-# Complete test flow: Register → Login → Get Land → Offline Check-in → Plant → Harvest
+# test-daily-water-flow.sh
+# Complete flow: Login → Plant → Daily Water (1 per day)
 
 API_URL="http://localhost:3000"
 
@@ -9,43 +8,20 @@ API_URL="http://localhost:3000"
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
-NC='\033[0m' # No Color
+BLUE='\033[0;34m'
+NC='\033[0m'
 
 echo "======================================"
-echo "  OverGuild Farm - Complete Test Flow"
+echo "  Daily Water System Test"
 echo "======================================"
 
-# Generate unique wallet and username
 WALLET="0x4Cf518A19e83c4204f8BD73E4cff7fCE0efa42c5"
-USERNAME="farmer_$(date +%s)"
 
-echo -e "\n${YELLOW}=== Step 1: Register User ===${NC}"
+# ========================================
+# Step 1: Login
+# ========================================
+echo -e "\n${YELLOW}=== Step 1: Login ===${NC}"
 echo "Wallet: $WALLET"
-echo "Username: $USERNAME"
-
-REGISTER_RESPONSE=$(curl -s -X POST $API_URL/auth/register \
-  -H "Content-Type: application/json" \
-  -d "{
-    \"walletAddress\": \"$WALLET\",
-    \"username\": \"$USERNAME\"
-  }")
-
-echo $REGISTER_RESPONSE | jq
-
-JWT_TOKEN=$(echo $REGISTER_RESPONSE | jq -r '.accessToken')
-USER_ID=$(echo $REGISTER_RESPONSE | jq -r '.user.id')
-
-if [ "$JWT_TOKEN" = "null" ] || [ -z "$JWT_TOKEN" ]; then
-  echo -e "${RED}❌ Registration failed${NC}"
-  exit 1
-fi
-
-echo -e "${GREEN}✅ User registered successfully${NC}"
-echo "User ID: $USER_ID"
-echo "JWT Token: ${JWT_TOKEN:0:50}..."
-
-# Step 2: Login (verify token works)
-echo -e "\n${YELLOW}=== Step 2: Login (Verify) ===${NC}"
 
 LOGIN_RESPONSE=$(curl -s -X POST $API_URL/auth/login \
   -H "Content-Type: application/json" \
@@ -55,226 +31,259 @@ LOGIN_RESPONSE=$(curl -s -X POST $API_URL/auth/login \
 
 echo $LOGIN_RESPONSE | jq
 
-NEW_TOKEN=$(echo $LOGIN_RESPONSE | jq -r '.accessToken')
-LANDS_COUNT=$(echo $LOGIN_RESPONSE | jq -r '.user.landsCount')
-PLANTS_COUNT=$(echo $LOGIN_RESPONSE | jq -r '.user.plantsCount')
+JWT_TOKEN=$(echo $LOGIN_RESPONSE | jq -r '.accessToken')
+USER_ID=$(echo $LOGIN_RESPONSE | jq -r '.user.id')
+USERNAME=$(echo $LOGIN_RESPONSE | jq -r '.user.username')
+
+if [ "$JWT_TOKEN" = "null" ] || [ -z "$JWT_TOKEN" ]; then
+  echo -e "${RED}❌ Login failed. User may not exist.${NC}"
+  echo -e "${YELLOW}Try registering first with:${NC}"
+  echo "curl -X POST $API_URL/auth/register -H 'Content-Type: application/json' -d '{\"walletAddress\": \"$WALLET\", \"username\": \"farmer_test\"}'"
+  exit 1
+fi
 
 echo -e "${GREEN}✅ Login successful${NC}"
-echo "Lands: $LANDS_COUNT, Plants: $PLANTS_COUNT"
+echo "User ID: $USER_ID"
+echo "Username: $USERNAME"
+echo "Token: ${JWT_TOKEN:0:50}..."
 
-# Use new token
-JWT_TOKEN=$NEW_TOKEN
+# ========================================
+# Step 2: Get Garden Status
+# ========================================
+echo -e "\n${YELLOW}=== Step 2: Get Garden Status ===${NC}"
 
-# Step 3: Get Land (Garden)
-echo -e "\n${YELLOW}=== Step 3: Get Land/Garden ===${NC}"
-
-GARDEN_RESPONSE=$(curl -s -X GET $API_URL/garden \
+GARDEN=$(curl -s -X GET $API_URL/garden \
   -H "Authorization: Bearer $JWT_TOKEN")
 
-echo $GARDEN_RESPONSE | jq
+echo $GARDEN | jq
 
-LAND_ID=$(echo $GARDEN_RESPONSE | jq -r '.[0].landId')
-PLANT_ID=$(echo $GARDEN_RESPONSE | jq -r '.[0].plant.id')
-PLANT_STAGE=$(echo $GARDEN_RESPONSE | jq -r '.[0].plant.stage')
+LAND_COUNT=$(echo $GARDEN | jq 'length')
+echo -e "${BLUE}Total lands: $LAND_COUNT${NC}"
 
-echo -e "${GREEN}✅ Garden retrieved${NC}"
-echo "Land ID: $LAND_ID"
-echo "Initial Plant ID: $PLANT_ID"
-echo "Initial Plant Stage: $PLANT_STAGE"
+# Get first land
+LAND_ID=$(echo $GARDEN | jq -r '.[0].landId')
+PLANT_ID=$(echo $GARDEN | jq -r '.[0].plant.id')
+PLANT_STAGE=$(echo $GARDEN | jq -r '.[0].plant.stage')
+WATER_COUNT=$(echo $GARDEN | jq -r '.[0].plant.waterCount // 0')
+DAILY_WATER_COUNT=$(echo $GARDEN | jq -r '.[0].watering.dailyWaterCount // 0')
+DAILY_LIMIT=$(echo $GARDEN | jq -r '.[0].watering.dailyWaterLimit // 1')
+WATERS_REMAINING=$(echo $GARDEN | jq -r '.[0].watering.watersRemainingToday // 0')
 
-# Step 4: Offline Check-in (Get Seeds)
-echo -e "\n${YELLOW}=== Step 4: Offline Check-in (Get More Seeds) ===${NC}"
+echo -e "${BLUE}Land ID: $LAND_ID${NC}"
 
-CHECKIN_RESPONSE=$(curl -s -X POST $API_URL/events/offline-check-in \
-  -H "Authorization: Bearer $JWT_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"code": "TESTCODE"}')
-
-echo $CHECKIN_RESPONSE | jq
-
-REWARD_TYPE=$(echo $CHECKIN_RESPONSE | jq -r '.reward.itemType')
-REWARD_AMOUNT=$(echo $CHECKIN_RESPONSE | jq -r '.reward.amount')
-
-if [ "$REWARD_TYPE" != "null" ]; then
-  echo -e "${GREEN}✅ Check-in successful! Got: $REWARD_AMOUNT x $REWARD_TYPE${NC}"
+if [ "$PLANT_ID" = "null" ]; then
+  echo -e "${YELLOW}⚠️  No plant on land${NC}"
+  NEED_TO_PLANT=true
 else
-  echo -e "${RED}❌ Check-in failed${NC}"
+  echo -e "${BLUE}Plant ID: $PLANT_ID${NC}"
+  echo -e "${BLUE}Stage: $PLANT_STAGE${NC}"
+  echo -e "${BLUE}Total Waters: $WATER_COUNT${NC}"
+  echo -e "${BLUE}Daily Waters Used: $DAILY_WATER_COUNT/$DAILY_LIMIT${NC}"
+  echo -e "${BLUE}Waters Remaining Today: $WATERS_REMAINING${NC}"
+  NEED_TO_PLANT=false
 fi
 
-# Step 5: Check Inventory
-echo -e "\n${YELLOW}=== Step 5: Check Inventory ===${NC}"
+# ========================================
+# Step 3: Check Inventory
+# ========================================
+echo -e "\n${YELLOW}=== Step 3: Check Inventory ===${NC}"
 
-INVENTORY_RESPONSE=$(curl -s -X GET $API_URL/inventory \
+INVENTORY=$(curl -s -X GET $API_URL/inventory \
   -H "Authorization: Bearer $JWT_TOKEN")
 
-echo $INVENTORY_RESPONSE | jq '.inventory[] | {itemType, amount}'
+echo $INVENTORY | jq '.inventory[] | select(.itemType | startswith("SEED_") or .itemType == "FRUIT") | {itemType, amount}'
 
-SEED_COUNT=$(echo $INVENTORY_RESPONSE | jq '[.inventory[] | select(.itemType | startswith("SEED_"))] | length')
-echo -e "${GREEN}Available seed types: $SEED_COUNT${NC}"
+SEED_ALGAE=$(echo $INVENTORY | jq '[.inventory[] | select(.itemType == "SEED_ALGAE")] | .[0].amount // 0')
+FRUITS=$(echo $INVENTORY | jq '[.inventory[] | select(.itemType == "FRUIT")] | .[0].amount // 0')
 
-# Step 6: Harvest initial plant (if FRUIT stage)
-echo -e "\n${YELLOW}=== Step 6: Check Initial Plant Stage ===${NC}"
+echo -e "${BLUE}SEED_ALGAE: $SEED_ALGAE${NC}"
+echo -e "${BLUE}FRUITS: $FRUITS${NC}"
 
-if [ "$PLANT_STAGE" = "FRUIT" ]; then
-  echo "Initial plant is ready to harvest!"
+# ========================================
+# Step 4: Get Seeds if Needed
+# ========================================
+if [ "$SEED_ALGAE" = "0" ] && [ "$NEED_TO_PLANT" = "true" ]; then
+  echo -e "\n${YELLOW}=== Step 4: Get Seeds (Offline Check-in) ===${NC}"
   
-  HARVEST_RESPONSE=$(curl -s -X POST $API_URL/plant/$PLANT_ID/harvest \
-    -H "Authorization: Bearer $JWT_TOKEN")
+  CHECKIN=$(curl -s -X POST $API_URL/events/offline-check-in \
+    -H "Authorization: Bearer $JWT_TOKEN" \
+    -H "Content-Type: application/json" \
+    -d '{"code": "TESTCODE"}')
   
-  echo $HARVEST_RESPONSE | jq
+  echo $CHECKIN | jq
   
-  FRUIT_YIELD=$(echo $HARVEST_RESPONSE | jq -r '.harvest.fruitYield')
-  echo -e "${GREEN}✅ Harvested $FRUIT_YIELD fruits!${NC}"
+  REWARD_TYPE=$(echo $CHECKIN | jq -r '.reward.itemType')
+  REWARD_AMOUNT=$(echo $CHECKIN | jq -r '.reward.amount')
   
-elif [ "$PLANT_STAGE" = "SEED" ]; then
-  echo "Initial plant is in SEED stage. Need to water it to grow."
+  echo -e "${GREEN}✅ Got: $REWARD_AMOUNT x $REWARD_TYPE${NC}"
   
-  # Water the plant 15 times to reach FRUIT stage
-  echo -e "\n${YELLOW}=== Watering Initial Plant to FRUIT Stage ===${NC}"
-  
-  for i in {1..15}; do
-    echo "Watering... ($i/15)"
-    WATER_RESPONSE=$(curl -s -X PATCH $API_URL/plant/$PLANT_ID/water \
-      -H "Authorization: Bearer $JWT_TOKEN")
-    
-    NEW_STAGE=$(echo $WATER_RESPONSE | jq -r '.newStage')
-    INTERACTIONS=$(echo $WATER_RESPONSE | jq -r '.interactions')
-    
-    echo "Stage: $NEW_STAGE, Interactions: $INTERACTIONS"
-    
-    if [ "$NEW_STAGE" = "FRUIT" ]; then
-      echo -e "${GREEN}✅ Plant reached FRUIT stage!${NC}"
-      break
-    fi
-    
-    sleep 1
-  done
-  
-  # Harvest after watering
-  echo -e "\n${YELLOW}=== Harvesting Initial Plant ===${NC}"
-  
-  HARVEST_RESPONSE=$(curl -s -X POST $API_URL/plant/$PLANT_ID/harvest \
-    -H "Authorization: Bearer $JWT_TOKEN")
-  
-  echo $HARVEST_RESPONSE | jq
-  
-  FRUIT_YIELD=$(echo $HARVEST_RESPONSE | jq -r '.harvest.fruitYield')
-  echo -e "${GREEN}✅ Harvested $FRUIT_YIELD fruits!${NC}"
+  # Update seed count
+  SEED_ALGAE=$(echo $CHECKIN | jq -r '.inventory[] | select(.itemType == "SEED_ALGAE") | .amount // 0')
 fi
 
-# Step 7: Plant New Seed
-echo -e "\n${YELLOW}=== Step 7: Plant New Seed ===${NC}"
+# ========================================
+# Step 5: Plant Seed (if needed)
+# ========================================
+if [ "$NEED_TO_PLANT" = "true" ]; then
+  echo -e "\n${YELLOW}=== Step 5: Plant ALGAE Seed ===${NC}"
+  
+  if [ "$SEED_ALGAE" = "0" ]; then
+    echo -e "${RED}❌ No ALGAE seeds available${NC}"
+    exit 1
+  fi
+  
+  PLANT_RESPONSE=$(curl -s -X POST $API_URL/plant/plant \
+    -H "Authorization: Bearer $JWT_TOKEN" \
+    -H "Content-Type: application/json" \
+    -d "{
+      \"landId\": \"$LAND_ID\",
+      \"seedType\": \"ALGAE\"
+    }")
+  
+  echo $PLANT_RESPONSE | jq
+  
+  PLANT_ID=$(echo $PLANT_RESPONSE | jq -r '.plant.id')
+  PLANT_STAGE=$(echo $PLANT_RESPONSE | jq -r '.plant.stage')
+  
+  if [ "$PLANT_ID" != "null" ]; then
+    echo -e "${GREEN}✅ Planted ALGAE seed successfully${NC}"
+    echo -e "${BLUE}Plant ID: $PLANT_ID${NC}"
+    echo -e "${BLUE}Stage: $PLANT_STAGE${NC}"
+  else
+    echo -e "${RED}❌ Failed to plant seed${NC}"
+    exit 1
+  fi
+  
+  # Wait for digging phase to complete (1 hour for ALGAE)
+  echo -e "${YELLOW}⏳ Waiting 2 seconds (simulating digging phase)...${NC}"
+  sleep 2
+  
+  # Refresh garden to check stage
+  GARDEN=$(curl -s -X GET $API_URL/garden -H "Authorization: Bearer $JWT_TOKEN")
+  PLANT_STAGE=$(echo $GARDEN | jq -r '.[0].plant.stage')
+  echo -e "${BLUE}Current stage: $PLANT_STAGE${NC}"
+fi
 
-# Get first available seed type
-SEED_TYPE=$(echo $INVENTORY_RESPONSE | jq -r '[.inventory[] | select(.itemType | startswith("SEED_"))] | .[0].itemType')
+# ========================================
+# Step 6: Water Plant (Daily Limit Test)
+# ========================================
+echo -e "\n${YELLOW}=== Step 6: Daily Water Test ===${NC}"
 
-if [ "$SEED_TYPE" = "null" ] || [ -z "$SEED_TYPE" ]; then
-  echo -e "${RED}❌ No seeds available to plant${NC}"
+if [ "$PLANT_STAGE" = "DIGGING" ]; then
+  echo -e "${YELLOW}⚠️  Plant is still in DIGGING phase${NC}"
+  echo -e "${YELLOW}In production, wait 1 hour for ALGAE to complete digging${NC}"
+  echo -e "${YELLOW}Attempting to water anyway (should fail)...${NC}"
+elif [ "$PLANT_STAGE" = "MATURE" ]; then
+  echo -e "${YELLOW}⚠️  Plant is MATURE and ready to harvest${NC}"
+  echo -e "${YELLOW}Attempting to water (should fail)...${NC}"
+elif [ "$PLANT_STAGE" = "DEAD" ]; then
+  echo -e "${RED}❌ Plant is DEAD${NC}"
   exit 1
 fi
 
-# Extract seed type (remove SEED_ prefix)
-PLANT_SEED_TYPE=$(echo $SEED_TYPE | sed 's/SEED_//')
+# Try to water
+echo -e "\n${BLUE}Attempting first water...${NC}"
 
-echo "Planting seed type: $PLANT_SEED_TYPE"
+WATER1=$(curl -s -X PATCH $API_URL/plant/$PLANT_ID/water \
+  -H "Authorization: Bearer $JWT_TOKEN")
 
-PLANT_RESPONSE=$(curl -s -X POST $API_URL/plant/plant \
-  -H "Authorization: Bearer $JWT_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d "{
-    \"landId\": \"$LAND_ID\",
-    \"seedType\": \"$PLANT_SEED_TYPE\"
-  }")
+echo $WATER1 | jq
 
-echo $PLANT_RESPONSE | jq
+# Check if water was successful
+STATUS_CODE=$(echo $WATER1 | jq -r '.statusCode // 200')
 
-NEW_PLANT_ID=$(echo $PLANT_RESPONSE | jq -r '.plant.id')
-
-if [ "$NEW_PLANT_ID" = "null" ] || [ -z "$NEW_PLANT_ID" ]; then
-  echo -e "${RED}❌ Failed to plant seed${NC}"
-  exit 1
-fi
-
-echo -e "${GREEN}✅ Seed planted successfully!${NC}"
-echo "New Plant ID: $NEW_PLANT_ID"
-
-# Step 8: Water New Plant to FRUIT Stage
-echo -e "\n${YELLOW}=== Step 8: Water New Plant (15 times to FRUIT) ===${NC}"
-
-for i in {1..15}; do
-  echo "Watering new plant... ($i/15)"
+if [ "$STATUS_CODE" = "400" ]; then
+  ERROR_MSG=$(echo $WATER1 | jq -r '.message')
+  echo -e "${RED}❌ Water failed: $ERROR_MSG${NC}"
   
-  WATER_RESPONSE=$(curl -s -X PATCH $API_URL/plant/$NEW_PLANT_ID/water \
+  if [[ "$ERROR_MSG" == *"Daily water limit"* ]]; then
+    echo -e "${GREEN}✅ Daily limit is working correctly!${NC}"
+    
+    # Show when next water is available
+    RESET_TIME=$(echo $GARDEN | jq -r '.[0].watering.resetsAt')
+    echo -e "${BLUE}Next water available at: $RESET_TIME${NC}"
+  fi
+else
+  # Water successful
+  NEW_STAGE=$(echo $WATER1 | jq -r '.newStage')
+  WATER_COUNT=$(echo $WATER1 | jq -r '.waterCount')
+  DAILY_USED=$(echo $WATER1 | jq -r '.dailyProgress.watersUsedToday')
+  DAILY_REMAINING=$(echo $WATER1 | jq -r '.dailyProgress.watersRemainingToday')
+  STAGE_CHANGED=$(echo $WATER1 | jq -r '.stageChanged')
+  
+  echo -e "${GREEN}✅ Water successful!${NC}"
+  echo -e "${BLUE}Stage: $NEW_STAGE (Changed: $STAGE_CHANGED)${NC}"
+  echo -e "${BLUE}Total Waters: $WATER_COUNT${NC}"
+  echo -e "${BLUE}Daily Used: $DAILY_USED/$DAILY_LIMIT${NC}"
+  echo -e "${BLUE}Remaining Today: $DAILY_REMAINING${NC}"
+  
+  # Try second water (should fail - daily limit)
+  echo -e "\n${BLUE}Attempting second water (should fail - daily limit)...${NC}"
+  sleep 2
+  
+  WATER2=$(curl -s -X PATCH $API_URL/plant/$PLANT_ID/water \
     -H "Authorization: Bearer $JWT_TOKEN")
   
-  STAGE=$(echo $WATER_RESPONSE | jq -r '.newStage')
-  INTERACTIONS=$(echo $WATER_RESPONSE | jq -r '.interactions')
-  STAGE_CHANGED=$(echo $WATER_RESPONSE | jq -r '.stageChanged')
+  echo $WATER2 | jq
   
-  echo "Stage: $STAGE, Interactions: $INTERACTIONS"
+  ERROR_MSG2=$(echo $WATER2 | jq -r '.message')
   
-  if [ "$STAGE_CHANGED" = "true" ]; then
-    echo -e "${GREEN}🎉 Plant grew to $STAGE stage!${NC}"
+  if [[ "$ERROR_MSG2" == *"Daily water limit"* ]]; then
+    echo -e "${GREEN}✅ Daily limit enforced correctly!${NC}"
+    RESET_TIME=$(echo $WATER2 | jq -r '.message' | grep -oP '\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z')
+    echo -e "${BLUE}Next water available: $RESET_TIME${NC}"
+  else
+    echo -e "${RED}❌ Second water should have been blocked${NC}"
   fi
-  
-  if [ "$STAGE" = "FRUIT" ]; then
-    echo -e "${GREEN}✅ Plant reached FRUIT stage!${NC}"
-    break
-  fi
-  
-  sleep 1
-done
+fi
 
-# Step 9: Final Harvest
-echo -e "\n${YELLOW}=== Step 9: Final Harvest ===${NC}"
-
-FINAL_HARVEST_RESPONSE=$(curl -s -X POST $API_URL/plant/$NEW_PLANT_ID/harvest \
-  -H "Authorization: Bearer $JWT_TOKEN")
-
-echo $FINAL_HARVEST_RESPONSE | jq
-
-FINAL_YIELD=$(echo $FINAL_HARVEST_RESPONSE | jq -r '.harvest.fruitYield')
-BASE_YIELD=$(echo $FINAL_HARVEST_RESPONSE | jq -r '.harvest.baseYield')
-BONUS_YIELD=$(echo $FINAL_HARVEST_RESPONSE | jq -r '.harvest.bonusYield')
-
-echo -e "${GREEN}✅ Harvested $FINAL_YIELD fruits (Base: $BASE_YIELD, Bonus: $BONUS_YIELD)${NC}"
-
-# Step 10: Final Inventory Check
-echo -e "\n${YELLOW}=== Step 10: Final Inventory Check ===${NC}"
-
-FINAL_INVENTORY=$(curl -s -X GET $API_URL/inventory \
-  -H "Authorization: Bearer $JWT_TOKEN")
-
-echo $FINAL_INVENTORY | jq '.inventory[] | {itemType, amount}'
-
-TOTAL_FRUITS=$(echo $FINAL_INVENTORY | jq '[.inventory[] | select(.itemType == "FRUIT")] | .[0].amount // 0')
-echo -e "${GREEN}Total fruits in inventory: $TOTAL_FRUITS${NC}"
-
-# Step 11: Final Garden State
-echo -e "\n${YELLOW}=== Step 11: Final Garden State ===${NC}"
+# ========================================
+# Step 7: Final Garden Status
+# ========================================
+echo -e "\n${YELLOW}=== Step 7: Final Garden Status ===${NC}"
 
 FINAL_GARDEN=$(curl -s -X GET $API_URL/garden \
   -H "Authorization: Bearer $JWT_TOKEN")
 
-echo $FINAL_GARDEN | jq
+echo $FINAL_GARDEN | jq '.[0] | {
+  plant: {
+    id: .plant.id,
+    type: .plant.type,
+    stage: .plant.stage,
+    waterCount: .plant.waterCount,
+    age: .plant.age
+  },
+  growth: .growth,
+  watering: .watering,
+  health: .health
+}'
 
-FINAL_PLANT=$(echo $FINAL_GARDEN | jq '.[0].plant')
+FINAL_STAGE=$(echo $FINAL_GARDEN | jq -r '.[0].plant.stage')
+FINAL_WATERS=$(echo $FINAL_GARDEN | jq -r '.[0].plant.waterCount')
+FINAL_DAILY=$(echo $FINAL_GARDEN | jq -r '.[0].watering.dailyWaterCount')
+FINAL_REMAINING=$(echo $FINAL_GARDEN | jq -r '.[0].watering.watersRemainingToday')
 
-if [ "$FINAL_PLANT" = "null" ]; then
-  echo -e "${GREEN}✅ Land is empty and ready for new planting${NC}"
-else
-  echo -e "${YELLOW}⚠️  Land still has a plant${NC}"
-fi
-
+# ========================================
 # Summary
+# ========================================
 echo -e "\n${GREEN}======================================"
-echo "  Test Flow Complete! 🎉"
+echo "  Test Summary"
 echo "======================================${NC}"
-echo "Summary:"
-echo "- User: $USERNAME"
-echo "- Wallet: $WALLET"
-echo "- Check-in reward: $REWARD_AMOUNT x $REWARD_TYPE"
-echo "- Initial harvest: $FRUIT_YIELD fruits"
-echo "- Final harvest: $FINAL_YIELD fruits"
-echo "- Total fruits: $TOTAL_FRUITS"
+echo "User: $USERNAME ($WALLET)"
+echo "Plant Stage: $FINAL_STAGE"
+echo "Total Waters: $FINAL_WATERS"
+echo "Daily Waters Used: $FINAL_DAILY/$DAILY_LIMIT"
+echo "Waters Remaining Today: $FINAL_REMAINING"
+echo ""
+echo -e "${BLUE}Growth Progress:${NC}"
+echo "- Hạt (SEED): 0 waters"
+echo "- Mầm (SPROUT): 3 waters"
+echo "- Cây (GROWING): 8 waters"
+echo "- Hoa (BLOOM): 12 waters"
+echo "- Quả (MATURE): 15 waters"
+echo ""
+echo -e "${YELLOW}Daily Water System:${NC}"
+echo "- Limit: 1 water per day"
+echo "- Resets: Midnight (00:00)"
+echo "- Auto-reset: When fetching garden"
 echo "======================================"
