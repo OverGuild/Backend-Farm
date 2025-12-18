@@ -43,6 +43,11 @@ export const ITEM_TYPES = {
   // ✅ NEW: Streak reward items
   BUG_GLOVE: "BUG_GLOVE",
   PESTICIDE: "PESTICIDE",
+
+  // ✅ Shop Items
+  SHOVEL: "SHOVEL",
+  GROWTH_WATER: "GROWTH_WATER",
+  FISH_FOOD: "FISH_FOOD",
 } as const;
 
 export type ItemType = (typeof ITEM_TYPES)[keyof typeof ITEM_TYPES];
@@ -249,6 +254,29 @@ export const ITEM_REGISTRY: Record<string, ItemMetadata> = {
     category: "FERTILIZERS",
     icon: "🧪",
     description: "Thuốc diệt sâu bệnh hiệu quả cho cây trồng",
+  },
+
+  // ✅ Shop Items
+  [ITEM_TYPES.SHOVEL]: {
+    name: "Shovel",
+    rarity: RARITY.COMMON,
+    category: "TOOLS",
+    icon: "🪓",
+    description: "Professional digging tool for farming",
+  },
+  [ITEM_TYPES.GROWTH_WATER]: {
+    name: "Growth Water",
+    rarity: RARITY.COMMON,
+    category: "CONSUMABLES",
+    icon: "💧",
+    description: "Special water that reduces plant growth time by 1 hour",
+  },
+  [ITEM_TYPES.FISH_FOOD]: {
+    name: "Fish Food",
+    rarity: RARITY.COMMON,
+    category: "CONSUMABLES",
+    icon: "🐟",
+    description: "Food for aquatic ecosystem",
   },
 };
 

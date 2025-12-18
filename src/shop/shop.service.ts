@@ -233,6 +233,14 @@ export class ShopService {
         );
       }
 
+      // Add item to inventory if reward is defined
+      if (config.reward?.itemType && config.reward?.amount) {
+        await this.inventoryService.addItem(userId, {
+          itemType: config.reward.itemType,
+          amount: config.reward.amount,
+        });
+      }
+
       // Handle special exchange item
       if (config.key === GoldShopItemKey.EXCHANGE_SPORE_MUSHROOM) {
         // Require 5 FRUIT_ALGAE -> give 1 FRUIT_MUSHROOM
