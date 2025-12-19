@@ -21,7 +21,7 @@ export const ITEM_TYPES = {
   FERTILIZER_EPIC: "FERTILIZER_EPIC",
   FERTILIZER_LEGENDARY: "FERTILIZER_LEGENDARY",
 
-  // ❌ Currency moved to User model (balanceGold, balanceGem, balanceRuby)
+  // ❌ Currency moved to User model (balanceGold, balanceGem)
   // Do NOT add GOLD/GEM to inventory - use user.balanceGold/balanceGem instead
 
   // Reward boxes
@@ -165,8 +165,8 @@ export const ITEM_REGISTRY: Record<string, ItemMetadata> = {
     description: "Legendary fertilizer that boosts plant growth by 5 levels",
   },
 
-  // ❌ Currency (GOLD, GEM, RUBY) are on User model, NOT in inventory
-  // Use user.balanceGold, user.balanceGem, user.balanceRuby instead
+  // ❌ Currency (GOLD, GEM) are on User model, NOT in inventory
+  // Use user.balanceGold, user.balanceGem instead
 
   // Reward boxes
   [ITEM_TYPES.REWARD_BOX]: {

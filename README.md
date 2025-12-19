@@ -67,7 +67,6 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 
 - **Gold Currency** - Uses `balanceGold` from the user profile as soft currency
 - **Gem Currency** - Premium currency for special items
-- **Ruby Currency** - Rare currency for exclusive items
 - **Weekly / Daily Limits** - Some items have per-day or per-week purchase caps
 - **The Well** - Free water claim every 24 hours
 
@@ -87,7 +86,7 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 # Add currency to user
 POST /user/currency
 {
-  "currency": "GOLD",  # or "GEM", "RUBY"
+  "currency": "GOLD",  # or "GEM"
   "amount": 100       # positive = add, negative = subtract
 }
 ```
@@ -304,7 +303,7 @@ POST /auth/login                           # Login with wallet address
 GET   /user/profile      # Get current user profile
 PATCH /user/profile      # Update profile
 GET   /user/qr           # Get QR code data
-POST  /user/currency     # Add/subtract GOLD, GEM, or RUBY
+POST  /user/currency     # Add/subtract GOLD or GEM
 ```
 
 #### Events (Location Service)
@@ -420,12 +419,11 @@ Response:
   "balances": {
     "gold": 150,
     "gem": 0,
-    "ruby": 0
   }
 }
 ```
 
-**Supported currencies**: `GOLD`, `GEM`, `RUBY`
+**Supported currencies**: `GOLD`, `GEM`
 
 **Notes**:
 - Positive amount = add currency

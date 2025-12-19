@@ -108,8 +108,8 @@ export class InventoryService {
     return summary;
   }
 
-  // Currency items that should NOT be in inventory (use user.balanceGold/Gem/Ruby instead)
-  private readonly BLOCKED_CURRENCY_ITEMS = ["GOLD", "GEM", "RUBY"];
+  // Currency items that should NOT be in inventory (use user.balanceGold/Gem instead)
+  private readonly BLOCKED_CURRENCY_ITEMS = ["GOLD", "GEM"];
 
   /**
    * Add item to inventory (admin/system use)
@@ -118,7 +118,7 @@ export class InventoryService {
     // ❌ Block currency items - these should be on User model
     if (this.BLOCKED_CURRENCY_ITEMS.includes(dto.itemType.toUpperCase())) {
       throw new BadRequestException(
-        `${dto.itemType} is a currency and cannot be added to inventory. Use user.balanceGold/balanceGem/balanceRuby instead.`
+        `${dto.itemType} is a currency and cannot be added to inventory. Use user.balanceGold/balanceGem instead.`
       );
     }
 

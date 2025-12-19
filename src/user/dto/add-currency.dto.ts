@@ -4,7 +4,6 @@ import { IsEnum, IsInt, Min } from "class-validator";
 export enum CurrencyType {
   GOLD = "GOLD",
   GEM = "GEM",
-  RUBY = "RUBY",
 }
 
 export class AddCurrencyDto {

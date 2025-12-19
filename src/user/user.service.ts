@@ -22,8 +22,8 @@ export class UserService {
         discord: true,
         xp: true,
         reputationScore: true,
-        balanceRuby: true,
         balanceGold: true,
+        balanceGem: true,
         createdAt: true,
         updatedAt: true,
         lands: {
@@ -60,8 +60,8 @@ export class UserService {
         discord: true,
         xp: true,
         reputationScore: true,
-        balanceRuby: true,
         balanceGold: true,
+        balanceGem: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -77,7 +77,6 @@ export class UserService {
     const fieldMap: Record<CurrencyType, string> = {
       [CurrencyType.GOLD]: "balanceGold",
       [CurrencyType.GEM]: "balanceGem",
-      [CurrencyType.RUBY]: "balanceRuby",
     };
 
     const field = fieldMap[dto.currency];
@@ -110,7 +109,6 @@ export class UserService {
         id: true,
         balanceGold: true,
         balanceGem: true,
-        balanceRuby: true,
       },
     });
 
@@ -123,7 +121,6 @@ export class UserService {
       balances: {
         gold: updated.balanceGold,
         gem: updated.balanceGem,
-        ruby: updated.balanceRuby,
       },
     };
   }

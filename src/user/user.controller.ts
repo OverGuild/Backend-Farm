@@ -36,8 +36,8 @@ export class UserController {
         discord: null,
         xp: 150,
         reputationScore: 20,
-        balanceRuby: 100,
         balanceGold: 50,
+        balanceGem: 100,
         createdAt: "2025-11-26T15:48:58.844Z",
         updatedAt: "2025-11-26T15:48:58.844Z",
         lands: [],
@@ -90,8 +90,8 @@ export class UserController {
         discord: "username#1234",
         xp: 150,
         reputationScore: 20,
-        balanceRuby: 100,
         balanceGold: 50,
+        balanceGem: 100,
         createdAt: "2025-11-26T15:48:58.844Z",
         updatedAt: "2025-11-27T19:00:00.000Z",
       },
@@ -137,7 +137,7 @@ export class UserController {
   @ApiOperation({
     summary: "Add or subtract currency from user balance",
     description:
-      "Add (positive amount) or subtract (negative amount) GOLD, GEM, or RUBY. Cannot go below 0.",
+      "Add (positive amount) or subtract (negative amount) GOLD or GEM. Cannot go below 0.",
   })
   @ApiResponse({
     status: 200,
@@ -152,7 +152,6 @@ export class UserController {
         balances: {
           gold: 100,
           gem: 0,
-          ruby: 0,
         },
       },
     },
