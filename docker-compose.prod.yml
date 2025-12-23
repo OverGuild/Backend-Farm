@@ -8,7 +8,7 @@ services:
   # NestJS Backend Application (Pre-built Image)
   # ===========================================
   api:
-    image: ghcr.io/fundx-ogx/backend-farm:latest  # Auto-updated by CI/CD
+    image: ghcr.io/fundx-ogx/backend-farm:dev  # Auto-updated by CI/CD
     container_name: overguild-api
     restart: unless-stopped
     ports:
