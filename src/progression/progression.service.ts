@@ -61,7 +61,7 @@ export class ProgressionService {
     },
   ];
 
-  constructor(private readonly prisma: PrismaClient) { }
+  constructor(private readonly prisma: PrismaClient) {}
 
   private getLevelConfig(level: number): LevelConfig | undefined {
     return this.LEVEL_CONFIGS.find((cfg) => cfg.level === level);
@@ -96,7 +96,7 @@ export class ProgressionService {
     // Tìm next level config (level cao hơn đầu tiên)
     const nextLevelConfig =
       this.LEVEL_CONFIGS.find(
-        (cfg) => cfg.requiredXp > currentLevelConfig.requiredXp,
+        (cfg) => cfg.requiredXp > currentLevelConfig.requiredXp
       ) ?? maxConfig;
 
     const nextLevelXp = nextLevelConfig.requiredXp;
@@ -140,19 +140,27 @@ export class ProgressionService {
     // Áp dụng phần thưởng items (nếu có)
     if (levelConfig.rewards.items) {
       for (const item of levelConfig.rewards.items) {
-        await this.prisma.inventoryItem.upsert({
+        const existingItem = await this.prisma.inventoryItem.findFirst({
           where: {
-            userId_itemType: { userId, itemType: item.type },
-          },
-          create: {
             userId,
             itemType: item.type,
-            amount: item.amount,
-          },
-          update: {
-            amount: { increment: item.amount },
           },
         });
+
+        if (existingItem) {
+          await this.prisma.inventoryItem.update({
+            where: { id: existingItem.id },
+            data: { amount: { increment: item.amount } },
+          });
+        } else {
+          await this.prisma.inventoryItem.create({
+            data: {
+              userId,
+              itemType: item.type,
+              amount: item.amount,
+            },
+          });
+        }
       }
     }
 

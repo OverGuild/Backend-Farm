@@ -31,8 +31,8 @@ export class PlantService {
     @Inject(forwardRef(() => SoulboundTokenService))
     private readonly soulboundTokenService: SoulboundTokenService,
     @Inject(forwardRef(() => InventoryService))
-    private readonly inventoryService: InventoryService,
-  ) { }
+    private readonly inventoryService: InventoryService
+  ) {}
 
   /**
    * Plant a seed - starts in DIGGING phase
@@ -42,7 +42,7 @@ export class PlantService {
     const config = PLANT_CONFIGS[seedType];
     if (!config) {
       throw new BadRequestException(
-        `Invalid seed type. Must be one of: ALGAE, MUSHROOM, TREE`,
+        `Invalid seed type. Must be one of: ALGAE, MUSHROOM, TREE`
       );
     }
 
@@ -57,7 +57,7 @@ export class PlantService {
 
     if (land.plant) {
       throw new BadRequestException(
-        "This land already has a plant. Harvest it first!",
+        "This land already has a plant. Harvest it first!"
       );
     }
 
@@ -67,7 +67,7 @@ export class PlantService {
 
     // ✅ KEY CHANGE: Set lastInteractedAt to (now - cooldown) to bypass first water cooldown
     const initialLastInteracted = new Date(
-      now.getTime() - (PLANT_CONSTANTS.WATER_COOLDOWN_HOURS * 60 * 60 * 1000)
+      now.getTime() - PLANT_CONSTANTS.WATER_COOLDOWN_HOURS * 60 * 60 * 1000
     );
 
     const plant = await this.prisma.plant.create({
@@ -88,7 +88,7 @@ export class PlantService {
     });
 
     this.logger.log(
-      `User ${userId} planted ${seedType} on land ${landId}. First water available immediately.`,
+      `User ${userId} planted ${seedType} on land ${landId}. First water available immediately.`
     );
 
     try {
@@ -112,15 +112,18 @@ export class PlantService {
             // Give 5 Water to Referrer
             await this.inventoryService.addItem(user.referrerId, {
               itemType: ITEM_TYPES.WATER,
-              amount: 5
+              amount: 5,
             });
-            this.logger.log(`Referral Bonus: User ${userId} planted Algae. Sent 5 Water to referrer ${user.referrerId}`);
+            this.logger.log(
+              `Referral Bonus: User ${userId} planted Algae. Sent 5 Water to referrer ${user.referrerId}`
+            );
           }
         }
       }
-
     } catch (error) {
-      this.logger.error(`Failed to process side effects (badges/referrals): ${error.message}`);
+      this.logger.error(
+        `Failed to process side effects (badges/referrals): ${error.message}`
+      );
     }
 
     return {
@@ -159,7 +162,9 @@ export class PlantService {
     }
 
     if (plant.stage === "DEAD") {
-      throw new BadRequestException("This plant has died. You must clear the land to plant again.");
+      throw new BadRequestException(
+        "This plant has died. You must clear the land to plant again."
+      );
     }
 
     if (plant.stage === "MATURE") {
@@ -173,9 +178,15 @@ export class PlantService {
     }
 
     // Check if user has WATER item
-    const hasWater = await this.inventoryService.hasItemAmount(watererId, ITEM_TYPES.WATER, 1);
+    const hasWater = await this.inventoryService.hasItemAmount(
+      watererId,
+      ITEM_TYPES.WATER,
+      1
+    );
     if (!hasWater) {
-      throw new BadRequestException("You don't have any Water Drops! Get more from The Well.");
+      throw new BadRequestException(
+        "You don't have any Water Drops! Get more from The Well."
+      );
     }
 
     // Consume WATER item
@@ -198,9 +209,9 @@ export class PlantService {
     // Calculate generic stage (visual mostly, as logic is now activeGrowthHours based)
     // But we still track waterCount for legacy/achievements
     const newStage = this.calculateStageFromWaters(newWaterCount); // Keep legacy stage calc for now or update?
-    // Actually, stage should depend on activeGrowthHours now. 
-    // But `calculateStageFromWaters` is based on counts. 
-    // Let's rely on Cron to update Stage based on hours. 
+    // Actually, stage should depend on activeGrowthHours now.
+    // But `calculateStageFromWaters` is based on counts.
+    // Let's rely on Cron to update Stage based on hours.
     // But we can update stats here.
 
     const updatedPlant = await this.prisma.plant.update({
@@ -224,7 +235,7 @@ export class PlantService {
     }
 
     this.logger.log(
-      `User ${watererId} watered plant ${plantId}. Balance: ${newWaterBalance}h.`,
+      `User ${watererId} watered plant ${plantId}. Balance: ${newWaterBalance}h.`
     );
 
     return {
@@ -296,7 +307,10 @@ export class PlantService {
 
       const activeGrowthHours = plant.activeGrowthHours;
       const totalHoursNeeded = config.totalHours;
-      const progress = Math.min(100, Math.floor((activeGrowthHours / totalHoursNeeded) * 100));
+      const progress = Math.min(
+        100,
+        Math.floor((activeGrowthHours / totalHoursNeeded) * 100)
+      );
 
       // Calculate anticipated harvest time if maintained healthy
       const hoursRemaining = Math.max(0, totalHoursNeeded - activeGrowthHours);
@@ -314,7 +328,9 @@ export class PlantService {
           stage: plant.stage,
           stageName: currentStageInfo.nameVi,
           plantedAt: plant.plantedAt.toISOString(),
-          lastWateredAt: plant.lastWateredAt ? plant.lastWateredAt.toISOString() : null,
+          lastWateredAt: plant.lastWateredAt
+            ? plant.lastWateredAt.toISOString()
+            : null,
           waterBalance: plant.waterBalance,
         },
         hydration: {
@@ -336,7 +352,12 @@ export class PlantService {
           hoursRemaining: hoursRemaining,
           currentStage: plant.stage,
         },
-        status: plant.stage === "MATURE" ? "READY_TO_HARVEST" : isDead ? "DEAD" : "GROWING",
+        status:
+          plant.stage === "MATURE"
+            ? "READY_TO_HARVEST"
+            : isDead
+              ? "DEAD"
+              : "GROWING",
       };
     });
   }
@@ -356,7 +377,11 @@ export class PlantService {
   /**
    * Get next stage info with Vietnamese names
    */
-  private getNextStageInfo(currentStage: string, waterCount: number, plantType: string) {
+  private getNextStageInfo(
+    currentStage: string,
+    waterCount: number,
+    plantType: string
+  ) {
     const config = PLANT_CONFIGS[plantType] || PLANT_CONFIGS.ALGAE;
     const stages = ["SEED", "SPROUT", "GROWING", "BLOOM", "MATURE"];
     const stageNamesVi = ["Hạt", "Mầm", "Cây", "Hoa", "Quả"];
@@ -365,7 +390,7 @@ export class PlantService {
       STAGE_THRESHOLDS.SPROUT,
       STAGE_THRESHOLDS.GROWING,
       STAGE_THRESHOLDS.BLOOM,
-      STAGE_THRESHOLDS.FRUIT
+      STAGE_THRESHOLDS.FRUIT,
     ];
 
     const currentIndex = stages.indexOf(currentStage);
@@ -386,7 +411,10 @@ export class PlantService {
     const nextStage = stages[nextIndex];
     const waterTarget = waterTargets[nextIndex];
     const watersNeeded = Math.max(0, waterTarget - waterCount);
-    const progress = Math.min(100, Math.floor((waterCount / waterTarget) * 100));
+    const progress = Math.min(
+      100,
+      Math.floor((waterCount / waterTarget) * 100)
+    );
 
     return {
       currentStage,
@@ -418,7 +446,7 @@ export class PlantService {
 
     if (plant.stage !== "MATURE") {
       throw new BadRequestException(
-        `Plant is not ready to harvest. Current stage: ${plant.stage}. Needs ${15 - plant.waterCount} more waters.`,
+        `Plant is not ready to harvest. Current stage: ${plant.stage}. Needs ${15 - plant.waterCount} more waters.`
       );
     }
 
@@ -427,19 +455,27 @@ export class PlantService {
     const bonusYield = Math.floor(plant.interactions / 5);
     const totalYield = baseYield + bonusYield;
 
-    await this.prisma.inventoryItem.upsert({
+    const existingFruit = await this.prisma.inventoryItem.findFirst({
       where: {
-        userId_itemType: { userId, itemType: "FRUIT" },
-      },
-      create: {
         userId,
         itemType: "FRUIT",
-        amount: totalYield,
-      },
-      update: {
-        amount: { increment: totalYield },
       },
     });
+
+    if (existingFruit) {
+      await this.prisma.inventoryItem.update({
+        where: { id: existingFruit.id },
+        data: { amount: { increment: totalYield } },
+      });
+    } else {
+      await this.prisma.inventoryItem.create({
+        data: {
+          userId,
+          itemType: "FRUIT",
+          amount: totalYield,
+        },
+      });
+    }
 
     await this.prisma.plant.delete({
       where: { id: plantId },
@@ -457,7 +493,9 @@ export class PlantService {
       this.logger.error(`Failed to check badges: ${error.message}`);
     }
 
-    this.logger.log(`User ${userId} harvested plant ${plantId}, received ${totalYield} fruits`);
+    this.logger.log(
+      `User ${userId} harvested plant ${plantId}, received ${totalYield} fruits`
+    );
 
     return {
       success: true,
@@ -532,14 +570,16 @@ export class PlantService {
         }
 
         // Check Growth/Stage Logic
-        const newStage = this.calculateStageFromHours(activeGrowthHours, plant.type);
+        const newStage = this.calculateStageFromHours(
+          activeGrowthHours,
+          plant.type
+        );
         if (newStage && newStage !== stage) {
           updates.stage = newStage;
           if (newStage === "MATURE") {
             updates.isHarvestable = true;
           }
         }
-
       } else {
         // Plant is drying/withered
         if (!witheredAt) {
@@ -548,7 +588,9 @@ export class PlantService {
           stateChanged = true;
         } else {
           // Check Death
-          const deathTime = new Date(witheredAt.getTime() + 72 * 60 * 60 * 1000);
+          const deathTime = new Date(
+            witheredAt.getTime() + 72 * 60 * 60 * 1000
+          );
           if (now > deathTime) {
             updates.stage = "DEAD";
             updates.fruitYield = 0; // Burn potential yield
@@ -573,7 +615,10 @@ export class PlantService {
   /**
    * Calculate stage based on accumulated active growth hours
    */
-  private calculateStageFromHours(hours: number, plantType: string): string | null {
+  private calculateStageFromHours(
+    hours: number,
+    plantType: string
+  ): string | null {
     const config = PLANT_CONFIGS[plantType] || PLANT_CONFIGS.ALGAE;
 
     // Reverse check thresholds
@@ -615,22 +660,27 @@ export class PlantService {
       throw new NotFoundException("Land not found or does not belong to you");
     }
 
-    const soilQuality = (land.soilQuality as any) || { fertility: 50, hydration: 50 };
+    const soilQuality = (land.soilQuality as any) || {
+      fertility: 50,
+      hydration: 50,
+    };
 
     return {
       id: land.id,
       plotIndex: land.plotIndex,
       userId: land.userId,
       soilQuality,
-      plant: land.plant ? {
-        id: land.plant.id,
-        type: land.plant.type,
-        stage: land.plant.stage,
-        plantedAt: land.plant.plantedAt,
-        interactions: land.plant.interactions,
-        waterCount: land.plant.waterCount,
-        isHarvestable: land.plant.isHarvestable,
-      } : null,
+      plant: land.plant
+        ? {
+            id: land.plant.id,
+            type: land.plant.type,
+            stage: land.plant.stage,
+            plantedAt: land.plant.plantedAt,
+            interactions: land.plant.interactions,
+            waterCount: land.plant.waterCount,
+            isHarvestable: land.plant.isHarvestable,
+          }
+        : null,
       createdAt: land.createdAt,
       updatedAt: land.updatedAt,
     };
@@ -644,7 +694,7 @@ export class PlantService {
     // Get current land count
     const existingLands = await this.prisma.land.findMany({
       where: { userId },
-      orderBy: { plotIndex: 'desc' },
+      orderBy: { plotIndex: "desc" },
     });
 
     const nextPlotIndex = existingLands.length;
@@ -670,7 +720,9 @@ export class PlantService {
         data: { balanceGold: { decrement: landCost } },
       });
 
-      this.logger.log(`User ${userId} purchased land plot ${nextPlotIndex} for ${landCost} gold`);
+      this.logger.log(
+        `User ${userId} purchased land plot ${nextPlotIndex} for ${landCost} gold`
+      );
     }
 
     // Create new land
@@ -690,9 +742,10 @@ export class PlantService {
         soilQuality: newLand.soilQuality,
       },
       cost: nextPlotIndex > 0 ? 1000 : 0,
-      message: nextPlotIndex === 0
-        ? '🎉 Welcome! Your first land is free!'
-        : `🏞️ Purchased land plot ${nextPlotIndex + 1} for 1000 gold!`,
+      message:
+        nextPlotIndex === 0
+          ? "🎉 Welcome! Your first land is free!"
+          : `🏞️ Purchased land plot ${nextPlotIndex + 1} for 1000 gold!`,
     };
   }
 
@@ -722,7 +775,9 @@ export class PlantService {
       where: { id: land.plant.id },
     });
 
-    this.logger.log(`User ${userId} cleared land ${landId}, removed ${plantStage} ${plantType} plant`);
+    this.logger.log(
+      `User ${userId} cleared land ${landId}, removed ${plantStage} ${plantType} plant`
+    );
 
     return {
       success: true,
@@ -746,33 +801,38 @@ export class PlantService {
     const lands = await this.prisma.land.findMany({
       where: { userId },
       include: { plant: true },
-      orderBy: { plotIndex: 'asc' },
+      orderBy: { plotIndex: "asc" },
     });
 
     const summary = {
       totalLands: lands.length,
-      emptyLands: lands.filter(l => !l.plant).length,
-      occupiedLands: lands.filter(l => l.plant).length,
-      plantsByStage: lands.reduce((acc, l) => {
-        if (l.plant) {
-          acc[l.plant.stage] = (acc[l.plant.stage] || 0) + 1;
-        }
-        return acc;
-      }, {} as Record<string, number>),
+      emptyLands: lands.filter((l) => !l.plant).length,
+      occupiedLands: lands.filter((l) => l.plant).length,
+      plantsByStage: lands.reduce(
+        (acc, l) => {
+          if (l.plant) {
+            acc[l.plant.stage] = (acc[l.plant.stage] || 0) + 1;
+          }
+          return acc;
+        },
+        {} as Record<string, number>
+      ),
     };
 
     return {
-      lands: lands.map(land => ({
+      lands: lands.map((land) => ({
         id: land.id,
         plotIndex: land.plotIndex,
         soilQuality: land.soilQuality,
-        plant: land.plant ? {
-          id: land.plant.id,
-          type: land.plant.type,
-          stage: land.plant.stage,
-          plantedAt: land.plant.plantedAt,
-          interactions: land.plant.interactions,
-        } : null,
+        plant: land.plant
+          ? {
+              id: land.plant.id,
+              type: land.plant.type,
+              stage: land.plant.stage,
+              plantedAt: land.plant.plantedAt,
+              interactions: land.plant.interactions,
+            }
+          : null,
       })),
       summary,
     };
@@ -787,7 +847,7 @@ export class PlantService {
     if (plant.stage === "DIGGING" && plant.diggingStartedAt) {
       const diggingEndTime = new Date(
         plant.diggingStartedAt.getTime() +
-        plant.diggingDuration * 60 * 60 * 1000,
+          plant.diggingDuration * 60 * 60 * 1000
       );
 
       if (now >= diggingEndTime) {
@@ -808,7 +868,7 @@ export class PlantService {
     if (plant.stage === "GROWING" && plant.growingStartedAt) {
       const growingEndTime = new Date(
         plant.growingStartedAt.getTime() +
-        plant.growingDuration * 60 * 60 * 1000,
+          plant.growingDuration * 60 * 60 * 1000
       );
 
       if (now >= growingEndTime) {
@@ -836,7 +896,9 @@ export class PlantService {
       where: {
         stage: "GROWING",
         lastInteractedAt: {
-          lt: new Date(now.getTime() - PLANT_CONSTANTS.WILT_HOURS * 60 * 60 * 1000),
+          lt: new Date(
+            now.getTime() - PLANT_CONSTANTS.WILT_HOURS * 60 * 60 * 1000
+          ),
         },
       },
     });

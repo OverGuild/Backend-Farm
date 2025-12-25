@@ -249,19 +249,27 @@ export class ShopService {
 
       // Add item to inventory if reward is defined (use tx for transaction consistency)
       if (config.reward?.itemType && config.reward?.amount) {
-        await tx.inventoryItem.upsert({
+        const existingItem = await tx.inventoryItem.findFirst({
           where: {
-            userId_itemType: { userId, itemType: config.reward.itemType },
-          },
-          create: {
             userId,
             itemType: config.reward.itemType,
-            amount: config.reward.amount,
-          },
-          update: {
-            amount: { increment: config.reward.amount },
           },
         });
+
+        if (existingItem) {
+          await tx.inventoryItem.update({
+            where: { id: existingItem.id },
+            data: { amount: { increment: config.reward.amount } },
+          });
+        } else {
+          await tx.inventoryItem.create({
+            data: {
+              userId,
+              itemType: config.reward.itemType,
+              amount: config.reward.amount,
+            },
+          });
+        }
       }
 
       // Handle special exchange item

@@ -165,9 +165,11 @@ export class InventoryService {
    * Remove item from inventory
    */
   async removeItem(userId: string, dto: RemoveItemDto) {
-    const item = await this.prisma.inventoryItem.findUnique({
+    const item = await this.prisma.inventoryItem.findFirst({
       where: {
-        userId_itemType: { userId, itemType: dto.itemType },
+        userId,
+        itemType: dto.itemType,
+        location: InventoryLocation.STORAGE,
       },
     });
 
@@ -224,9 +226,11 @@ export class InventoryService {
     }
 
     // Check sender has enough items
-    const senderItem = await this.prisma.inventoryItem.findUnique({
+    const senderItem = await this.prisma.inventoryItem.findFirst({
       where: {
-        userId_itemType: { userId: senderId, itemType: dto.itemType },
+        userId: senderId,
+        itemType: dto.itemType,
+        location: InventoryLocation.STORAGE,
       },
     });
 
@@ -249,19 +253,27 @@ export class InventoryService {
       }
 
       // Add to recipient
-      const recipientItem = await tx.inventoryItem.upsert({
+      const existingRecipientItem = await tx.inventoryItem.findFirst({
         where: {
-          userId_itemType: { userId: recipient.id, itemType: dto.itemType },
-        },
-        create: {
           userId: recipient.id,
           itemType: dto.itemType,
-          amount: dto.amount,
-        },
-        update: {
-          amount: { increment: dto.amount },
+          location: InventoryLocation.STORAGE,
         },
       });
+
+      const recipientItem = existingRecipientItem
+        ? await tx.inventoryItem.update({
+            where: { id: existingRecipientItem.id },
+            data: { amount: { increment: dto.amount } },
+          })
+        : await tx.inventoryItem.create({
+            data: {
+              userId: recipient.id,
+              itemType: dto.itemType,
+              amount: dto.amount,
+              location: InventoryLocation.STORAGE,
+            },
+          });
 
       return { recipientItem };
     });
@@ -292,9 +304,10 @@ export class InventoryService {
     itemType: string,
     amount: number = 1
   ): Promise<boolean> {
-    const item = await this.prisma.inventoryItem.findUnique({
+    const item = await this.prisma.inventoryItem.findFirst({
       where: {
-        userId_itemType: { userId, itemType },
+        userId,
+        itemType,
       },
     });
 
