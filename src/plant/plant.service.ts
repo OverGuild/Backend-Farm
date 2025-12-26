@@ -19,6 +19,7 @@ import {
 } from "../common/constants/game-config.constant";
 import { ITEM_TYPES } from "../inventory/constants/item-types";
 import { InventoryLocation } from "../inventory/constants/inventory-locations";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 
 @Injectable()
 export class PlantService {
@@ -33,6 +34,7 @@ export class PlantService {
     private readonly soulboundTokenService: SoulboundTokenService,
     @Inject(forwardRef(() => InventoryService))
     private readonly inventoryService: InventoryService,
+    private readonly eventEmitter: EventEmitter2
   ) { }
 
   /**
@@ -123,6 +125,14 @@ export class PlantService {
     } catch (error) {
       this.logger.error(`Failed to process side effects (badges/referrals): ${error.message}`);
     }
+
+    this.eventEmitter.emit("land.updated", {
+      userId,
+      land: {
+        ...land,
+        plant: plant,
+      }
+    });
 
     return {
       plant: {
@@ -219,6 +229,11 @@ export class PlantService {
     this.logger.log(
       `User ${watererId} watered plant ${plantId} (${plant.type}). Balance: ${newWaterBalance}/${MAX_WATER_HOURS}h.`,
     );
+
+    this.eventEmitter.emit("plant.updated", {
+      userId: watererId,
+      plant: updatedPlant,
+    });
 
     return {
       plant: updatedPlant,
@@ -473,6 +488,14 @@ export class PlantService {
 
     this.logger.log(`User ${userId} harvested plant ${plantId} (${plant.type}), received ${totalYield} generic fruits`);
 
+    this.eventEmitter.emit("land.updated", {
+      userId,
+      land: {
+        ...plant.land,
+        plant: null,
+      }
+    });
+
     return {
       success: true,
       harvest: {
@@ -520,6 +543,7 @@ export class PlantService {
       where: {
         stage: { notIn: ["DEAD", "MATURE"] },
       },
+      include: { land: true },
     });
 
     const now = new Date();
@@ -576,7 +600,14 @@ export class PlantService {
           where: { id: plant.id },
           data: updates,
         });
+
         updatedCount++;
+
+        // Emit plant update
+        this.eventEmitter.emit("plant.updated", {
+          userId: plant.land.userId,
+          plant: { ...plant, ...updates }
+        });
       }
     }
 
@@ -687,6 +718,28 @@ export class PlantService {
       },
     });
 
+    this.eventEmitter.emit("land.updated", {
+      userId,
+      land: newLand,
+    });
+
+    if (nextPlotIndex > 0) {
+      // Need to fetch user balance again to emit accurate balance?
+      // Or just calculate.
+      // Let's fetch the user to be safe and accurate for the event.
+      const updatedUser = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { balanceGold: true, balanceGem: true }
+      });
+      if (updatedUser) {
+        this.eventEmitter.emit("currency.updated", {
+          userId,
+          gold: updatedUser.balanceGold,
+          gem: updatedUser.balanceGem,
+        });
+      }
+    }
+
     return {
       success: true,
       land: {
@@ -728,6 +781,14 @@ export class PlantService {
     });
 
     this.logger.log(`User ${userId} cleared land ${landId}, removed ${plantStage} ${plantType} plant`);
+
+    this.eventEmitter.emit("land.updated", {
+      userId,
+      land: {
+        ...land,
+        plant: null,
+      }
+    });
 
     return {
       success: true,
