@@ -279,19 +279,25 @@ export class InventoryService {
       }
 
       // Add to recipient
-      const recipientItem = await tx.inventoryItem.upsert({
+      const existingRecipientItem = await tx.inventoryItem.findUnique({
         where: {
           userId_itemType_location: { userId: recipient.id, itemType: dto.itemType, location: InventoryLocation.STORAGE },
         },
-        create: {
-          userId: recipient.id,
-          itemType: dto.itemType,
-          amount: dto.amount,
-        },
-        update: {
-          amount: { increment: dto.amount },
-        },
       });
+
+      const recipientItem = existingRecipientItem
+        ? await tx.inventoryItem.update({
+          where: { id: existingRecipientItem.id },
+          data: { amount: { increment: dto.amount } },
+        })
+        : await tx.inventoryItem.create({
+          data: {
+            userId: recipient.id,
+            itemType: dto.itemType,
+            amount: dto.amount,
+            location: InventoryLocation.STORAGE,
+          },
+        });
 
       return { recipientItem };
     });
