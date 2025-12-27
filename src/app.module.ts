@@ -22,6 +22,7 @@ import { ShopModule } from "./shop/shop.module";
 import { StreakModule } from "./streak/streak.module";
 import { FriendModule } from './friend/friend.module';
 import { ChatModule } from './chat/chat.module';
+import { TradeModule } from './trade/trade.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { ChatModule } from './chat/chat.module';
     StreakModule,
     FriendModule,
     ChatModule,
+    TradeModule,
   ],
   controllers: [AppController],
   providers: [AppService],
