@@ -62,3 +62,4 @@ test_buy_land_api.ts
 nim-10.pem
 verify_full.ts
 test_socket.ts
+scripts/*

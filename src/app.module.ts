@@ -24,6 +24,7 @@ import { FriendModule } from './friend/friend.module';
 import { ChatModule } from './chat/chat.module';
 import { TradeModule } from './trade/trade.module';
 import { SocketModule } from './gateway/socket.module';
+import { LobbyModule } from './lobby/lobby.module';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { SocketModule } from './gateway/socket.module';
     ChatModule,
     TradeModule,
     SocketModule,
+    LobbyModule,
   ],
   controllers: [AppController],
   providers: [AppService],
