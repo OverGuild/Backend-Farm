@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { GameGateway } from './game.gateway';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { PlantModule } from '../plant/plant.module';
+import { ShopModule } from '../shop/shop.module';
 
 @Module({
     imports: [
@@ -13,6 +15,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
                 signOptions: { expiresIn: '7d' }, // Default, can be overridden
             }),
         }),
+        PlantModule,
+        ShopModule,
     ],
     providers: [GameGateway],
     exports: [GameGateway],

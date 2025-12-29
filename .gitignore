@@ -63,3 +63,5 @@ nim-10.pem
 verify_full.ts
 test_socket.ts
 scripts/*
+!scripts/test-game.ts
+test_game_ws.ts

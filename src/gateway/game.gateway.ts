@@ -1,6 +1,9 @@
 import {
     WebSocketGateway,
     WebSocketServer,
+    SubscribeMessage,
+    MessageBody,
+    ConnectedSocket,
     OnGatewayInit,
     OnGatewayConnection,
     OnGatewayDisconnect,
@@ -9,11 +12,13 @@ import { Logger } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { OnEvent } from '@nestjs/event-emitter';
+import { PlantService } from '../plant/plant.service';
+import { ShopService } from '../shop/shop.service';
 
 @WebSocketGateway({
     namespace: '/game',
     cors: {
-        origin: '*', // Allow all origins for now (adjust for production)
+        origin: '*',
     },
 })
 export class GameGateway
@@ -21,7 +26,11 @@ export class GameGateway
     @WebSocketServer() server: Server;
     private readonly logger = new Logger(GameGateway.name);
 
-    constructor(private readonly jwtService: JwtService) { }
+    constructor(
+        private readonly jwtService: JwtService,
+        private readonly plantService: PlantService,
+        private readonly shopService: ShopService,
+    ) { }
 
     afterInit(server: Server) {
         this.logger.log('Game WebSocket Gateway initialized');
@@ -97,5 +106,64 @@ export class GameGateway
         this.server
             .to(`user:${payload.userId}`)
             .emit('currency_update', { gold: payload.gold, gem: payload.gem });
+    }
+
+    // ============================================
+    // Client Actions
+    // ============================================
+
+    @SubscribeMessage('claim_water')
+    async handleClaimWater(@ConnectedSocket() client: Socket) {
+        try {
+            const userId = client.data.user.sub;
+            const result = await this.shopService.claimFreeWater(userId);
+            client.emit('action_success', { action: 'claim_water', data: result });
+        } catch (error) {
+            client.emit('action_error', { action: 'claim_water', message: error.message });
+        }
+    }
+
+    @SubscribeMessage('harvest_plant')
+    async handleHarvestPlant(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() data: { plantId: string }
+    ) {
+        try {
+            const userId = client.data.user.sub;
+            if (!data?.plantId) throw new Error('Plant ID is required');
+
+            const result = await this.plantService.harvestPlant(data.plantId, userId);
+            client.emit('action_success', { action: 'harvest_plant', data: result });
+        } catch (error) {
+            client.emit('action_error', { action: 'harvest_plant', message: error.message });
+        }
+    }
+
+    @SubscribeMessage('water_plant')
+    async handleWaterPlant(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() data: { plantId: string }
+    ) {
+        try {
+            const userId = client.data.user.sub;
+            if (!data?.plantId) throw new Error('Plant ID is required');
+
+            const result = await this.plantService.waterPlant(data.plantId, userId);
+            client.emit('action_success', { action: 'water_plant', data: result });
+        } catch (error) {
+            client.emit('action_error', { action: 'water_plant', message: error.message });
+        }
+    }
+
+    @SubscribeMessage('buy_land')
+    async handleBuyLand(@ConnectedSocket() client: Socket) {
+        try {
+            const userId = client.data.user.sub;
+            // addLand logic is in PlantService as per analysis
+            await this.plantService.addLand(userId);
+            client.emit('action_success', { action: 'buy_land', message: 'Land purchased successfully' });
+        } catch (error) {
+            client.emit('action_error', { action: 'buy_land', message: error.message });
+        }
     }
 }

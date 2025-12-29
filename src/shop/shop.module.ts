@@ -9,6 +9,7 @@ import { ShopService } from "./shop.service";
   imports: [InventoryModule, ProgressionModule],
   controllers: [ShopController],
   providers: [ShopService, PrismaClient],
+  exports: [ShopService],
 })
 export class ShopModule { }
 
