@@ -226,13 +226,7 @@ export class PlantService {
     const newWaterCount = plant.waterCount + 1;
     const newInteractions = plant.interactions + 1;
 
-    // Calculate generic stage (visual mostly, as logic is now activeGrowthHours based)
-    // But we still track waterCount for legacy/achievements
-    const newStage = this.calculateStageFromWaters(newWaterCount); // Keep legacy stage calc for now or update?
-    // Actually, stage should depend on activeGrowthHours now.
-    // But `calculateStageFromWaters` is based on counts.
-    // Let's rely on Cron to update Stage based on hours.
-    // But we can update stats here.
+    // Stage update is handled by Cron based on Active Growth Hours now.
 
     const updatedPlant = await this.prisma.plant.update({
       where: { id: plantId },
@@ -272,10 +266,6 @@ export class PlantService {
 
   /**
    * Get user's garden with detailed plant info
-   * ✅ OPTIMIZED: Batch update daily water counts to eliminate N+1 queries
-   */
-  /**
-   * Get user's garden with detailed plant info
    * ✅ OPTIMIZED: Hydration System View
    */
   async getGarden(userId: string) {
@@ -303,10 +293,6 @@ export class PlantService {
       const config = PLANT_CONFIGS[plant.type] || PLANT_CONFIGS.ALGAE;
 
       // Hydration Check
-      // We calculate predicted changes since last Cron to give real-time feel?
-      // For simplicity, we stick to DB values updated by Cron/Actions.
-      // But maybe we can show "Time until dry"?
-
       const waterBalance = plant.waterBalance; // Hours
       const isWithering = waterBalance <= 0;
       const witheredAt = plant.witheredAt;
@@ -339,7 +325,7 @@ export class PlantService {
       // Calculate anticipated harvest time if maintained healthy
       const hoursRemaining = Math.max(0, totalHoursNeeded - activeGrowthHours);
 
-      const currentStageInfo = config.stages[plant.stage] || config.stages.SEED;
+      const currentStageInfo = config.stages[plant.stage] || Object.values(config.stages)[0];
 
       return {
         landId: land.id,
@@ -350,7 +336,7 @@ export class PlantService {
           type: plant.type,
           typeName: config.nameVi,
           stage: plant.stage,
-          stageName: currentStageInfo.nameVi,
+          stageName: currentStageInfo ? currentStageInfo.nameVi : plant.stage,
           plantedAt: plant.plantedAt.toISOString(),
           lastWateredAt: plant.lastWateredAt
             ? plant.lastWateredAt.toISOString()
@@ -387,73 +373,53 @@ export class PlantService {
   }
 
   /**
-   * Calculate stage from water count
-   * Hạt (0) -> Mầm (3) -> Cây (8) -> Hoa (12) -> Quả (15)
-   */
-  private calculateStageFromWaters(waterCount: number): string {
-    if (waterCount >= STAGE_THRESHOLDS.FRUIT) return "MATURE"; // Ready to harvest
-    if (waterCount >= STAGE_THRESHOLDS.BLOOM) return "BLOOM"; // Hoa
-    if (waterCount >= STAGE_THRESHOLDS.GROWING) return "GROWING"; // Cây
-    if (waterCount >= STAGE_THRESHOLDS.SPROUT) return "SPROUT"; // Mầm
-    return "SEED"; // Hạt
-  }
-
-  /**
    * Get next stage info with Vietnamese names
    */
   private getNextStageInfo(
     currentStage: string,
-    waterCount: number,
+    waterCount: number, // @deprecated but kept for signature compatibility if needed
     plantType: string
   ) {
     const config = PLANT_CONFIGS[plantType] || PLANT_CONFIGS.ALGAE;
-    const stages = ["SEED", "SPROUT", "GROWING", "BLOOM", "MATURE"];
-    const stageNamesVi = ["Hạt", "Mầm", "Cây", "Hoa", "Quả"];
-    const waterTargets = [
-      STAGE_THRESHOLDS.SEED,
-      STAGE_THRESHOLDS.SPROUT,
-      STAGE_THRESHOLDS.GROWING,
-      STAGE_THRESHOLDS.BLOOM,
-      STAGE_THRESHOLDS.FRUIT,
-    ];
 
-    const currentIndex = stages.indexOf(currentStage);
+    // Convert stages object to array sorted by duration
+    const sortedStages = Object.entries(config.stages)
+      .map(([key, info]: [string, any]) => ({ key, ...info }))
+      .sort((a, b) => a.duration - b.duration);
 
-    if (currentIndex === stages.length - 1) {
+    const currentIndex = sortedStages.findIndex((s) => s.key === currentStage);
+
+    if (currentIndex === -1 || currentIndex === sortedStages.length - 1) {
+      const current = sortedStages.find(s => s.key === currentStage) || sortedStages[sortedStages.length - 1];
       return {
         currentStage,
-        currentStageVi: stageNamesVi[currentIndex],
+        currentStageVi: current.nameVi,
         nextStage: "HARVEST",
         nextStageVi: "Thu hoạch",
         watersNeeded: 0,
-        waterTarget: 15,
+        waterTarget: config.totalHours, // Use Hours now
         progress: 100,
       };
     }
 
-    const nextIndex = currentIndex + 1;
-    const nextStage = stages[nextIndex];
-    const waterTarget = waterTargets[nextIndex];
-    const watersNeeded = Math.max(0, waterTarget - waterCount);
-    const progress = Math.min(
-      100,
-      Math.floor((waterCount / waterTarget) * 100)
-    );
+    const nextStage = sortedStages[currentIndex + 1];
+    const current = sortedStages[currentIndex];
+
+    // Progress relative to next stage threshold? 
+    // This function seems less relevant now that we use Time.
+    // Return simplified info.
 
     return {
       currentStage,
-      currentStageVi: stageNamesVi[currentIndex],
-      nextStage,
-      nextStageVi: stageNamesVi[nextIndex],
-      watersNeeded,
-      waterTarget,
-      progress,
+      currentStageVi: current.nameVi,
+      nextStage: nextStage.key,
+      nextStageVi: nextStage.nameVi,
+      watersNeeded: 0, // Deprecated
+      waterTarget: nextStage.duration, // Target Hours
+      progress: 0, // Calculated elsewhere
     };
   }
 
-  /**
-   * Harvest mature plant
-   */
   /**
    * Harvest mature plant
    * ✅ UPDATED: Validates against `activeGrowthHours` instead of `waterCount`.
@@ -570,9 +536,6 @@ export class PlantService {
   }
 
   /**
-   * Cron job: Auto-progress plants through phases
-   */
-  /**
    * Cron job: Auto-progress plants (Hourly)
    * ✅ NEW LOGIC:
    * 1. Consume 1 Hour of Water Balance.
@@ -664,6 +627,7 @@ export class PlantService {
 
   /**
    * Calculate stage based on accumulated active growth hours
+   * Now dynamic based on PLANT_CONFIGS
    */
   private calculateStageFromHours(
     hours: number,
@@ -671,14 +635,19 @@ export class PlantService {
   ): string | null {
     const config = PLANT_CONFIGS[plantType] || PLANT_CONFIGS.ALGAE;
 
-    // Strict Stage Calculation based on Growth Hours
-    if (hours >= config.stages.FRUIT.duration) return "MATURE"; // Completed
-    if (hours >= config.stages.BLOOM.duration) return "BLOOM";
-    if (hours >= config.stages.GROWING.duration) return "GROWING";
-    if (hours >= config.stages.SPROUT.duration) return "SPROUT";
+    // Sort stages by duration descending to find the highest threshold crossed
+    const sortedStages = Object.entries(config.stages)
+      .map(([key, info]: [string, any]) => ({ key, ...info }))
+      .sort((a, b) => b.duration - a.duration);
 
-    // Default if < SPROUT duration
-    return "SEED";
+    for (const stage of sortedStages) {
+      if (hours >= stage.duration) {
+        return stage.key;
+      }
+    }
+
+    // Default to the first stage if none matched (shouldn't happen if 0 is defined)
+    return sortedStages[sortedStages.length - 1].key;
   }
 
   private formatTimeRemaining(ms: number): string {
