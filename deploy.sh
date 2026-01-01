@@ -47,7 +47,7 @@ sudo systemctl reload nginx
 echo -e "${GREEN}🐳 Starting Application Containers...${NC}"
 # Pull latest if using remote image (here we build local)
 # docker compose -f docker-compose.ec2.yml pull
-docker compose -f docker-compose.ec2.yml up -d --build
+DOCKER_BUILDKIT=1 docker compose -f docker-compose.ec2.yml up -d --build
 
 # 5. SSL Certificate (Interactive if first time)
 echo -e "${GREEN}🔒 Checking SSL Certificate...${NC}"
