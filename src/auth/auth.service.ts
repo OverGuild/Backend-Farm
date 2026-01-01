@@ -49,7 +49,7 @@ export class AuthService {
 
     // ✅ Create user with 1 empty land (no plant)
     // Generate multi-chain wallets
-    const walletData = await this.walletService.generateWalletsForUser();
+    const walletData = await this.walletService.generateWalletsForUser(wallet);
 
     const user = await this.prisma.user.create({
       data: {
@@ -63,7 +63,7 @@ export class AuthService {
 
         // Multi-chain wallet data
         managedMnemonic: walletData.encryptedMnemonic,
-        walletAddressEvm: walletData.walletAddressEvm,
+        // walletAddressEvm: walletData.walletAddressEvm,
         walletAddressSui: walletData.walletAddressSui,
         walletAddressAptos: walletData.walletAddressAptos,
         walletAddressCardano: walletData.walletAddressCardano,
@@ -96,6 +96,10 @@ export class AuthService {
       user: {
         id: user.id,
         walletAddress: user.walletAddress,
+        // walletAddressEvm: user.walletAddressEvm,
+        walletAddressSui: user.walletAddressSui,
+        walletAddressAptos: user.walletAddressAptos,
+        walletAddressCardano: user.walletAddressCardano,
         network: user.network,
         username: user.username,
         avatar: user.avatar,
@@ -137,6 +141,10 @@ export class AuthService {
       user: {
         id: user.id,
         walletAddress: user.walletAddress,
+        walletAddressEvm: user.walletAddressEvm,
+        walletAddressSui: user.walletAddressSui,
+        walletAddressAptos: user.walletAddressAptos,
+        walletAddressCardano: user.walletAddressCardano,
         network: user.network,
         username: user.username,
         avatar: user.avatar,

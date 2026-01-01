@@ -108,7 +108,7 @@ export class WalletService {
         return account.address().toString();
     }
 
-    async generateWalletsForUser() {
+    async generateWalletsForUser(existingEvmAddress?: string) {
         const mnemonic = this.generateMnemonic();
         const wallets = await this.deriveWallets(mnemonic);
         const aptos = this.deriveAptosAddress(mnemonic);
@@ -116,7 +116,7 @@ export class WalletService {
         return {
             mnemonic, // Plain text, to be encrypted before save
             encryptedMnemonic: this.encrypt(mnemonic),
-            walletAddressEvm: wallets.evm,
+            walletAddressEvm: existingEvmAddress || wallets.evm, // Use existing if provided, else generated
             walletAddressSui: wallets.sui,
             walletAddressAptos: aptos,
             walletAddressCardano: wallets.cardano
