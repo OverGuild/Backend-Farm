@@ -8,6 +8,7 @@ import { JwtService } from "@nestjs/jwt";
 import { PrismaClient } from "@prisma/client";
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
+import { WalletService } from "../wallet/wallet.service";
 
 @Injectable()
 export class AuthService {
@@ -15,8 +16,10 @@ export class AuthService {
 
   constructor(
     private readonly jwtService: JwtService,
-    private readonly prisma: PrismaClient
-  ) {}
+    private readonly prisma: PrismaClient,
+    private readonly walletService: WalletService
+  ) { }
+
 
   async register(dto: RegisterDto) {
     const { walletAddress, username } = dto;
@@ -45,6 +48,9 @@ export class AuthService {
     }
 
     // ✅ Create user with 1 empty land (no plant)
+    // Generate multi-chain wallets
+    const walletData = await this.walletService.generateWalletsForUser();
+
     const user = await this.prisma.user.create({
       data: {
         walletAddress: wallet,
@@ -54,6 +60,14 @@ export class AuthService {
         balanceGold: 0,
         balanceGem: 0,
         avatar: null,
+
+        // Multi-chain wallet data
+        managedMnemonic: walletData.encryptedMnemonic,
+        walletAddressEvm: walletData.walletAddressEvm,
+        walletAddressSui: walletData.walletAddressSui,
+        walletAddressAptos: walletData.walletAddressAptos,
+        walletAddressCardano: walletData.walletAddressCardano,
+
         // ✅ Create 1 empty land (plot 0) - no plant
         lands: {
           create: {

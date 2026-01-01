@@ -11,6 +11,14 @@ datasource db {
 model User {
   id                  String               @id @default(dbgenerated("gen_random_uuid()"))
   walletAddress       String               @unique(map: "users_walletAddress_key") @map("wallet_address")
+  
+  // ✅ Multi-chain Wallets
+  managedMnemonic     String?              @map("managed_mnemonic") // Encrypted
+  walletAddressEvm    String?              @map("wallet_address_evm")
+  walletAddressSui    String?              @map("wallet_address_sui")
+  walletAddressAptos  String?              @map("wallet_address_aptos")
+  walletAddressCardano String?             @map("wallet_address_cardano")
+
   username            String?
   xp                  Int                  @default(0)
   reputationScore     Int                  @default(0) @map("reputation_score")

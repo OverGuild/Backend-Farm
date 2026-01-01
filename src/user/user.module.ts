@@ -3,9 +3,10 @@ import { PrismaClient } from "@prisma/client";
 import { JwtModule } from "@nestjs/jwt";
 import { UserController } from "./user.controller";
 import { UserService } from "./user.service";
+import { WalletModule } from "../wallet/wallet.module";
 
 @Module({
-  imports: [JwtModule],
+  imports: [JwtModule, WalletModule],
   controllers: [UserController],
   providers: [
     UserService,
@@ -16,4 +17,4 @@ import { UserService } from "./user.service";
   ],
   exports: [UserService],
 })
-export class UserModule {}
+export class UserModule { }

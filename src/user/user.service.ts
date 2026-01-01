@@ -1,14 +1,16 @@
-import { Injectable, BadRequestException } from "@nestjs/common";
+import { Injectable, BadRequestException, NotFoundException } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { AddCurrencyDto, CurrencyType } from "./dto/add-currency.dto";
 import { EventEmitter2 } from "@nestjs/event-emitter";
+import { WalletService } from "../wallet/wallet.service";
 
 @Injectable()
 export class UserService {
   constructor(
     private readonly prisma: PrismaClient,
-    private readonly eventEmitter: EventEmitter2
+    private readonly eventEmitter: EventEmitter2,
+    private readonly walletService: WalletService
   ) { }
 
   async getProfile(userId: string) {
@@ -133,5 +135,27 @@ export class UserService {
         gem: updated.balanceGem,
       },
     };
+  }
+
+  async getPrivateKey(userId: string, network: string): Promise<string> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { managedMnemonic: true },
+    });
+
+    if (!user || !user.managedMnemonic) {
+      throw new NotFoundException("User wallet not found or not initialized");
+    }
+
+    const mnemonic = this.walletService.decrypt(user.managedMnemonic);
+    // Cast network string to valid set if needed, or rely on service validation
+    // Accepted networks: 'EVM', 'SUI', 'APTOS', 'CARDANO'
+    const validNetworks = ['EVM', 'SUI', 'APTOS', 'CARDANO'];
+    const net = network.toUpperCase();
+    if (!validNetworks.includes(net)) {
+      throw new BadRequestException(`Invalid network. Supported: ${validNetworks.join(', ')}`);
+    }
+
+    return this.walletService.getPrivateKey(mnemonic, net as any);
   }
 }

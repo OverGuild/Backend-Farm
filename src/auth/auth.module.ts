@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { AuthService } from "./auth.service";
 import { AuthController } from "./auth.controller";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
+import { WalletModule } from "../wallet/wallet.module";
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { JwtAuthGuard } from "./guards/jwt-auth.guard";
       signOptions: { expiresIn: "7d" },
       global: true,
     }),
+    WalletModule,
   ],
   controllers: [AuthController],
   providers: [
@@ -24,4 +26,4 @@ import { JwtAuthGuard } from "./guards/jwt-auth.guard";
   ],
   exports: [AuthService, JwtAuthGuard, JwtModule],
 })
-export class AuthModule {}
+export class AuthModule { }
