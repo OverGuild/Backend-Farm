@@ -141,7 +141,7 @@ export class AuthService {
       user: {
         id: user.id,
         walletAddress: user.walletAddress,
-        walletAddressEvm: user.walletAddressEvm,
+        // walletAddressEvm: user.walletAddressEvm,
         walletAddressSui: user.walletAddressSui,
         walletAddressAptos: user.walletAddressAptos,
         walletAddressCardano: user.walletAddressCardano,
