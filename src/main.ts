@@ -20,6 +20,7 @@ async function bootstrap() {
     origin: [
       "https://overguild.com",
       "https://www.overguild.com",
+      "https://phaser-fam-game.vercel.app",
       "http://localhost:3000",
       "http://localhost:3001",
     ],
