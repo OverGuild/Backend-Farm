@@ -18,7 +18,8 @@ import { ShopService } from '../shop/shop.service';
 @WebSocketGateway({
     namespace: '/game',
     cors: {
-        origin: '*',
+        origin: true,
+        credentials: true,
     },
 })
 export class GameGateway

@@ -16,14 +16,9 @@ async function bootstrap() {
   );
 
   // CORS
+  // CORS - Full Access
   app.enableCors({
-    origin: [
-      "https://overguild.com",
-      "https://www.overguild.com",
-      "https://phaser-fam-game.vercel.app",
-      "http://localhost:3000",
-      "http://localhost:3001",
-    ],
+    origin: true, // Reflects the request origin (allows all, effectively)
     credentials: true,
     methods: "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS",
     allowedHeaders: "Content-Type, Accept, Authorization",
