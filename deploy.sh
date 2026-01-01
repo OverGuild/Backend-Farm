@@ -45,6 +45,13 @@ sudo systemctl reload nginx
 
 # 4. Start Application with Docker Compose
 echo -e "${GREEN}🐳 Starting Application Containers...${NC}"
+
+# Check for .env file
+if [ ! -f .env ]; then
+    echo -e "\033[0;31m❌ Error: .env file not found! Please ensure it is uploaded.\033[0m"
+    exit 1
+fi
+
 # Pull latest if using remote image (here we build local)
 # docker compose -f docker-compose.ec2.yml pull
 DOCKER_BUILDKIT=1 docker compose -f docker-compose.ec2.yml up -d --build
