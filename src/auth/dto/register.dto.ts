@@ -5,6 +5,11 @@ import {
   MaxLength,
   MinLength,
   Matches,
+  IsIn,
+  IsNumber,
+  IsInt,
+  Min,
+  Max,
 } from "class-validator";
 
 export class RegisterDto {
@@ -46,4 +51,16 @@ export class RegisterDto {
   @MinLength(3, { message: "Username must be at least 3 characters" })
   @MaxLength(20, { message: "Username must not exceed 20 characters" })
   username?: string;
+
+  @ApiPropertyOptional({
+    example: 1,
+    description: "Character type (1-5)",
+    minimum: 1,
+    maximum: 5,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  characterType?: number;
 }

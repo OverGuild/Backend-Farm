@@ -68,8 +68,8 @@ export class TradeService {
         expiresAt,
       },
       include: {
-        sender: { select: { id: true, username: true, avatar: true } },
-        receiver: { select: { id: true, username: true, avatar: true } },
+        sender: { select: { id: true, username: true, avatar: true, characterType: true } },
+        receiver: { select: { id: true, username: true, avatar: true, characterType: true } },
       },
     });
 
@@ -542,7 +542,7 @@ export class TradeService {
         status: "ACTIVE",
       },
       include: {
-        seller: { select: { id: true, username: true, avatar: true } },
+        seller: { select: { id: true, username: true, avatar: true, characterType: true } },
       },
     });
 
@@ -704,7 +704,7 @@ export class TradeService {
     const listings = await this.prisma.marketListing.findMany({
       where,
       include: {
-        seller: { select: { id: true, username: true, avatar: true } },
+        seller: { select: { id: true, username: true, avatar: true, characterType: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 50,
@@ -753,8 +753,8 @@ export class TradeService {
   // ==================== HELPERS ====================
 
   private tradeInclude = {
-    sender: { select: { id: true, username: true, avatar: true } },
-    receiver: { select: { id: true, username: true, avatar: true } },
+    sender: { select: { id: true, username: true, avatar: true, characterType: true } },
+    receiver: { select: { id: true, username: true, avatar: true, characterType: true } },
     items: true,
     currencies: true,
   };

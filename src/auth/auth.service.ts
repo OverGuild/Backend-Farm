@@ -22,7 +22,7 @@ export class AuthService {
 
 
   async register(dto: RegisterDto) {
-    const { walletAddress, username } = dto;
+    const { walletAddress, username, characterType } = dto;
     const wallet = walletAddress.toLowerCase();
 
     // Check if user already exists
@@ -60,6 +60,7 @@ export class AuthService {
         balanceGold: 0,
         balanceGem: 0,
         avatar: null,
+        characterType: characterType ?? 1,
 
         // Multi-chain wallet data
         managedMnemonic: walletData.encryptedMnemonic,
@@ -103,6 +104,7 @@ export class AuthService {
         network: user.network,
         username: user.username,
         avatar: user.avatar,
+        characterType: (user as any).characterType,
         xp: user.xp,
         reputationScore: user.reputationScore,
         gold: user.balanceGold,
@@ -148,6 +150,7 @@ export class AuthService {
         network: user.network,
         username: user.username,
         avatar: user.avatar,
+        characterType: (user as any).characterType ?? 1,
         xp: user.xp,
         reputationScore: user.reputationScore,
         gold: user.balanceGold,

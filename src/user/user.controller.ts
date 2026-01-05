@@ -16,7 +16,7 @@ import { AddCurrencyDto } from "./dto/add-currency.dto";
 @Controller("user")
 @UseGuards(JwtAuthGuard)
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(private readonly userService: UserService) { }
 
   @Get("profile")
   @ApiOperation({ summary: "Get current user profile" })
@@ -30,6 +30,7 @@ export class UserController {
         network: "multi-chain",
         username: "SuiPlayer",
         avatar: "https://avatar.iran.liara.run/public",
+        characterType: 1,
         bio: null,
         twitter: null,
         github: null,
@@ -84,6 +85,7 @@ export class UserController {
         network: "sui",
         username: "UpdatedName",
         avatar: "https://avatar.iran.liara.run/public/42",
+        characterType: 2,
         bio: "Passionate Web3 builder",
         twitter: "https://twitter.com/username",
         github: "https://github.com/username",

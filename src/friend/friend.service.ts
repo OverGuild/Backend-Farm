@@ -8,7 +8,7 @@ import { PrismaClient } from "@prisma/client";
 
 @Injectable()
 export class FriendService {
-  constructor(private prisma: PrismaClient) {}
+  constructor(private prisma: PrismaClient) { }
 
   // Search users by username
   async searchUsers(userId: string, query?: string) {
@@ -26,6 +26,7 @@ export class FriendService {
         id: true,
         username: true,
         avatar: true,
+        characterType: true,
         xp: true,
       },
       take: 20,
@@ -105,8 +106,8 @@ export class FriendService {
     const fullRequest = await this.prisma.friendRequest.findUnique({
       where: { id: request.id },
       include: {
-        sender: { select: { id: true, username: true, avatar: true } },
-        receiver: { select: { id: true, username: true, avatar: true } },
+        sender: { select: { id: true, username: true, avatar: true, characterType: true } },
+        receiver: { select: { id: true, username: true, avatar: true, characterType: true } },
       },
     });
 
@@ -127,7 +128,7 @@ export class FriendService {
       where,
       include: {
         sender: {
-          select: { id: true, username: true, avatar: true, xp: true },
+          select: { id: true, username: true, avatar: true, characterType: true, xp: true },
         },
       },
       orderBy: { createdAt: "desc" },
@@ -145,7 +146,7 @@ export class FriendService {
       where,
       include: {
         receiver: {
-          select: { id: true, username: true, avatar: true, xp: true },
+          select: { id: true, username: true, avatar: true, characterType: true, xp: true },
         },
       },
       orderBy: { createdAt: "desc" },
@@ -254,8 +255,8 @@ export class FriendService {
         OR: [{ user1Id: userId }, { user2Id: userId }],
       },
       include: {
-        user1: { select: { id: true, username: true, avatar: true, xp: true } },
-        user2: { select: { id: true, username: true, avatar: true, xp: true } },
+        user1: { select: { id: true, username: true, avatar: true, characterType: true, xp: true } },
+        user2: { select: { id: true, username: true, avatar: true, characterType: true, xp: true } },
       },
       orderBy: { createdAt: "desc" },
     });

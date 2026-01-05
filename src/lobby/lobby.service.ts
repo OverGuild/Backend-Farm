@@ -11,6 +11,7 @@ export interface UserLobbyState {
     y: number;
     zone?: string; // "WELL", "NOTICE_BOARD", "PORTAL", etc.
     lastActivity: number;
+    characterType: number;
 }
 
 @Injectable()
@@ -26,7 +27,7 @@ export class LobbyService {
         // For now, we fetch minimal info to show in lobby
         const user = await this.prisma.user.findUnique({
             where: { id: userId },
-            select: { id: true, username: true, avatar: true },
+            select: { id: true, username: true, avatar: true, characterType: true },
         });
 
         if (!user) {
@@ -43,6 +44,7 @@ export class LobbyService {
             x: 0,
             y: 0,
             lastActivity: Date.now(),
+            characterType: (user as any).characterType ?? 1,
         };
 
         this.onlineUsers.set(userId, state);

@@ -13,7 +13,7 @@ export class ChatService {
   constructor(
     private prisma: PrismaClient,
     private friendService: FriendService
-  ) {}
+  ) { }
 
   // Get or create direct conversation between two users
   async getOrCreateConversation(userId: string, participantId: string) {
@@ -50,7 +50,7 @@ export class ChatService {
       include: {
         members: {
           include: {
-            user: { select: { id: true, username: true, avatar: true } },
+            user: { select: { id: true, username: true, avatar: true, characterType: true } },
           },
         },
       },
@@ -71,7 +71,7 @@ export class ChatService {
       include: {
         members: {
           include: {
-            user: { select: { id: true, username: true, avatar: true } },
+            user: { select: { id: true, username: true, avatar: true, characterType: true } },
           },
         },
       },
@@ -89,7 +89,7 @@ export class ChatService {
       include: {
         members: {
           include: {
-            user: { select: { id: true, username: true, avatar: true } },
+            user: { select: { id: true, username: true, avatar: true, characterType: true } },
           },
         },
         messages: {
@@ -154,7 +154,7 @@ export class ChatService {
     const messages = await this.prisma.message.findMany({
       where,
       include: {
-        sender: { select: { id: true, username: true, avatar: true } },
+        sender: { select: { id: true, username: true, avatar: true, characterType: true } },
       },
       orderBy: { createdAt: "desc" },
       take: limit,
@@ -189,7 +189,7 @@ export class ChatService {
         type,
       },
       include: {
-        sender: { select: { id: true, username: true, avatar: true } },
+        sender: { select: { id: true, username: true, avatar: true, characterType: true } },
       },
     });
 
@@ -231,7 +231,7 @@ export class ChatService {
       include: {
         members: {
           include: {
-            user: { select: { id: true, username: true, avatar: true } },
+            user: { select: { id: true, username: true, avatar: true, characterType: true } },
           },
         },
       },
