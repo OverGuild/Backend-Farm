@@ -309,7 +309,7 @@ export class MissionService {
 
   // --- Tracking Event Wrappers ---
 
-  async trackEventCheckIn(userId: string) {
+  async trackEventCheckIn(userId: string, _date?: Date) {
     // keeping simple as requested, mapped to potential checkin mission if added later
     // For now, no direct 'check-in' mission in the sample list, but keeping function stub clean
   }
