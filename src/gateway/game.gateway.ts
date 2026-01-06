@@ -14,6 +14,8 @@ import { JwtService } from '@nestjs/jwt';
 import { OnEvent } from '@nestjs/event-emitter';
 import { PlantService } from '../plant/plant.service';
 import { ShopService } from '../shop/shop.service';
+import { StreakService } from '../streak/streak.service';
+import { GoldShopItemKey, GemShopItemKey } from '../shop/shop.constants';
 
 @WebSocketGateway({
     namespace: '/game',
@@ -31,6 +33,7 @@ export class GameGateway
         private readonly jwtService: JwtService,
         private readonly plantService: PlantService,
         private readonly shopService: ShopService,
+        private readonly streakService: StreakService,
     ) { }
 
     afterInit(server: Server) {
@@ -165,6 +168,43 @@ export class GameGateway
             client.emit('action_success', { action: 'buy_land', message: 'Land purchased successfully' });
         } catch (error) {
             client.emit('action_error', { action: 'buy_land', message: error.message });
+        }
+    }
+
+    @SubscribeMessage('daily_checkin')
+    async handleDailyCheckin(@ConnectedSocket() client: Socket) {
+        try {
+            const userId = client.data.user.sub;
+            const result = await this.streakService.performCheckin(userId);
+            client.emit('action_success', { action: 'daily_checkin', data: result });
+        } catch (error) {
+            client.emit('action_error', { action: 'daily_checkin', message: error.message });
+        }
+    }
+
+    @SubscribeMessage('buy_shop_item')
+    async handleBuyShopItem(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() data: { shopType: 'GOLD' | 'GEM'; itemKey: string }
+    ) {
+        try {
+            const userId = client.data.user.sub;
+            if (!data.itemKey) throw new Error('Item Key is required');
+
+            let result;
+            if (data.shopType === 'GOLD') {
+                result = await this.shopService.purchaseGoldShopItem(userId, { itemKey: data.itemKey as GoldShopItemKey });
+            } else if (data.shopType === 'GEM') {
+                result = await this.shopService.purchaseGemShopItem(userId, { itemKey: data.itemKey as GemShopItemKey });
+            } else {
+                throw new Error('Invalid shop type');
+            }
+
+            client.emit('action_success', { action: 'buy_shop_item', data: result });
+        } catch (error) {
+            // Check if error is BadRequestException (common for logical errors)
+            // or just emit the message
+            client.emit('action_error', { action: 'buy_shop_item', message: error.message });
         }
     }
 }

@@ -19,7 +19,8 @@ import {
   RewardDto,
   ItemRewardDto,
 } from "./dto/streak-response.dto";
-import { MissionService } from "../mission/mission.service"; // Import
+import { MissionService } from "../mission/mission.service";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 
 @Injectable()
 export class StreakService {
@@ -28,7 +29,8 @@ export class StreakService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly inventoryService: InventoryService,
-    private readonly missionService: MissionService // Inject
+    private readonly missionService: MissionService,
+    private readonly eventEmitter: EventEmitter2
   ) { }
 
   canCheckinNow(lastCheckinAt: Date | null, currentStreak: number): boolean {
@@ -163,14 +165,16 @@ export class StreakService {
 
   async distributeRewards(userId: string, rewards: RewardDto): Promise<void> {
     try {
-      await this.prisma.$transaction(async (tx) => {
+      const result = await this.prisma.$transaction(async (tx) => {
+        let updatedUser: { balanceGold: number; balanceGem: number } | null = null;
         if (rewards.gold > 0 || rewards.gem > 0) {
-          await tx.user.update({
+          updatedUser = await tx.user.update({
             where: { id: userId },
             data: {
               balanceGold: { increment: rewards.gold },
               balanceGem: { increment: rewards.gem },
             },
+            select: { balanceGold: true, balanceGem: true }
           });
         }
 
@@ -181,7 +185,17 @@ export class StreakService {
             amount: item.amount,
           });
         }
+
+        return updatedUser;
       });
+
+      if (result) {
+        this.eventEmitter.emit("currency.updated", {
+          userId,
+          gold: result.balanceGold,
+          gem: result.balanceGem,
+        });
+      }
 
       this.logger.log(
         `Distributed rewards to user ${userId}: ${rewards.gold} gold, ${rewards.gem} gem, ${rewards.items.length} items`
