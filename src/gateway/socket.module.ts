@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PlantModule } from '../plant/plant.module';
 import { ShopModule } from '../shop/shop.module';
+import { StreakModule } from '../streak/streak.module';
 
 @Module({
     imports: [
@@ -17,6 +18,7 @@ import { ShopModule } from '../shop/shop.module';
         }),
         PlantModule,
         ShopModule,
+        StreakModule,
     ],
     providers: [GameGateway],
     exports: [GameGateway],
