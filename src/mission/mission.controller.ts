@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, UseGuards } from "@nestjs/common";
+import { Controller, Get, Post, Param, Body, UseGuards } from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -14,7 +14,7 @@ import { MissionService } from "./mission.service";
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class MissionController {
-  constructor(private readonly missionService: MissionService) {}
+  constructor(private readonly missionService: MissionService) { }
 
   @Get()
   @ApiOperation({ summary: "Get all missions for current user" })
@@ -59,6 +59,7 @@ export class MissionController {
           id: "uuid",
           type: "DAILY_CHECKIN",
           name: "Daily Check-in",
+          description: "Check in to 1 event today",
         },
         rewards: {
           xp: 10,
@@ -78,5 +79,20 @@ export class MissionController {
     @Param("missionId") missionId: string,
   ) {
     return this.missionService.claimReward(userId, missionId);
+  }
+
+  @Post(":missionId/proof")
+  @ApiOperation({ summary: "Submit proof for a mission" })
+  @ApiResponse({
+    status: 200,
+    description: "Proof submitted successfully",
+  })
+  @ApiResponse({ status: 404, description: "Mission not found" })
+  async submitProof(
+    @CurrentUser("sub") userId: string,
+    @Param("missionId") missionId: string,
+    @Body("proof") proof: string,
+  ) {
+    return this.missionService.submitProof(userId, missionId, proof);
   }
 }

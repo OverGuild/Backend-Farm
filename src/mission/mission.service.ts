@@ -34,6 +34,7 @@ interface MissionConfig {
     items?: { type: string; amount: number }[];
   };
   resetPeriod?: "daily" | "weekly" | "never";
+  requiresProof?: boolean; // New field for proof requirement
 }
 
 @Injectable()
@@ -61,6 +62,7 @@ export class MissionService {
       target: 3,
       reward: { xp: 20, reputation: 10 },
       resetPeriod: "daily",
+      requiresProof: true, // Example: Require screenshot or link? Maybe logic handles it globally, but user asked for "submit proof... such as link". Assuming some manual or semi-manual verification later or just storage.
     },
     [MissionType.WEEKLY_HARVEST]: {
       type: MissionType.WEEKLY_HARVEST,
@@ -233,6 +235,11 @@ export class MissionService {
       throw new BadRequestException("Invalid mission type");
     }
 
+    // Check proof requirement
+    if (config.requiresProof && !mission.proof) {
+      throw new BadRequestException("This mission requires proof submission before claiming (e.g., link or hash)");
+    }
+
     // Update user XP and reputation
     await this.prisma.user.update({
       where: { id: userId },
@@ -282,6 +289,7 @@ export class MissionService {
         progress: mission.progress,
         target: mission.target,
         status: MissionStatus.CLAIMED,
+        proof: mission.proof,
       },
     });
 
@@ -352,5 +360,34 @@ export class MissionService {
    */
   async trackFruitHarvest(userId: string) {
     await this.updateProgress(userId, MissionType.WEEKLY_HARVEST, 1);
+  }
+
+  /**
+   * Submit proof for a mission
+   */
+  async submitProof(userId: string, missionId: string, proof: string) {
+    const mission = await this.prisma.mission.findUnique({
+      where: { id: missionId },
+    });
+
+    if (!mission) {
+      throw new NotFoundException("Mission not found");
+    }
+
+    if (mission.userId !== userId) {
+      throw new BadRequestException("Mission does not belong to this user");
+    }
+
+    if (!proof) {
+      throw new BadRequestException("Proof link/hash is required");
+    }
+
+    const updated = await this.prisma.mission.update({
+      where: { id: mission.id },
+      data: { proof },
+    });
+
+    this.logger.log(`User ${userId} submitted proof for mission ${missionId}: ${proof}`);
+    return updated;
   }
 }

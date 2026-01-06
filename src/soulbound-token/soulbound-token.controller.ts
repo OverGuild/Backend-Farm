@@ -15,7 +15,7 @@ import { IssueTokenDto } from "./dto/issue-token.dto";
 @Controller("soulbound-tokens")
 @UseGuards(JwtAuthGuard)
 export class SoulboundTokenController {
-  constructor(private readonly soulboundTokenService: SoulboundTokenService) {}
+  constructor(private readonly soulboundTokenService: SoulboundTokenService) { }
 
   @Get()
   @ApiOperation({
@@ -72,6 +72,26 @@ export class SoulboundTokenController {
       dto.name,
       dto.metadata,
     );
+  }
+
+  @Post("claim")
+  @ApiOperation({
+    summary: "Claim a badge with a code",
+    description: "Redeem a badge using a special input code",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Badge claimed successfully",
+  })
+  @ApiResponse({
+    status: 400,
+    description: "Invalid code or already claimed",
+  })
+  claimBadge(@CurrentUser("sub") userId: string, @Body("code") code: string) {
+    if (!code) {
+      throw new Error("Code is required");
+    }
+    return this.soulboundTokenService.claimBadgeByCode(userId, code);
   }
 
   @Post("check-badges")

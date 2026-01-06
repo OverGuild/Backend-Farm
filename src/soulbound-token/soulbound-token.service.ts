@@ -6,50 +6,71 @@ export class SoulboundTokenService {
   private readonly logger = new Logger(SoulboundTokenService.name);
 
   // Predefined badge types and their requirements
-  private readonly BADGE_CONFIGS = {
-    FIRST_PLANT: {
-      name: "First Sprout",
-      description: "Planted your first seed",
-      metadata: { rarity: "COMMON", category: "gardening" },
-    },
-    HARVEST_MASTER: {
-      name: "Harvest Master",
-      description: "Harvested 10 plants",
-      metadata: { rarity: "RARE", category: "gardening", requirement: 10 },
-    },
-    SOCIAL_BUTTERFLY: {
-      name: "Social Butterfly",
-      description: "Watered 50 plants",
-      metadata: { rarity: "RARE", category: "social", requirement: 50 },
-    },
-    EVENT_EXPLORER: {
-      name: "Event Explorer",
-      description: "Attended 5 events",
-      metadata: { rarity: "EPIC", category: "events", requirement: 5 },
-    },
-    TOKEN2049_VETERAN: {
-      name: "Token2049 Veteran",
-      description: "Attended Token2049 event",
-      metadata: { rarity: "LEGENDARY", category: "events", event: "Token2049" },
-    },
-    SOLIDITY_EXPERT: {
-      name: "Solidity Expert",
-      description: "Made 100 GitHub commits",
-      metadata: { rarity: "EPIC", category: "development", requirement: 100 },
-    },
-    MISSION_COMPLETER: {
-      name: "Mission Completer",
-      description: "Completed 20 missions",
-      metadata: { rarity: "RARE", category: "missions", requirement: 20 },
-    },
-    GOLD_BRANCH_OWNER: {
-      name: "Gold Branch Owner",
-      description: "Grew a plant with gold branch",
-      metadata: { rarity: "LEGENDARY", category: "gardening" },
-    },
-  };
+  private readonly BADGE_CONFIGS: Record<string, {
+    name: string;
+    description: string;
+    metadata: {
+      rarity: string;
+      category: string;
+      requirement?: number;
+      event?: string;
+      inputCode?: string;
+    };
+  }> = {
+      FIRST_PLANT: {
+        name: "First Sprout",
+        description: "Planted your first seed",
+        metadata: { rarity: "COMMON", category: "gardening" },
+      },
+      HARVEST_MASTER: {
+        name: "Harvest Master",
+        description: "Harvested 10 plants",
+        metadata: { rarity: "RARE", category: "gardening", requirement: 10 },
+      },
+      SOCIAL_BUTTERFLY: {
+        name: "Social Butterfly",
+        description: "Watered 50 plants",
+        metadata: { rarity: "RARE", category: "social", requirement: 50 },
+      },
+      EVENT_EXPLORER: {
+        name: "Event Explorer",
+        description: "Attended 5 events",
+        metadata: { rarity: "EPIC", category: "events", requirement: 5 },
+      },
+      TOKEN2049_VETERAN: {
+        name: "Token2049 Veteran",
+        description: "Attended Token2049 event",
+        metadata: { rarity: "LEGENDARY", category: "events", event: "Token2049" },
+      },
+      SOLIDITY_EXPERT: {
+        name: "Solidity Expert",
+        description: "Made 100 GitHub commits",
+        metadata: { rarity: "EPIC", category: "development", requirement: 100 },
+      },
+      MISSION_COMPLETER: {
+        name: "Mission Completer",
+        description: "Completed 20 missions",
+        metadata: { rarity: "RARE", category: "missions", requirement: 20 },
+      },
+      GOLD_BRANCH_OWNER: {
+        name: "Gold Branch Owner",
+        description: "Grew a plant with gold branch",
+        metadata: { rarity: "LEGENDARY", category: "gardening" },
+      },
+      // New codes
+      ALPHA_TESTER: {
+        name: "Alpha Tester",
+        description: "Early access alpha tester",
+        metadata: { rarity: "EPIC", category: "special", inputCode: "ALPHA2025" },
+      },
+      COMMUNITY_HERO: {
+        name: "Community Hero",
+        description: "Outstanding community contributor",
+        metadata: { rarity: "LEGENDARY", category: "community", inputCode: "HERO2025" },
+      },
+    };
 
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly prisma: PrismaClient) { }
 
   /**
    * Get all soulbound tokens for a user
@@ -249,5 +270,37 @@ export class SoulboundTokenService {
       description: config.description,
       metadata: config.metadata,
     }));
+  }
+
+  /**
+   * Claim a badge using a redemption code
+   */
+  async claimBadgeByCode(userId: string, code: string) {
+    // Find badge config with matching code
+    const badgeType = Object.keys(this.BADGE_CONFIGS).find((key) => {
+      const config = this.BADGE_CONFIGS[key as keyof typeof this.BADGE_CONFIGS];
+      return config.metadata?.inputCode === code;
+    }) as keyof typeof this.BADGE_CONFIGS | undefined;
+
+    if (!badgeType) {
+      throw new BadRequestException("Invalid redemption code");
+    }
+
+    const config = this.BADGE_CONFIGS[badgeType];
+
+    try {
+      // Issue token using existing method (handles duplicate check)
+      const result = await this.issueBadge(userId, badgeType);
+      return {
+        success: true,
+        message: `Code redeemed! You earned the "${config.name}" badge.`,
+        token: result.token,
+      };
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw new BadRequestException("You have already claimed this badge");
+      }
+      throw error;
+    }
   }
 }
