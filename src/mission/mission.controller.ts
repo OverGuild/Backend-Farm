@@ -25,20 +25,24 @@ export class MissionController {
       example: [
         {
           id: "uuid",
-          type: "DAILY_CHECKIN",
-          name: "Daily Check-in",
-          description: "Check in to 1 event today",
+          missionId: "mission-social-twitter-001",
+          type: "social",
+          name: "Share on Twitter",
+          description: "Share a screenshot...",
           progress: 0,
           target: 1,
           status: "active",
           reward: {
-            xp: 10,
-            reputation: 5,
-            items: [{ type: "SEED_COMMON", amount: 1 }],
+            xp: 50,
+            reputation: 10,
+            items: [
+              { type: "gold", amount: 100 },
+              { type: "gem", amount: 5 }
+            ]
           },
-          resetPeriod: "daily",
-          createdAt: "2025-11-27T...",
-          updatedAt: "2025-11-27T...",
+          resetPeriod: "weekly",
+          createdAt: "2026-01-06T...",
+          updatedAt: "2026-01-06T...",
         },
       ],
     },
@@ -55,16 +59,14 @@ export class MissionController {
     schema: {
       example: {
         success: true,
-        mission: {
-          id: "uuid",
-          type: "DAILY_CHECKIN",
-          name: "Daily Check-in",
-          description: "Check in to 1 event today",
-        },
+        missionId: "mission-social-twitter-001",
         rewards: {
-          xp: 10,
-          reputation: 5,
-          items: [{ type: "SEED_COMMON", amount: 1 }],
+          xp: 50,
+          reputation: 10,
+          items: [
+            { type: "gold", amount: 100 },
+            { type: "gem", amount: 5 }
+          ]
         },
       },
     },
