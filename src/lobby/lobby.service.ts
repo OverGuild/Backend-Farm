@@ -44,7 +44,7 @@ export class LobbyService {
             x: 0,
             y: 0,
             lastActivity: Date.now(),
-            characterType: (user as any).characterType ?? 1,
+            characterType: user.characterType ?? 1,
         };
 
         this.onlineUsers.set(userId, state);

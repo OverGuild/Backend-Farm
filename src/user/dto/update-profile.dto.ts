@@ -6,6 +6,9 @@ import {
   MinLength,
   IsUrl,
   IsIn,
+  IsInt,
+  Min,
+  Max,
 } from "class-validator";
 
 export class UpdateProfileDto {
@@ -75,4 +78,16 @@ export class UpdateProfileDto {
   @IsString()
   @IsOptional()
   discord?: string;
+
+  @ApiPropertyOptional({
+    example: 1,
+    description: "Character type (1-5)",
+    minimum: 1,
+    maximum: 5,
+  })
+  @IsInt()
+  @IsOptional()
+  @Min(1)
+  @Max(5)
+  characterType?: number;
 }
