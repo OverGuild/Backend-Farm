@@ -13,6 +13,7 @@ export enum MissionStatus {
   ACTIVE = "active",
   COMPLETED = "completed",
   CLAIMED = "claimed",
+  PENDING = "pending",
 }
 
 export interface MissionConfig {
@@ -301,10 +302,28 @@ export class MissionService {
     const mission = await this.prisma.mission.findUnique({ where: { id: missionDbId } });
     if (!mission || mission.userId !== userId) throw new NotFoundException("Mission not found");
 
-    return this.prisma.mission.update({
+    // Only allow submission if active or pending (re-submission)
+    // if (mission.status !== MissionStatus.ACTIVE && mission.status !== MissionStatus.PENDING) {
+    //  throw new BadRequestException("Mission is not active");
+    // }
+
+    const updated = await this.prisma.mission.update({
       where: { id: missionDbId },
-      data: { proof },
+      data: {
+        proof,
+        status: MissionStatus.PENDING,
+      },
     });
+
+    // Return full enriched object for frontend
+    const config = this.getMissionConfig(updated.missionType);
+    return {
+      ...updated,
+      missionId: config?.id,
+      name: config?.name,
+      description: config?.description,
+      reward: config?.reward,
+    };
   }
 
   // --- Tracking Event Wrappers ---
