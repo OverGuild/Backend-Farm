@@ -1,20 +1,29 @@
-import { Injectable, BadRequestException, NotFoundException } from "@nestjs/common";
+import { Injectable, BadRequestException, NotFoundException, Inject } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { AddCurrencyDto, CurrencyType } from "./dto/add-currency.dto";
-import { EventEmitter2 } from "@nestjs/event-emitter";
+import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { WalletService } from "../wallet/wallet.service";
+import { CACHE_MANAGER } from "@nestjs/cache-manager";
+import type { Cache } from "cache-manager";
 
 @Injectable()
 export class UserService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly eventEmitter: EventEmitter2,
-    private readonly walletService: WalletService
+    private readonly walletService: WalletService,
+    @Inject(CACHE_MANAGER) private cacheManager: Cache
   ) { }
 
   async getProfile(userId: string) {
-    return this.prisma.user.findUnique({
+    const cacheKey = `user_profile:${userId}`;
+    const cached = await this.cacheManager.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -49,10 +58,16 @@ export class UserService {
         },
       },
     });
+
+    if (user) {
+      await this.cacheManager.set(cacheKey, user, 60000); // 60s
+    }
+
+    return user;
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
-    return this.prisma.user.update({
+    const updated = await this.prisma.user.update({
       where: { id: userId },
       data: dto,
       select: {
@@ -74,6 +89,9 @@ export class UserService {
         updatedAt: true,
       },
     });
+
+    await this.cacheManager.del(`user_profile:${userId}`);
+    return updated;
   }
 
   /**
@@ -139,6 +157,11 @@ export class UserService {
     };
   }
 
+  // Helper to invalidate cache from other services if needed
+  async invalidateProfileCache(userId: string) {
+    await this.cacheManager.del(`user_profile:${userId}`);
+  }
+
   async getPrivateKey(userId: string, network: string): Promise<string> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -159,5 +182,15 @@ export class UserService {
     }
 
     return this.walletService.getPrivateKey(mnemonic, net as any);
+  }
+
+  @OnEvent("currency.updated")
+  async handleCurrencyUpdate(payload: { userId: string }) {
+    await this.invalidateProfileCache(payload.userId);
+  }
+
+  @OnEvent("land.updated")
+  async handleLandUpdate(payload: { userId: string }) {
+    await this.invalidateProfileCache(payload.userId);
   }
 }
