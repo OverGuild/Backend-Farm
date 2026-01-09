@@ -26,6 +26,7 @@ import { ChatModule } from './chat/chat.module';
 import { TradeModule } from './trade/trade.module';
 import { SocketModule } from './gateway/socket.module';
 import { LobbyModule } from './lobby/lobby.module';
+import { RedemptionModule } from './redemption/redemption.module';
 
 @Module({
   imports: [
@@ -63,6 +64,7 @@ import { LobbyModule } from './lobby/lobby.module';
     TradeModule,
     SocketModule,
     LobbyModule,
+    RedemptionModule,
     CacheModule.registerAsync({
       isGlobal: true,
       imports: [ConfigModule],
