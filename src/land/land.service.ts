@@ -183,4 +183,66 @@ export class LandService {
     };
     return durations[seedType] || 12;
   }
+  /**
+   * Unlock a specific land slot for a user
+   * Centralized logic for land validation and creation
+   */
+  async unlockLandSlot(userId: string, slotIndex: number, tx?: any) {
+    const prisma = tx || this.prisma;
+
+    // Validate plotIndex is not negative
+    if (slotIndex < 0) {
+      throw new BadRequestException("Invalid plot index");
+    }
+
+    // Check if plot already exists
+    const existingPlot = await prisma.land.findFirst({
+      where: {
+        userId,
+        plotIndex: slotIndex,
+      },
+    });
+
+    if (existingPlot) {
+      throw new BadRequestException(
+        `Land plot ${slotIndex} already owned`
+      );
+    }
+
+    // Verify sequential purchase (Recommended)
+    // Ensure user has the previous plot (slotIndex - 1)
+    if (slotIndex > 0) {
+      const prevPlot = await prisma.land.findFirst({
+        where: { userId, plotIndex: slotIndex - 1 }
+      });
+      if (!prevPlot) {
+        throw new BadRequestException(`You must unlock the previous land slot first (Slot ${slotIndex}).`);
+      }
+    }
+
+    // Create new land
+    const newLand = await prisma.land.create({
+      data: {
+        userId,
+        plotIndex: slotIndex,
+        soilQuality: { fertility: 50, hydration: 50 },
+      },
+    });
+
+    this.logger.log(`Land slot ${slotIndex} unlocked for user ${userId}`);
+
+    // Emit event (only if not in tx or handle appropriately? 
+    // Usually services emit events. If we are in tx, we might want to defer, 
+    // but EventEmitter is sync usually unless configured async. 
+    // For safety, let the caller handle complex event chains involving currency updates, 
+    // or just emit here for the land update part.)
+    if (!tx) {
+      this.eventEmitter.emit("land.updated", {
+        userId,
+        land: newLand,
+      });
+    }
+
+    return newLand;
+  }
 }

@@ -5,10 +5,7 @@ import { LandService } from "./land.service";
 
 @Module({
   controllers: [LandController],
-  providers: [
-    LandService,
-    { provide: PrismaClient, useValue: new PrismaClient() },
-  ],
+  providers: [LandService],
   exports: [LandService],
 })
-export class LandModule {}
+export class LandModule { }

@@ -163,8 +163,8 @@ export class GameGateway
     async handleBuyLand(@ConnectedSocket() client: Socket) {
         try {
             const userId = client.data.user.sub;
-            // addLand logic is in PlantService as per analysis
-            await this.plantService.addLand(userId);
+            // Updated to use ShopService (Gem based) logic
+            await this.shopService.purchaseNextLandSlot(userId);
             client.emit('action_success', { action: 'buy_land', message: 'Land purchased successfully' });
         } catch (error) {
             client.emit('action_error', { action: 'buy_land', message: error.message });

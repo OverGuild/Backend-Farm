@@ -1,16 +1,15 @@
 import { Module } from "@nestjs/common";
-import { PrismaClient } from "@prisma/client";
+import { ShopService } from "./shop.service";
+import { ShopController } from "./shop.controller";
 import { InventoryModule } from "../inventory/inventory.module";
 import { ProgressionModule } from "../progression/progression.module";
-import { ShopController } from "./shop.controller";
-import { ShopService } from "./shop.service";
+import { LandModule } from "../land/land.module";
+import { PrismaClient } from "@prisma/client";
 
 @Module({
-  imports: [InventoryModule, ProgressionModule],
+  imports: [InventoryModule, ProgressionModule, LandModule],
   controllers: [ShopController],
   providers: [ShopService, PrismaClient],
   exports: [ShopService],
 })
 export class ShopModule { }
-
-

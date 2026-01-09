@@ -699,87 +699,10 @@ export class PlantService {
 
   /**
    * Add new land to user's garden
-   * Cost: 1000 gold per additional land (plot 1+)
+   * @deprecated Use ShopService purchase for Gems
    */
   async addLand(userId: string) {
-    // Get current land count
-    const existingLands = await this.prisma.land.findMany({
-      where: { userId },
-      orderBy: { plotIndex: "desc" },
-    });
-
-    const nextPlotIndex = existingLands.length;
-
-    // First land (plot 0) is free, additional lands cost 1000 gold
-    if (nextPlotIndex > 0) {
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { balanceGold: true },
-      });
-
-      const landCost = 1000;
-
-      if (!user || user.balanceGold < landCost) {
-        throw new BadRequestException(
-          `Not enough gold! Need ${landCost} gold to buy land ${nextPlotIndex + 1}. Current balance: ${user?.balanceGold || 0}`
-        );
-      }
-
-      // Deduct gold
-      await this.prisma.user.update({
-        where: { id: userId },
-        data: { balanceGold: { decrement: landCost } },
-      });
-
-      this.logger.log(
-        `User ${userId} purchased land plot ${nextPlotIndex} for ${landCost} gold`
-      );
-    }
-
-    // Create new land
-    const newLand = await this.prisma.land.create({
-      data: {
-        userId,
-        plotIndex: nextPlotIndex,
-        soilQuality: { fertility: 50, hydration: 50 },
-      },
-    });
-
-    this.eventEmitter.emit("land.updated", {
-      userId,
-      land: newLand,
-    });
-
-    if (nextPlotIndex > 0) {
-      // Need to fetch user balance again to emit accurate balance?
-      // Or just calculate.
-      // Let's fetch the user to be safe and accurate for the event.
-      const updatedUser = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { balanceGold: true, balanceGem: true }
-      });
-      if (updatedUser) {
-        this.eventEmitter.emit("currency.updated", {
-          userId,
-          gold: updatedUser.balanceGold,
-          gem: updatedUser.balanceGem,
-        });
-      }
-    }
-
-    return {
-      success: true,
-      land: {
-        id: newLand.id,
-        plotIndex: newLand.plotIndex,
-        soilQuality: newLand.soilQuality,
-      },
-      cost: nextPlotIndex > 0 ? 1000 : 0,
-      message:
-        nextPlotIndex === 0
-          ? "🎉 Welcome! Your first land is free!"
-          : `🏞️ Purchased land plot ${nextPlotIndex + 1} for 1000 gold!`,
-    };
+    throw new BadRequestException("This method is deprecated. Please use the Shop to purchase land slots with Gems.");
   }
 
   /**

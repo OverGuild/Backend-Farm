@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
 import { InventoryService } from "../inventory/inventory.service";
+import { LandService } from "../land/land.service";
 import { ITEM_TYPES } from "../inventory/constants/item-types";
 import { ProgressionService } from "../progression/progression.service";
 import {
@@ -32,6 +33,7 @@ export class ShopService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly inventoryService: InventoryService,
+    private readonly landService: LandService,
     private readonly progressionService: ProgressionService,
     private readonly eventEmitter: EventEmitter2
   ) { }
@@ -512,45 +514,9 @@ export class ShopService {
           // Formula: landSlot 2 -> plotIndex 1
           const newPlotIndex = config.reward.landSlot - 1;
 
-          // Validate plotIndex is not negative
-          if (newPlotIndex < 0) {
-            throw new BadRequestException("Invalid plot index");
-          }
-
-          // Check if plot already exists
-          const existingPlot = await tx.land.findFirst({
-            where: {
-              userId,
-              plotIndex: newPlotIndex,
-            },
-          });
-
-          if (existingPlot) {
-            throw new BadRequestException(
-              `Land plot ${newPlotIndex} already owned`
-            );
-          }
-
-          // Verify sequential purchase (optional but recommended)
-          // Ensure user has the previous plot (newPlotIndex - 1)
-          if (newPlotIndex > 0) {
-            const prevPlot = await tx.land.findFirst({
-              where: { userId, plotIndex: newPlotIndex - 1 }
-            });
-            if (!prevPlot) {
-              throw new BadRequestException(`You must unlock the previous land slot first.`);
-            }
-          }
-
-          // Create new land with auto-generated UUID
-          const newLand = await tx.land.create({
-            data: {
-              userId,
-              plotIndex: newPlotIndex,
-              soilQuality: { fertility: 50, hydration: 50 },
-            },
-          });
-          createdLand = newLand; // Capture for return
+          // Delegate to LandService for centralized logic
+          // Pass tx to ensure atomicity
+          createdLand = await this.landService.unlockLandSlot(userId, newPlotIndex, tx);
         }
       }
 
@@ -580,10 +546,12 @@ export class ShopService {
     });
 
     if (purchase.newLand) {
-      this.eventEmitter.emit("land.updated", {
-        userId,
-        land: purchase.newLand
-      });
+      if (!this.eventEmitter.emit("land.updated", { userId, land: purchase.newLand })) {
+        this.eventEmitter.emit("land.updated", {
+          userId,
+          land: purchase.newLand
+        });
+      }
     }
 
     return {
@@ -698,5 +666,32 @@ export class ShopService {
       balanceGem: purchase.newBalanceGem,
       purchase: purchase.record,
     };
+  }
+  async purchaseNextLandSlot(userId: string) {
+    // 1. Determine next slot index
+    const lands = await this.prisma.land.findMany({
+      where: { userId },
+      orderBy: { plotIndex: "desc" },
+      take: 1,
+    });
+
+    // Default to 1 if no lands (shouldn't happen as 0 is free/default)
+    // Or if they have plot 0, next is 1 (2nd slot)
+    const currentMaxIndex = lands.length > 0 ? lands[0].plotIndex : -1;
+    const nextPlotIndex = currentMaxIndex + 1;
+
+    // Map plot index to land slot number (Slot 2 = Index 1)
+    const landSlotNumber = nextPlotIndex + 1;
+
+    // 2. Find Gem Shop item for this slot
+    // We need to find the item config that rewards this specific landSlot
+    const itemConfig = this.gemItems.find(item => item.reward?.landSlot === landSlotNumber);
+
+    if (!itemConfig) {
+      throw new BadRequestException(`No purchasing option found for Land Slot ${landSlotNumber}. Max slots reached or not configured.`);
+    }
+
+    // 3. Execute purchase
+    return this.purchaseGemShopItem(userId, { itemKey: itemConfig.key });
   }
 }
