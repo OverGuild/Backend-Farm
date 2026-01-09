@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Patch, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Patch, Post, UseGuards, UseInterceptors } from "@nestjs/common";
+import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
   ApiTags,
   ApiOperation,
@@ -65,6 +66,8 @@ export class UserController {
     status: 401,
     description: "Unauthorized - Invalid or missing JWT",
   })
+  @UseInterceptors(CacheInterceptor)
+  @CacheTTL(300) // 5 minutes cache
   getProfile(@CurrentUser() user: any) {
     return this.userService.getProfile(user.sub);
   }

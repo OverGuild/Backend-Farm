@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, UseInterceptors } from "@nestjs/common";
+import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import { ApiTags, ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { LandService } from "./land.service";
 import { AssignSeedDto } from "./dto/assign-seed.dto";
@@ -6,7 +7,7 @@ import { AssignSeedDto } from "./dto/assign-seed.dto";
 @ApiTags("Land (Legacy)")
 @Controller("land")
 export class LandController {
-  constructor(private readonly landService: LandService) {}
+  constructor(private readonly landService: LandService) { }
 
   @Get(":wallet")
   @ApiOperation({
@@ -39,6 +40,8 @@ export class LandController {
     },
   })
   @ApiResponse({ status: 404, description: "User or land not found" })
+  @UseInterceptors(CacheInterceptor)
+  @CacheTTL(300) // 5 minutes (legacy)
   getLand(@Param("wallet") wallet: string) {
     return this.landService.getLand(wallet);
   }

@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post, UseGuards, UseInterceptors } from "@nestjs/common";
+import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -39,6 +40,8 @@ export class ShopController {
     status: 200,
     description: "Returns user gold balance and Gold Shop items",
   })
+  @UseInterceptors(CacheInterceptor)
+  @CacheTTL(60) // 1 minute
   getGoldShop(@CurrentUser() user: any) {
     return this.shopService.getGoldShop(user.sub);
   }
@@ -56,6 +59,8 @@ export class ShopController {
     status: 200,
     description: "Returns user gem balance and Gem Shop items",
   })
+  @UseInterceptors(CacheInterceptor)
+  @CacheTTL(60) // 1 minute
   getGemShop(@CurrentUser() user: any) {
     return this.shopService.getGemShop(user.sub);
   }
@@ -73,6 +78,8 @@ export class ShopController {
     status: 200,
     description: "Returns Cash Shop items and user status",
   })
+  @UseInterceptors(CacheInterceptor)
+  @CacheTTL(60) // 1 minute
   getCashShop(@CurrentUser() user: any) {
     return this.shopService.getCashShop(user.sub);
   }
