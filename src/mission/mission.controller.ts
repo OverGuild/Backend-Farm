@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Param, Body, UseGuards } from "@nestjs/common";
+import { Controller, Get, Post, Param, Body, UseGuards, UseInterceptors } from "@nestjs/common";
+import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -47,6 +48,8 @@ export class MissionController {
       ],
     },
   })
+  @UseInterceptors(CacheInterceptor)
+  @CacheTTL(300) // 5 minutes
   async getMissions(@CurrentUser("sub") userId: string) {
     return this.missionService.getUserMissions(userId);
   }

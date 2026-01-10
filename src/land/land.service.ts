@@ -4,7 +4,7 @@ import {
   NotFoundException,
   Logger,
 } from "@nestjs/common";
-import { PrismaClient } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
 import { AssignSeedDto } from "./dto/assign-seed.dto";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 
@@ -13,7 +13,7 @@ export class LandService {
   private readonly logger = new Logger(LandService.name);
 
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly prisma: PrismaService,
     private readonly eventEmitter: EventEmitter2
   ) { }
 

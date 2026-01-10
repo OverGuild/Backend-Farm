@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { CacheModule } from "@nestjs/cache-manager";
+import { PrismaModule } from "./prisma/prisma.module";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { ScheduleModule } from "@nestjs/schedule";
 import { BullModule } from "@nestjs/bull";
@@ -77,6 +78,7 @@ import { RedemptionModule } from './redemption/redemption.module';
       }),
       inject: [ConfigService],
     }),
+    PrismaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

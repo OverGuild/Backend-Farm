@@ -1,5 +1,5 @@
 import { Injectable, BadRequestException, NotFoundException, Inject } from "@nestjs/common";
-import { PrismaClient } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { AddCurrencyDto, CurrencyType } from "./dto/add-currency.dto";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
@@ -10,7 +10,7 @@ import type { Cache } from "cache-manager";
 @Injectable()
 export class UserService {
   constructor(
-    private readonly prisma: PrismaClient,
+    private prisma: PrismaService,
     private readonly eventEmitter: EventEmitter2,
     private readonly walletService: WalletService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache

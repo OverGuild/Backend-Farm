@@ -1,9 +1,10 @@
 import { Module } from "@nestjs/common";
-import { PrismaClient } from "@prisma/client";
+import { PrismaModule } from "../prisma/prisma.module";
 import { LandController } from "./land.controller";
 import { LandService } from "./land.service";
 
 @Module({
+  imports: [PrismaModule],
   controllers: [LandController],
   providers: [LandService],
   exports: [LandService],

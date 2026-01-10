@@ -2,8 +2,10 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Inject,
+  forwardRef,
 } from "@nestjs/common";
-import { PrismaClient } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
 import { InventoryService } from "../inventory/inventory.service";
 import { LandService } from "../land/land.service";
 import { ITEM_TYPES } from "../inventory/constants/item-types";
@@ -31,8 +33,9 @@ export class ShopService {
   private readonly WATER_COOLDOWN_HOURS = 12;
 
   constructor(
-    private readonly prisma: PrismaClient,
+    @Inject(forwardRef(() => InventoryService))
     private readonly inventoryService: InventoryService,
+    private readonly prisma: PrismaService,
     private readonly landService: LandService,
     private readonly progressionService: ProgressionService,
     private readonly eventEmitter: EventEmitter2
@@ -59,7 +62,7 @@ export class ShopService {
       );
       if (now < nextClaimTime) {
         throw new BadRequestException(
-          `The Well is dry. Come back at ${nextClaimTime.toISOString()}`
+          `The Well is dry.Come back at ${nextClaimTime.toISOString()} `
         );
       }
     }
@@ -214,7 +217,7 @@ export class ShopService {
 
         if (count >= config.limitPerPeriod) {
           throw new BadRequestException(
-            `Purchase limit reached for ${config.name} (${config.limitPerPeriod} per ${config.period.toLowerCase()})`
+            `Purchase limit reached for ${config.name}(${config.limitPerPeriod} per ${config.period.toLowerCase()})`
           );
         }
       }
@@ -249,7 +252,7 @@ export class ShopService {
       // Check gold balance
       if (user.balanceGold < finalPrice) {
         throw new BadRequestException(
-          `Not enough gold. Required ${finalPrice}, you have ${user.balanceGold}`
+          `Not enough gold.Required ${finalPrice}, you have ${user.balanceGold} `
         );
       }
 
@@ -482,7 +485,7 @@ export class ShopService {
       // Check gem balance
       if (user.balanceGem < config.priceGem) {
         throw new BadRequestException(
-          `Not enough gems. Required ${config.priceGem}, you have ${user.balanceGem}`
+          `Not enough gems.Required ${config.priceGem}, you have ${user.balanceGem} `
         );
       }
 

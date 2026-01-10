@@ -7,7 +7,9 @@ import {
   Query,
   UseGuards,
   Param,
+  UseInterceptors,
 } from "@nestjs/common";
+import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -28,7 +30,7 @@ import { MoveToStorageDto } from "./dto/move-to-storage.dto";
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth("JWT-auth")
 export class InventoryController {
-  constructor(private readonly inventoryService: InventoryService) {}
+  constructor(private readonly inventoryService: InventoryService) { }
 
   @Get()
   @ApiOperation({
@@ -99,6 +101,8 @@ export class InventoryController {
       },
     },
   })
+  @UseInterceptors(CacheInterceptor)
+  @CacheTTL(120) // 2 minutes
   async getInventory(
     @CurrentUser("sub") userId: string,
     @Query() query: QueryInventoryDto
