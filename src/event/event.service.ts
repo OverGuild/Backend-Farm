@@ -191,7 +191,7 @@ export class EventService {
       where: {
         userId_itemType_location: {
           userId,
-          itemType: "SEED_COMMON",
+          itemType: "SEED_ALGAE",
           location: "STORAGE",
         },
       },
@@ -205,7 +205,7 @@ export class EventService {
       : await this.prisma.inventoryItem.create({
         data: {
           userId,
-          itemType: "SEED_COMMON",
+          itemType: "SEED_ALGAE",
           amount: 3,
         },
       });
@@ -242,7 +242,7 @@ export class EventService {
         endTime: event.endTime,
       },
       reward: {
-        itemType: "SEED_COMMON",
+        itemType: "SEED_ALGAE",
         amount: 3,
         totalAmount: seedReward.amount,
       },
