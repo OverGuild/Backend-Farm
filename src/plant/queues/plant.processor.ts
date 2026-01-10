@@ -1,7 +1,7 @@
 import { Process, Processor } from "@nestjs/bull";
 import { Logger } from "@nestjs/common";
 import type { Job } from "bull";
-import { PrismaClient } from "@prisma/client";
+import { PrismaService } from "../../prisma/prisma.service";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import {
   PLANT_QUEUE,
@@ -17,7 +17,7 @@ export class PlantProcessor {
   private readonly logger = new Logger(PlantProcessor.name);
 
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly prisma: PrismaService,
     private readonly eventEmitter: EventEmitter2
   ) { }
 

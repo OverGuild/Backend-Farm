@@ -56,9 +56,19 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup("api", app, document);
 
-  const port = process.env.PORT ?? 3000;
-  await app.listen(port);
-  console.log(`🚀 Server running on http://localhost:${port}`);
-  console.log(`📚 Swagger docs: http://localhost:${port}/api`);
+  // Check if we should start the HTTP server
+  // Default is true unless explicitly disabled
+  const enableApi = process.env.ENABLE_API !== "false";
+
+  if (enableApi) {
+    const port = process.env.PORT ?? 3000;
+    await app.listen(port);
+    console.log(`🚀 Server running on http://localhost:${port}`);
+    console.log(`📚 Swagger docs: http://localhost:${port}/api`);
+  } else {
+    // For Worker/Cron mode, we just need the app context
+    await app.init();
+    console.log(`🤖 Application initialized in Worker/Cron mode (No HTTP Server)`);
+  }
 }
 void bootstrap();

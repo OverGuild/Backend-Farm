@@ -32,7 +32,8 @@ import { RedemptionModule } from './redemption/redemption.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    ScheduleModule.forRoot(),
+    // Conditionally load ScheduleModule (Cron)
+    ...(process.env.ENABLE_CRON === "true" ? [ScheduleModule.forRoot()] : []),
     EventEmitterModule.forRoot(),
     BullModule.forRootAsync({
       imports: [ConfigModule],

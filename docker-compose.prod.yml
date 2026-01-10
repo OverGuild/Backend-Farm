@@ -3,19 +3,43 @@ version: '3.8'
 # Production docker-compose that pulls pre-built images from GHCR
 # Usage: docker compose -f docker-compose.prod.yml up -d
 
+x-app-common: &app-common
+  image: ghcr.io/fundx-ogx/backend-farm:dev
+  restart: unless-stopped
+  environment:
+    - NODE_ENV=production
+    - DATABASE_URL=${DATABASE_URL}
+    - DIRECT_URL=${DIRECT_URL}
+    - JWT_SECRET=${JWT_SECRET}
+    - FUNDX_API_URL=${FUNDX_API_URL}
+    - REDIS_HOST=redis
+    - REDIS_PORT=6379
+    - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+  depends_on:
+    redis:
+      condition: service_healthy
+  networks:
+    - overguild-network
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
   # ===========================================
-  # NestJS Backend Application (Pre-built Image)
+  # API Service (HTTP Server)
   # ===========================================
   api:
-    image: ghcr.io/fundx-ogx/backend-farm:dev  # Auto-updated by CI/CD
+    <<: *app-common
     container_name: overguild-api
-    restart: unless-stopped
     ports:
       - "${PORT:-3000}:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
+      - ENABLE_API=true
+      - ENABLE_CRON=false
       - DATABASE_URL=${DATABASE_URL}
       - DIRECT_URL=${DIRECT_URL}
       - JWT_SECRET=${JWT_SECRET}
@@ -23,11 +47,6 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
-    depends_on:
-      redis:
-        condition: service_healthy
-    networks:
-      - overguild-network
     deploy:
       resources:
         limits:
@@ -42,11 +61,58 @@ services:
       timeout: 15s
       retries: 5
       start_period: 60s
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
+
+  # ===========================================
+  # Worker Service (Queue Processor)
+  # ===========================================
+  worker:
+    <<: *app-common
+    container_name: overguild-worker
+    environment:
+      - NODE_ENV=production
+      - ENABLE_API=false
+      - ENABLE_CRON=false
+      - DATABASE_URL=${DATABASE_URL}
+      - DIRECT_URL=${DIRECT_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - FUNDX_API_URL=${FUNDX_API_URL}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 256M
+
+  # ===========================================
+  # Cron Service (Scheduler)
+  # ===========================================
+  cron:
+    <<: *app-common
+    container_name: overguild-cron
+    environment:
+      - NODE_ENV=production
+      - ENABLE_API=false
+      - ENABLE_CRON=true
+      - DATABASE_URL=${DATABASE_URL}
+      - DIRECT_URL=${DIRECT_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - FUNDX_API_URL=${FUNDX_API_URL}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 256M
 
   # ===========================================
   # Redis - For Bull Queue
