@@ -7,15 +7,16 @@ import {
   forwardRef,
 } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
-import { PrismaClient } from "@prisma/client";
 import { SeedService } from "../seed/seed.service";
 import { MissionService } from "../mission/mission.service";
 import { SoulboundTokenService } from "../soulbound-token/soulbound-token.service";
 import { InventoryService } from "../inventory/inventory.service";
+import { LandRepository } from "../land/land.repository";
+import { PlantRepository } from "./plant.repository";
+import { UserRepository } from "../user/user.repository";
 import {
   PLANT_CONFIGS,
   PLANT_CONSTANTS,
-  STAGE_THRESHOLDS,
 } from "../common/constants/game-config.constant";
 import { ITEM_TYPES } from "../inventory/constants/item-types";
 import { InventoryLocation } from "../inventory/constants/inventory-locations";
@@ -26,7 +27,9 @@ export class PlantService {
   private readonly logger = new Logger(PlantService.name);
 
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly landRepo: LandRepository,
+    private readonly plantRepo: PlantRepository,
+    private readonly userRepo: UserRepository,
     private readonly seedService: SeedService,
     @Inject(forwardRef(() => MissionService))
     private readonly missionService: MissionService,
@@ -39,7 +42,6 @@ export class PlantService {
 
   /**
    * Plant a seed - starts in DIGGING phase
-   * ✅ UPDATED: Set lastInteractedAt to past time to allow immediate first water
    */
   async plantSeed(userId: string, landId: string, seedType: string) {
     const config = PLANT_CONFIGS[seedType];
@@ -49,10 +51,7 @@ export class PlantService {
       );
     }
 
-    const land = await this.prisma.land.findFirst({
-      where: { id: landId, userId },
-      include: { plant: true },
-    });
+    const land = (await this.landRepo.findLandById(landId, userId, { plant: true })) as any;
 
     if (!land) {
       throw new NotFoundException("Land not found or does not belong to you");
@@ -67,28 +66,24 @@ export class PlantService {
     await this.seedService.consumeSeed(userId, seedType);
 
     const now = new Date();
-
-    // ✅ KEY CHANGE: Set lastInteractedAt to (now - cooldown) to bypass first water cooldown
+    // Set lastInteractedAt to (now - cooldown) to bypass first water cooldown
     const initialLastInteracted = new Date(
       now.getTime() - PLANT_CONSTANTS.WATER_COOLDOWN_HOURS * 60 * 60 * 1000
     );
 
-    const plant = await this.prisma.plant.create({
-      data: {
-        landId,
-        type: seedType,
-        stage: "DIGGING",
-        plantedAt: now,
-        lastInteractedAt: initialLastInteracted, // ✅ Set to past time
-        diggingStartedAt: now,
-        diggingDuration: config.diggingHours,
-        growingDuration: config.growingHours,
-        diggingCompleted: false,
-        interactions: 0,
-        waterCount: 0,
-      },
-      include: { land: true },
-    });
+    const plant = await this.plantRepo.create({
+      landId,
+      type: seedType,
+      stage: "DIGGING",
+      plantedAt: now,
+      lastInteractedAt: initialLastInteracted,
+      diggingStartedAt: now,
+      diggingDuration: config.diggingHours,
+      growingDuration: config.growingHours,
+      diggingCompleted: false,
+      interactions: 0,
+      waterCount: 0,
+    }, { land: true });
 
     this.logger.log(
       `User ${userId} planted ${seedType} on land ${landId}. First water available immediately.`
@@ -97,14 +92,13 @@ export class PlantService {
     try {
       await this.soulboundTokenService.checkAndIssueBadges(userId);
 
-      // ✅ REFERRAL BONUS CHECK
-      // Invite friend (Friend finishes planting Algae) -> Receive 5 Drops (Only applicable in first 72h of account opening).
-      // Assuming "ALGAE" is the type string.
+      // REFERRAL BONUS CHECK
       if (seedType === "ALGAE") {
-        const user = await this.prisma.user.findUnique({
-          where: { id: userId },
-          select: { id: true, createdAt: true, referrerId: true },
-        });
+        const user = (await this.userRepo.findById(userId, {
+          id: true,
+          createdAt: true,
+          referrerId: true
+        })) as any;
 
         if (user && user.referrerId) {
           const nowMs = new Date().getTime();
@@ -112,7 +106,6 @@ export class PlantService {
           const hoursSinceJoin = (nowMs - joinedMs) / (1000 * 60 * 60);
 
           if (hoursSinceJoin <= 72) {
-            // Give 5 Water to Referrer
             await this.inventoryService.addItem(user.referrerId, {
               itemType: ITEM_TYPES.WATER,
               amount: 5,
@@ -149,24 +142,16 @@ export class PlantService {
       diggingTime: `${config.diggingHours}h`,
       growingTime: `${config.growingHours}h`,
       totalTime: `${config.totalHours}h`,
-      canWaterNow: true, // ✅ Indicate immediate watering available
+      canWaterNow: true,
       note: "💧 Water now to start growth tracking!",
     };
   }
 
   /**
    * Water a plant (Consumes 1 WATER item = +3 Growth Hours)
-   * ✅ NEW LOGIC:
-   * - Requires "WATER" item in inventory.
-   * - Adds 3 hours to `waterBalance`.
-   * - Clears `witheredAt` if plant was withering.
-   * - No daily limit on applying water (can stack).
    */
   async waterPlant(plantId: string, watererId: string) {
-    const plant = await this.prisma.plant.findUnique({
-      where: { id: plantId },
-      include: { land: true },
-    });
+    const plant = (await this.plantRepo.findById(plantId, { land: true })) as any;
 
     if (!plant) {
       throw new NotFoundException("Plant not found");
@@ -183,9 +168,6 @@ export class PlantService {
       throw new BadRequestException("This plant has died. You must clear the land to plant again.");
     }
 
-    // Check Water Capacity
-    // 1 Drop = 3 Hours
-    // Capacity = config.waterCapacityDrops * 3 hours
     const WATER_VALUE_HOURS = 3;
     const MAX_WATER_HOURS = (config.waterCapacityDrops || 3) * WATER_VALUE_HOURS;
 
@@ -193,17 +175,9 @@ export class PlantService {
       throw new BadRequestException(`Plant is fully hydrated! (Max ${config.waterCapacityDrops} drops). Wait for it to absorb water.`);
     }
 
-    if (plant.stage === "MATURE") {
-      throw new BadRequestException("This plant is ready to harvest!");
-    }
+    // Check ownership
+    // if (plant.land.userId !== watererId) { }
 
-    // Check ownership (only owner can water for now, or maybe friends?)
-    if (plant.land.userId !== watererId) {
-      // For now, allow friend watering if implemented? Strict ownership for simplicity first.
-      // throw new BadRequestException("You can only water your own plants");
-    }
-
-    // Check if user has WATER item
     const hasWater = await this.inventoryService.hasItemAmount(
       watererId,
       ITEM_TYPES.WATER,
@@ -215,31 +189,23 @@ export class PlantService {
       );
     }
 
-    // Consume WATER item
     await this.inventoryService.removeItem(watererId, {
       itemType: ITEM_TYPES.WATER,
       amount: 1,
     });
 
-    // Update Plant
-    const newWaterBalance = plant.waterBalance + WATER_VALUE_HOURS; // No need Math.max(0) as it's adding
+    const newWaterBalance = plant.waterBalance + WATER_VALUE_HOURS;
     const newWaterCount = plant.waterCount + 1;
     const newInteractions = plant.interactions + 1;
 
-    // Stage update is handled by Cron based on Active Growth Hours now.
-
-    const updatedPlant = await this.prisma.plant.update({
-      where: { id: plantId },
-      data: {
-        waterBalance: newWaterBalance,
-        witheredAt: null, // Clear withering status
-        waterCount: newWaterCount, // Keep legacy count for missions
-        interactions: newInteractions,
-        lastInteractedAt: new Date(),
-        lastWateredAt: new Date(),
-      },
-      include: { land: true },
-    });
+    const updatedPlant = await this.plantRepo.update(plantId, {
+      waterBalance: newWaterBalance,
+      witheredAt: null,
+      waterCount: newWaterCount,
+      interactions: newInteractions,
+      lastInteractedAt: new Date(),
+      lastWateredAt: new Date(),
+    }, { land: true });
 
     try {
       await this.missionService.trackPlantWater(watererId);
@@ -266,15 +232,9 @@ export class PlantService {
 
   /**
    * Get user's garden with detailed plant info
-   * ✅ OPTIMIZED: Hydration System View
    */
   async getGarden(userId: string) {
-    const lands = await this.prisma.land.findMany({
-      where: { userId },
-      include: { plant: true },
-      orderBy: { plotIndex: "asc" },
-    });
-
+    const lands = (await this.landRepo.findLandsByUserId(userId, { plant: true })) as any[];
     const now = new Date();
 
     return lands.map((land) => {
@@ -292,8 +252,7 @@ export class PlantService {
       const plant = land.plant;
       const config = PLANT_CONFIGS[plant.type] || PLANT_CONFIGS.ALGAE;
 
-      // Hydration Check
-      const waterBalance = plant.waterBalance; // Hours
+      const waterBalance = plant.waterBalance;
       const isWithering = waterBalance <= 0;
       const witheredAt = plant.witheredAt;
       let hoursToDeath = 0;
@@ -302,29 +261,18 @@ export class PlantService {
       if (isDead) {
         hoursToDeath = 0;
       } else if (isWithering && witheredAt) {
-        // Death in 72h from witheredAt
         const deathTime = new Date(witheredAt.getTime() + 72 * 60 * 60 * 1000);
         const msToDeath = deathTime.getTime() - now.getTime();
         hoursToDeath = Math.max(0, Math.floor(msToDeath / (1000 * 60 * 60)));
-
-        if (msToDeath <= 0) {
-          isDead = true; // Technically should be updated by Cron, but display logic here
-        }
+        if (msToDeath <= 0) isDead = true;
       } else {
-        // Healthy
-        hoursToDeath = 72; // Default safe buffer or N/A
+        hoursToDeath = 72;
       }
 
       const activeGrowthHours = plant.activeGrowthHours;
       const totalHoursNeeded = config.totalHours;
-      const progress = Math.min(
-        100,
-        Math.floor((activeGrowthHours / totalHoursNeeded) * 100)
-      );
-
-      // Calculate anticipated harvest time if maintained healthy
+      const progress = Math.min(100, Math.floor((activeGrowthHours / totalHoursNeeded) * 100));
       const hoursRemaining = Math.max(0, totalHoursNeeded - activeGrowthHours);
-
       const currentStageInfo = config.stages[plant.stage] || Object.values(config.stages)[0];
 
       return {
@@ -338,97 +286,34 @@ export class PlantService {
           stage: plant.stage,
           stageName: currentStageInfo ? currentStageInfo.nameVi : plant.stage,
           plantedAt: plant.plantedAt.toISOString(),
-          lastWateredAt: plant.lastWateredAt
-            ? plant.lastWateredAt.toISOString()
-            : null,
+          lastWateredAt: plant.lastWateredAt ? plant.lastWateredAt.toISOString() : null,
           waterBalance: plant.waterBalance,
         },
         hydration: {
           status: isDead ? "DEAD" : isWithering ? "WITHERING" : "HEALTHY",
-          waterBalance: plant.waterBalance, // Hours of water left
-          message: isDead
-            ? "☠️ Plant died."
-            : isWithering
-              ? `⚠️ Withering! Dies in ~${hoursToDeath}h if not watered.`
-              : `💧 Hydrated (${plant.waterBalance}h remaining).`,
+          waterBalance: plant.waterBalance,
+          message: isDead ? "☠️ Plant died." : isWithering ? `⚠️ Withering!` : `💧 Hydrated.`,
           isDead,
           isWithering,
           hoursToDeath: isDead ? 0 : hoursToDeath,
         },
         growth: {
-          activeGrowthHours: plant.activeGrowthHours,
-          totalHoursNeeded: config.totalHours,
-          progress: progress,
-          hoursRemaining: hoursRemaining,
+          activeGrowthHours,
+          totalHoursNeeded,
+          progress,
+          hoursRemaining,
           currentStage: plant.stage,
         },
-        status:
-          plant.stage === "MATURE"
-            ? "READY_TO_HARVEST"
-            : isDead
-              ? "DEAD"
-              : "GROWING",
+        status: plant.stage === "MATURE" ? "READY_TO_HARVEST" : isDead ? "DEAD" : "GROWING",
       };
     });
-  }
-
-  /**
-   * Get next stage info with Vietnamese names
-   */
-  private getNextStageInfo(
-    currentStage: string,
-    waterCount: number, // @deprecated but kept for signature compatibility if needed
-    plantType: string
-  ) {
-    const config = PLANT_CONFIGS[plantType] || PLANT_CONFIGS.ALGAE;
-
-    // Convert stages object to array sorted by duration
-    const sortedStages = Object.entries(config.stages)
-      .map(([key, info]: [string, any]) => ({ key, ...info }))
-      .sort((a, b) => a.duration - b.duration);
-
-    const currentIndex = sortedStages.findIndex((s) => s.key === currentStage);
-
-    if (currentIndex === -1 || currentIndex === sortedStages.length - 1) {
-      const current = sortedStages.find(s => s.key === currentStage) || sortedStages[sortedStages.length - 1];
-      return {
-        currentStage,
-        currentStageVi: current.nameVi,
-        nextStage: "HARVEST",
-        nextStageVi: "Thu hoạch",
-        watersNeeded: 0,
-        waterTarget: config.totalHours, // Use Hours now
-        progress: 100,
-      };
-    }
-
-    const nextStage = sortedStages[currentIndex + 1];
-    const current = sortedStages[currentIndex];
-
-    // Progress relative to next stage threshold? 
-    // This function seems less relevant now that we use Time.
-    // Return simplified info.
-
-    return {
-      currentStage,
-      currentStageVi: current.nameVi,
-      nextStage: nextStage.key,
-      nextStageVi: nextStage.nameVi,
-      watersNeeded: 0, // Deprecated
-      waterTarget: nextStage.duration, // Target Hours
-      progress: 0, // Calculated elsewhere
-    };
   }
 
   /**
    * Harvest mature plant
-   * ✅ UPDATED: Validates against `activeGrowthHours` instead of `waterCount`.
    */
   async harvestPlant(plantId: string, userId: string) {
-    const plant = await this.prisma.plant.findUnique({
-      where: { id: plantId },
-      include: { land: true },
-    });
+    const plant = (await this.plantRepo.findById(plantId, { land: true })) as any;
 
     if (!plant) {
       throw new NotFoundException("Plant not found");
@@ -439,71 +324,45 @@ export class PlantService {
     }
 
     const config = PLANT_CONFIGS[plant.type] || PLANT_CONFIGS.ALGAE;
-
-    // Check if fully grown (allow if stage is MATURE OR hours met)
     const isReady = plant.stage === "MATURE" || plant.activeGrowthHours >= config.totalHours;
 
     if (!isReady) {
       const hoursRemaining = Math.max(0, config.totalHours - plant.activeGrowthHours);
-      throw new BadRequestException(
-        `Plant is not ready to harvest. Current stage: ${plant.stage}. Needs ~${hoursRemaining} more growing hours.`,
-      );
+      throw new BadRequestException(`Plant not ready. Needs ~${hoursRemaining} hours.`);
     }
 
     const baseYield = config.baseYield;
-    // Bonus logic: Keep existing based on interactions? Or simplify?
-    // Let's simplify: fixed bonus for consistency or small random
     const bonusYield = Math.floor(plant.interactions / 5);
     const totalYield = baseYield + bonusYield;
 
-
-    // Determine specific fruit item type based on plant type
-    let fruitItemType: string = ITEM_TYPES.FRUIT; // Fallback
+    let fruitItemType: string = ITEM_TYPES.FRUIT;
     switch (plant.type) {
-      case "ALGAE":
-        fruitItemType = ITEM_TYPES.FRUIT_ALGAE;
-        break;
-      case "MUSHROOM":
-        fruitItemType = ITEM_TYPES.FRUIT_MUSHROOM;
-        break;
-      case "TREE":
-        fruitItemType = ITEM_TYPES.FRUIT_TREE;
-        break;
-      default:
-        this.logger.warn(`Unknown plant type ${plant.type}, using generic FRUIT`);
+      case "ALGAE": fruitItemType = ITEM_TYPES.FRUIT_ALGAE; break;
+      case "MUSHROOM": fruitItemType = ITEM_TYPES.FRUIT_MUSHROOM; break;
+      case "TREE": fruitItemType = ITEM_TYPES.FRUIT_TREE; break;
+      default: this.logger.warn(`Unknown plant type ${plant.type}`);
     }
 
-    // Use InventoryService to add item (Clean & Consistent)
     await this.inventoryService.addItem(userId, {
       itemType: fruitItemType,
       amount: totalYield,
       location: InventoryLocation.BACKPACK,
     });
 
-    await this.prisma.plant.delete({
-      where: { id: plantId },
-    });
+    await this.plantRepo.delete(plantId);
 
     try {
       await this.missionService.trackFruitHarvest(userId);
-    } catch (error) {
-      this.logger.error(`Failed to track harvest mission: ${error.message}`);
-    }
-
-    try {
       await this.soulboundTokenService.checkAndIssueBadges(userId);
     } catch (error) {
-      this.logger.error(`Failed to check badges: ${error.message}`);
+      this.logger.error(`Side effects failed: ${error.message}`);
     }
 
     this.logger.log(`User ${userId} harvested plant ${plantId} (${plant.type}), received ${totalYield} generic fruits`);
 
     this.eventEmitter.emit("land.updated", {
       userId,
-      land: {
-        ...plant.land,
-        plant: null,
-      }
+      land: { ...plant.land, plant: null }
     });
 
     return {
@@ -513,45 +372,20 @@ export class PlantService {
         baseYield,
         bonusYield,
         plantType: plant.type,
-        plantName: config.nameVi,
-        interactions: plant.interactions,
       },
-      message: `🎉 Harvested ${totalYield} fruits from ${config.nameVi}! Land is now empty.`,
+      message: `🎉 Harvested ${totalYield} ${config.nameVi}!`,
     };
   }
 
   /**
-   * Interact with plant (legacy method for backward compatibility)
-   * @deprecated Use waterPlant instead
-   */
-  async interactPlant(plantId: string, userId: string, action: string) {
-    this.logger.warn(`Legacy interactPlant called. Use waterPlant instead.`);
-
-    // For backward compatibility, treat all interactions as watering
-    if (action === "visit" || action === "social") {
-      return this.waterPlant(plantId, userId);
-    }
-
-    throw new BadRequestException(`Unknown interaction action: ${action}`);
-  }
-
-  /**
    * Cron job: Auto-progress plants (Hourly)
-   * ✅ NEW LOGIC:
-   * 1. Consume 1 Hour of Water Balance.
-   * 2. If Water Balance > 0 -> Add 1 Hour to Active Growth.
-   * 3. If Water Balance <= 0 -> Mark witheredAt if not set.
-   * 4. Check Death: If witheredAt + 72h < now -> Kill plant (Burn).
-   * 5. Check Stage Upgrades based on Active Growth Hours.
    */
   @Cron(CronExpression.EVERY_HOUR)
   async autoProgressPlants() {
-    const plants = await this.prisma.plant.findMany({
-      where: {
-        stage: { notIn: ["DEAD", "MATURE"] },
-      },
+    const plants = (await this.plantRepo.findMany({
+      where: { stage: { notIn: ["DEAD", "MATURE"] } },
       include: { land: true },
-    });
+    })) as any[];
 
     const now = new Date();
     let updatedCount = 0;
@@ -561,7 +395,6 @@ export class PlantService {
       let updates: any = {};
       let stateChanged = false;
 
-      // 1. Consume Water logic
       if (waterBalance > 0) {
         waterBalance -= 1;
         activeGrowthHours += 1;
@@ -569,37 +402,26 @@ export class PlantService {
         updates.activeGrowthHours = activeGrowthHours;
         stateChanged = true;
 
-        // Ensure witheredAt is cleared if it was set (should be cleared on water, but safety check)
         if (witheredAt) {
           updates.witheredAt = null;
           witheredAt = null;
         }
 
-        // Check Growth/Stage Logic
-        const newStage = this.calculateStageFromHours(
-          activeGrowthHours,
-          plant.type
-        );
+        const newStage = this.calculateStageFromHours(activeGrowthHours, plant.type);
         if (newStage && newStage !== stage) {
           updates.stage = newStage;
-          if (newStage === "MATURE") {
-            updates.isHarvestable = true;
-          }
+          if (newStage === "MATURE") updates.isHarvestable = true;
         }
       } else {
-        // Plant is drying/withered
         if (!witheredAt) {
-          updates.witheredAt = now; // Start withering now
+          updates.witheredAt = now;
           witheredAt = now;
           stateChanged = true;
         } else {
-          // Check Death
-          const deathTime = new Date(
-            witheredAt.getTime() + 72 * 60 * 60 * 1000
-          );
+          const deathTime = new Date(witheredAt.getTime() + 72 * 60 * 60 * 1000);
           if (now > deathTime) {
             updates.stage = "DEAD";
-            updates.fruitYield = 0; // Burn potential yield
+            updates.fruitYield = 0;
             stateChanged = true;
             this.logger.log(`Plant ${plant.id} died due to lack of water.`);
           }
@@ -607,296 +429,71 @@ export class PlantService {
       }
 
       if (stateChanged) {
-        await this.prisma.plant.update({
-          where: { id: plant.id },
-          data: updates,
-        });
-
+        await this.plantRepo.update(plant.id, updates);
         updatedCount++;
-
-        // Emit plant update
         this.eventEmitter.emit("plant.updated", {
           userId: plant.land.userId,
           plant: { ...plant, ...updates }
         });
       }
     }
-
-    this.logger.log(`Auto-progressed ${updatedCount} plants (Hydration cycle)`);
+    this.logger.log(`Auto-progressed ${updatedCount} plants`);
   }
 
-  /**
-   * Calculate stage based on accumulated active growth hours
-   * Now dynamic based on PLANT_CONFIGS
-   */
-  private calculateStageFromHours(
-    hours: number,
-    plantType: string
-  ): string | null {
+  private calculateStageFromHours(hours: number, plantType: string): string | null {
     const config = PLANT_CONFIGS[plantType] || PLANT_CONFIGS.ALGAE;
-
-    // Sort stages by duration descending to find the highest threshold crossed
     const sortedStages = Object.entries(config.stages)
       .map(([key, info]: [string, any]) => ({ key, ...info }))
       .sort((a, b) => b.duration - a.duration);
 
     for (const stage of sortedStages) {
-      if (hours >= stage.duration) {
-        return stage.key;
-      }
+      if (hours >= stage.duration) return stage.key;
     }
-
-    // Default to the first stage if none matched (shouldn't happen if 0 is defined)
     return sortedStages[sortedStages.length - 1].key;
   }
 
-  private formatTimeRemaining(ms: number): string {
-    const hours = Math.floor(ms / (1000 * 60 * 60));
-    const days = Math.floor(hours / 24);
-
-    if (days > 0) return `${days}d ${hours % 24}h`;
-    return `${hours}h`;
-  }
-
-  /**
-   * Get single land info by ID
-   */
   async getLandById(landId: string, userId: string) {
-    const land = await this.prisma.land.findFirst({
-      where: { id: landId, userId },
-      include: { plant: true },
-    });
-
-    if (!land) {
-      throw new NotFoundException("Land not found or does not belong to you");
-    }
-
-    const soilQuality = (land.soilQuality as any) || {
-      fertility: 50,
-      hydration: 50,
-    };
-
-    return {
-      id: land.id,
-      plotIndex: land.plotIndex,
-      userId: land.userId,
-      soilQuality,
-      plant: land.plant
-        ? {
-          id: land.plant.id,
-          type: land.plant.type,
-          stage: land.plant.stage,
-          plantedAt: land.plant.plantedAt,
-          interactions: land.plant.interactions,
-          waterCount: land.plant.waterCount,
-          isHarvestable: land.plant.isHarvestable,
-        }
-        : null,
-      createdAt: land.createdAt,
-      updatedAt: land.updatedAt,
-    };
+    const land = (await this.landRepo.findLandById(landId, userId, { plant: true })) as any;
+    if (!land) throw new NotFoundException("Land not found");
+    return land;
   }
 
-  /**
-   * Add new land to user's garden
-   * @deprecated Use ShopService purchase for Gems
-   */
-  async addLand(userId: string) {
-    throw new BadRequestException("This method is deprecated. Please use the Shop to purchase land slots with Gems.");
-  }
-
-  /**
-   * Remove plant from land (clear land)
-   * Useful when plant is dead or user wants to start fresh
-   */
   async clearLand(landId: string, userId: string) {
-    const land = await this.prisma.land.findFirst({
-      where: { id: landId, userId },
-      include: { plant: true },
-    });
+    const land = (await this.landRepo.findLandById(landId, userId, { plant: true })) as any;
+    if (!land) throw new NotFoundException("Land not found");
+    if (!land.plant) throw new BadRequestException("Land is empty");
 
-    if (!land) {
-      throw new NotFoundException("Land not found or does not belong to you");
-    }
-
-    if (!land.plant) {
-      throw new BadRequestException("This land is already empty");
-    }
-
-    const plantType = land.plant.type;
-    const plantStage = land.plant.stage;
-
-    // Delete plant
-    await this.prisma.plant.delete({
-      where: { id: land.plant.id },
-    });
-
-    this.logger.log(`User ${userId} cleared land ${landId}, removed ${plantStage} ${plantType} plant`);
-
-    this.eventEmitter.emit("land.updated", {
-      userId,
-      land: {
-        ...land,
-        plant: null,
-      }
-    });
+    await this.plantRepo.delete(land.plant.id);
+    this.eventEmitter.emit("land.updated", { userId, land: { ...land, plant: null } });
 
     return {
       success: true,
-      land: {
-        id: land.id,
-        plotIndex: land.plotIndex,
-        plant: null,
-      },
-      removedPlant: {
-        type: plantType,
-        stage: plantStage,
-      },
-      message: `🗑️ Cleared land! Removed ${plantStage} ${plantType} plant. Land is now ready for new planting.`,
+      message: `Cleared land.`,
     };
   }
 
-  /**
-   * Get all user lands with summary
-   */
   async getUserLands(userId: string) {
-    const lands = await this.prisma.land.findMany({
-      where: { userId },
-      include: { plant: true },
-      orderBy: { plotIndex: "asc" },
-    });
-
-    const summary = {
-      totalLands: lands.length,
-      emptyLands: lands.filter((l) => !l.plant).length,
-      occupiedLands: lands.filter((l) => l.plant).length,
-      plantsByStage: lands.reduce(
-        (acc, l) => {
-          if (l.plant) {
-            acc[l.plant.stage] = (acc[l.plant.stage] || 0) + 1;
-          }
-          return acc;
-        },
-        {} as Record<string, number>
-      ),
-    };
-
-    return {
-      lands: lands.map((land) => ({
-        id: land.id,
-        plotIndex: land.plotIndex,
-        soilQuality: land.soilQuality,
-        plant: land.plant
-          ? {
-            id: land.plant.id,
-            type: land.plant.type,
-            stage: land.plant.stage,
-            plantedAt: land.plant.plantedAt,
-            interactions: land.plant.interactions,
-          }
-          : null,
-      })),
-      summary,
-    };
+    const lands = (await this.landRepo.findLandsByUserId(userId, { plant: true })) as any[];
+    return { lands };
   }
+
   /**
-   * Check if plant completed digging or growing phase
+   * Interact with plant (legacy)
+   * @deprecated
    */
-  private async checkGrowthCompletion(plant: any) {
-    const now = new Date();
-
-    // Check digging completion
-    if (plant.stage === "DIGGING" && plant.diggingStartedAt) {
-      const diggingEndTime = new Date(
-        plant.diggingStartedAt.getTime() +
-        plant.diggingDuration * 60 * 60 * 1000
-      );
-
-      if (now >= diggingEndTime) {
-        await this.prisma.plant.update({
-          where: { id: plant.id },
-          data: {
-            stage: "GROWING",
-            diggingCompleted: true,
-            growingStartedAt: now,
-          },
-        });
-
-        this.logger.log(`Plant ${plant.id} completed digging, now GROWING`);
-      }
+  async interactPlant(plantId: string, userId: string, action: string) {
+    this.logger.warn(`Legacy interactPlant called. Use waterPlant instead.`);
+    if (action === "visit" || action === "social") {
+      return this.waterPlant(plantId, userId);
     }
-
-    // Check growing completion
-    if (plant.stage === "GROWING" && plant.growingStartedAt) {
-      const growingEndTime = new Date(
-        plant.growingStartedAt.getTime() +
-        plant.growingDuration * 60 * 60 * 1000
-      );
-
-      if (now >= growingEndTime) {
-        await this.prisma.plant.update({
-          where: { id: plant.id },
-          data: {
-            stage: "MATURE",
-            isHarvestable: true,
-          },
-        });
-
-        this.logger.log(`Plant ${plant.id} is now MATURE and harvestable`);
-      }
-    }
+    throw new BadRequestException(`Unknown interaction action: ${action}`);
   }
 
   /**
-   * Check and update wilted plants
+   * Add new land
+   * @deprecated
    */
-  async checkWiltStatus() {
-    const now = new Date();
-
-    // Find wilted plants
-    const wiltedPlants = await this.prisma.plant.findMany({
-      where: {
-        stage: "GROWING",
-        lastInteractedAt: {
-          lt: new Date(
-            now.getTime() - PLANT_CONSTANTS.WILT_HOURS * 60 * 60 * 1000
-          ),
-        },
-      },
-    });
-
-    for (const plant of wiltedPlants) {
-      // Update plant to DEAD stage
-      await this.prisma.plant.update({
-        where: { id: plant.id },
-        data: { stage: "DEAD" },
-      });
-
-      this.logger.log(`Plant ${plant.id} has wilted and is now DEAD`);
-    }
-
-    return {
-      wiltedCount: wiltedPlants.length,
-      message: `Checked ${wiltedPlants.length} plants for wilt status`,
-    };
-  }
-
-  /**
-   * Helper: Get today's date at midnight (for daily reset)
-   */
-  private getToday(date?: Date): Date {
-    const today = date ? new Date(date) : new Date();
-    today.setHours(0, 0, 0, 0);
-    return today;
-  }
-
-  /**
-   * Helper: Get tomorrow's midnight (for reset time display)
-   */
-  private getTomorrowMidnight(): Date {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(0, 0, 0, 0);
-    return tomorrow;
+  async addLand(userId: string) {
+    throw new BadRequestException("This method is deprecated. Please use the Shop.");
   }
 }

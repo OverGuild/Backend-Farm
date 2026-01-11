@@ -1,5 +1,5 @@
 import { Injectable, BadRequestException, NotFoundException, Inject } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
+import { UserRepository } from "./user.repository";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { AddCurrencyDto, CurrencyType } from "./dto/add-currency.dto";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
@@ -10,7 +10,7 @@ import type { Cache } from "cache-manager";
 @Injectable()
 export class UserService {
   constructor(
-    private prisma: PrismaService,
+    private readonly userRepo: UserRepository,
     private readonly eventEmitter: EventEmitter2,
     private readonly walletService: WalletService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache
@@ -23,41 +23,7 @@ export class UserService {
       return cached;
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        walletAddress: true,
-        network: true,
-        username: true,
-        avatar: true,
-        characterType: true,
-        bio: true,
-        twitter: true,
-        github: true,
-        discord: true,
-        xp: true,
-        reputationScore: true,
-        balanceGold: true,
-        balanceGem: true,
-        createdAt: true,
-        updatedAt: true,
-        lands: {
-          include: {
-            plant: true,
-          },
-        },
-        inventoryItems: true,
-        _count: {
-          select: {
-            lands: true,
-            inventoryItems: true,
-            missionLogs: true,
-            soulboundTokens: true,
-          },
-        },
-      },
-    });
+    const user = await this.userRepo.findProfile(userId);
 
     if (user) {
       await this.cacheManager.set(cacheKey, user, 60000); // 60s
@@ -67,30 +33,26 @@ export class UserService {
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: dto,
-      select: {
-        id: true,
-        walletAddress: true,
-        network: true,
-        username: true,
-        avatar: true,
-        characterType: true,
-        bio: true,
-        twitter: true,
-        github: true,
-        discord: true,
-        xp: true,
-        reputationScore: true,
-        balanceGold: true,
-        balanceGem: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+    const updated = await this.userRepo.update(userId, dto, {
+      id: true,
+      walletAddress: true,
+      network: true,
+      username: true,
+      avatar: true,
+      characterType: true,
+      bio: true,
+      twitter: true,
+      github: true,
+      discord: true,
+      xp: true,
+      reputationScore: true,
+      balanceGold: true,
+      balanceGem: true,
+      createdAt: true,
+      updatedAt: true,
     });
 
-    await this.cacheManager.del(`user_profile:${userId}`);
+    await this.invalidateProfileCache(userId);
     return updated;
   }
 
@@ -108,10 +70,7 @@ export class UserService {
     const field = fieldMap[dto.currency];
 
     // Get current balance
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { [field]: true },
-    });
+    const user = await this.userRepo.findById(userId, { [field]: true });
 
     if (!user) {
       throw new BadRequestException("User not found");
@@ -128,15 +87,15 @@ export class UserService {
     }
 
     // Update balance
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: { [field]: newBalance },
-      select: {
+    const updated = await this.userRepo.update(
+      userId,
+      { [field]: newBalance },
+      {
         id: true,
         balanceGold: true,
         balanceGem: true,
-      },
-    });
+      }
+    );
 
     this.eventEmitter.emit("currency.updated", {
       userId,
@@ -163,16 +122,13 @@ export class UserService {
   }
 
   async getPrivateKey(userId: string, network: string): Promise<string> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { managedMnemonic: true },
-    });
+    const mnemonic = await this.userRepo.findMnemonic(userId);
 
-    if (!user || !user.managedMnemonic) {
+    if (!mnemonic) {
       throw new NotFoundException("User wallet not found or not initialized");
     }
 
-    const mnemonic = this.walletService.decrypt(user.managedMnemonic);
+    const decryptedMnemonic = this.walletService.decrypt(mnemonic);
     // Cast network string to valid set if needed, or rely on service validation
     // Accepted networks: 'EVM', 'SUI', 'APTOS', 'CARDANO'
     const validNetworks = ['EVM', 'SUI', 'APTOS', 'CARDANO'];
@@ -181,7 +137,7 @@ export class UserService {
       throw new BadRequestException(`Invalid network. Supported: ${validNetworks.join(', ')}`);
     }
 
-    return this.walletService.getPrivateKey(mnemonic, net as any);
+    return this.walletService.getPrivateKey(decryptedMnemonic, net as any);
   }
 
   @OnEvent("currency.updated")
