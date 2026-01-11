@@ -4,7 +4,7 @@
 -- 1. Create quizzes table
 CREATE TABLE IF NOT EXISTS quizzes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    event_id UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     description TEXT,
     time_per_question INTEGER NOT NULL DEFAULT 60,
