@@ -123,7 +123,7 @@ export class SoulboundTokenController {
     status: 200,
     description: "List of badge configurations",
   })
-  getBadgeConfigs() {
-    return this.soulboundTokenService.getBadgeConfigs();
+  getBadgeConfigs(@CurrentUser("sub") userId: string) {
+    return this.soulboundTokenService.getBadgeConfigs(userId);
   }
 }

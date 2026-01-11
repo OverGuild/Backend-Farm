@@ -261,14 +261,25 @@ export class SoulboundTokenService {
   }
 
   /**
-   * Get badge configurations (for frontend)
+   * Get badge configurations with ownership status for a user
    */
-  getBadgeConfigs() {
+  async getBadgeConfigs(userId?: string) {
+    let ownedBadges = new Set<string>();
+
+    if (userId) {
+      const tokens = await this.prisma.soulboundToken.findMany({
+        where: { userId },
+        select: { name: true }, // Only need names to check existence
+      });
+      tokens.forEach((t) => ownedBadges.add(t.name));
+    }
+
     return Object.entries(this.BADGE_CONFIGS).map(([type, config]) => ({
       type,
       name: config.name,
       description: config.description,
       metadata: config.metadata,
+      isOwned: ownedBadges.has(config.name),
     }));
   }
 
