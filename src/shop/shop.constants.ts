@@ -11,13 +11,10 @@ export enum GoldShopItemKey {
   BUG_GLOVE = "BUG_GLOVE",
   GROWTH_WATER = "GROWTH_WATER",
   FISH_FOOD = "FISH_FOOD",
-  EXCHANGE_SPORE_MUSHROOM = "EXCHANGE_SPORE_MUSHROOM",
 }
 
 // Gem Shop Items
 export enum GemShopItemKey {
-  ALGAE_SEED = "ALGAE_SEED",
-  MUSHROOM_SPORE = "MUSHROOM_SPORE",
   GROWTH_POTION_MID = "GROWTH_POTION_MID",
   GROWTH_POTION_HIGH = "GROWTH_POTION_HIGH",
   EXCHANGE_GOLD = "EXCHANGE_GOLD",
@@ -135,49 +132,10 @@ export const GOLD_SHOP_ITEMS: GoldShopItemConfig[] = [
       amount: 1,
     },
   },
-  {
-    key: GoldShopItemKey.EXCHANGE_SPORE_MUSHROOM,
-    name: "Exchange Mushroom Spore",
-    description: "Exchange 5 Mature Algae for 1 Mushroom Spore (2/week)",
-    priceGold: 0,
-    period: "WEEK",
-    limitPerPeriod: 2,
-    icon: "🍄",
-    exchangeRequirement: {
-      itemType: "FRUIT_ALGAE",
-      amount: 5,
-    },
-    exchangeReward: {
-      itemType: "FRUIT_MUSHROOM",
-      amount: 1,
-    },
-  },
 ];
 
 // Gem Shop Items
 export const GEM_SHOP_ITEMS: GemShopItemConfig[] = [
-  {
-    key: GemShopItemKey.ALGAE_SEED,
-    name: "Algae Seedling",
-    description: "High-quality algae seeds",
-    priceGem: 10,
-    icon: "🌱",
-    reward: {
-      itemType: "SEED_COMMON",
-      amount: 1,
-    },
-  },
-  {
-    key: GemShopItemKey.MUSHROOM_SPORE,
-    name: "Mushroom Spore",
-    description: "Rare mushroom spores",
-    priceGem: 50,
-    icon: "🍄",
-    reward: {
-      itemType: "SEED_RARE",
-      amount: 1,
-    },
-  },
   {
     key: GemShopItemKey.GROWTH_POTION_MID,
     name: "Medium Growth Potion",

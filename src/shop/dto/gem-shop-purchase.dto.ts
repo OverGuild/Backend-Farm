@@ -5,7 +5,7 @@ import { GemShopItemKey } from "../shop.constants";
 export class GemShopPurchaseDto {
   @ApiProperty({
     enum: GemShopItemKey,
-    example: GemShopItemKey.ALGAE_SEED,
+    example: GemShopItemKey.GROWTH_POTION_MID,
     description: "The gem shop item to purchase",
   })
   @IsEnum(GemShopItemKey)

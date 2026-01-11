@@ -54,6 +54,18 @@ export class MissionController {
     return this.missionService.getUserMissions(userId);
   }
 
+  @Post("config")
+  @ApiOperation({ summary: "Create a new mission configuration (Admin)" })
+  async createMissionConfig(@Body() body: any) {
+    return this.missionService.createMissionConfig(body);
+  }
+
+  @Get("completed")
+  @ApiOperation({ summary: "Get completed and claimed missions" })
+  async getCompletedMissions(@CurrentUser("sub") userId: string) {
+    return this.missionService.getCompletedMissions(userId);
+  }
+
   @Post(":missionId/claim")
   @ApiOperation({ summary: "Claim rewards for a completed mission" })
   @ApiResponse({

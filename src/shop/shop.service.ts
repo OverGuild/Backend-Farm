@@ -280,30 +280,7 @@ export class ShopService {
         }
       }
 
-      // Handle special exchange item
-      if (config.key === GoldShopItemKey.EXCHANGE_SPORE_MUSHROOM) {
-        // Require 5 FRUIT_ALGAE -> give 1 FRUIT_MUSHROOM
-        const hasSpores = await this.inventoryService.hasItemAmount(
-          userId,
-          ITEM_TYPES.FRUIT_ALGAE,
-          5
-        );
-        if (!hasSpores) {
-          throw new BadRequestException(
-            "Not enough Algae Spores (FRUIT_ALGAE). You need at least 5 to exchange."
-          );
-        }
 
-        await this.inventoryService.removeItem(userId, {
-          itemType: ITEM_TYPES.FRUIT_ALGAE,
-          amount: 5,
-        });
-
-        await this.inventoryService.addItem(userId, {
-          itemType: ITEM_TYPES.FRUIT_MUSHROOM,
-          amount: 1,
-        });
-      }
 
       // Deduct gold
       await tx.user.update({

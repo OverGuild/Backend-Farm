@@ -34,75 +34,6 @@ export interface MissionConfig {
 export class MissionService {
   private readonly logger = new Logger(MissionService.name);
 
-  // Updated Mock Data
-  private readonly MOCK_MISSIONS: MissionConfig[] = [
-    {
-      id: "mission-social-twitter-001",
-      type: "social",
-      name: "Share on Twitter",
-      description: "Share a screenshot of your farm on Twitter with hashtag #FarmGame and submit the link or image as proof.",
-      target: 1,
-      reward: {
-        xp: 50,
-        reputation: 10,
-        items: [
-          { type: "gold", amount: 100 },
-          { type: "gem", amount: 5 }
-        ]
-      },
-      resetPeriod: "weekly",
-    },
-    {
-      id: "mission-social-discord-001",
-      type: "social",
-      name: "Join Discord",
-      description: "Join our Discord server and post your introduction in #welcome channel. Submit screenshot as proof.",
-      target: 1,
-      reward: {
-        xp: 30,
-        reputation: 5,
-        items: [{ type: "gold", amount: 50 }]
-      },
-      resetPeriod: "once",
-    },
-    {
-      id: "mission-daily-water-001",
-      type: "farming",
-      name: "Daily Watering",
-      description: "Water 5 plants today",
-      target: 5,
-      reward: {
-        xp: 20,
-        items: [{ type: "gold", amount: 30 }]
-      },
-      resetPeriod: "daily",
-    },
-    {
-      id: "mission-social-completed-001",
-      type: "social",
-      name: "Follow on Twitter",
-      description: "Follow @FarmGame on Twitter",
-      target: 1,
-      reward: {
-        xp: 25,
-        items: [{ type: "gem", amount: 3 }]
-      },
-      resetPeriod: "once",
-    },
-    {
-      id: "mission-claimed-001",
-      type: "farming",
-      name: "First Harvest",
-      description: "Harvest your first plant",
-      target: 1,
-      reward: {
-        xp: 10,
-        items: [{ type: "gold", amount: 20 }]
-      },
-      resetPeriod: "once",
-    }
-  ];
-
   constructor(
     private readonly prisma: PrismaClient,
     @Inject(forwardRef(() => SoulboundTokenService))
@@ -110,48 +41,83 @@ export class MissionService {
   ) { }
 
   /**
-   * Helper to find config by ID
+   * Create a new Mission Config
    */
-  private getMissionConfig(missionId: string): MissionConfig | undefined {
-    return this.MOCK_MISSIONS.find((m) => m.id === missionId);
+  async createMissionConfig(data: {
+    code: string;
+    type: string;
+    name: string;
+    description: string;
+    target: number;
+    reward: any;
+    resetPeriod: "daily" | "weekly" | "once" | "never";
+  }) {
+    // Check if exists
+    const existing = await this.prisma.missionConfig.findUnique({
+      where: { code: data.code },
+    });
+
+    if (existing) {
+      throw new BadRequestException(`Mission code ${data.code} already exists`);
+    }
+
+    const config = await this.prisma.missionConfig.create({
+      data: {
+        code: data.code,
+        type: data.type,
+        name: data.name,
+        description: data.description,
+        target: data.target,
+        reward: data.reward,
+        resetPeriod: data.resetPeriod,
+      },
+    });
+
+    this.logger.log(`Created new mission config: ${config.code}`);
+    return config;
+  }
+
+  /**
+   * Helper to find config by Code (was ID)
+   */
+  private async getMissionConfig(missionCode: string) {
+    return this.prisma.missionConfig.findUnique({
+      where: { code: missionCode },
+    });
   }
 
   /**
    * Initialize missions for a user (Daily, Weekly, Once)
    */
   async initializeMissions(userId: string) {
-    const activeMissions = this.MOCK_MISSIONS.filter(m => m.resetPeriod !== 'never'); // 'never' not in sample but good practice to keep filter if added later
+    const activeMissions = await this.prisma.missionConfig.findMany({
+      where: { resetPeriod: { not: "never" } },
+    });
 
     for (const config of activeMissions) {
-      // Check if mission already exists for this user
-      // We use missionType column to store the specific mission ID
       const existing = await this.prisma.mission.findFirst({
         where: {
           userId,
-          missionType: config.id, // Store config.id in missionType column
+          missionType: config.code,
         },
       });
 
-      // Special handling for completed 'once' missions: if it's completed/claimed, don't recreate
+      // Special handling: if 'once' and completed/claimed => skip
       if (existing && config.resetPeriod === 'once' && (existing.status === MissionStatus.COMPLETED || existing.status === MissionStatus.CLAIMED)) {
         continue;
       }
 
-      // If missing or (periodic and claimed/deleted previously which is handled by log logic usually, but here we check existence)
-      // Actually, standard logic: if it doesn't exist, create it.
-      // If it exists but is 'claimed' and it's daily/weekly, it should have been deleted or reset. 
-      // Simplified: Just create if not found.
       if (!existing) {
         await this.prisma.mission.create({
           data: {
             userId,
-            missionType: config.id,
+            missionType: config.code,
             target: config.target,
             progress: 0,
             status: MissionStatus.ACTIVE,
           },
         });
-        this.logger.log(`Initialized mission ${config.id} for user ${userId}`);
+        // this.logger.log(`Initialized mission ${config.code} for user ${userId}`);
       }
     }
   }
@@ -167,14 +133,21 @@ export class MissionService {
       orderBy: { createdAt: "desc" },
     });
 
+    // Bulk fetch configs optimization could be done here, but mapping one by one for now
+    const missionCodes = userMissions.map((m) => m.missionType);
+    const configs = await this.prisma.missionConfig.findMany({
+      where: { code: { in: missionCodes } },
+    });
+    const configMap = new Map(configs.map((c) => [c.code, c]));
+
     return userMissions.map((mission) => {
-      const config = this.getMissionConfig(mission.missionType);
-      if (!config) return null; // Should not happen if data is consistent
+      const config = configMap.get(mission.missionType);
+      if (!config) return null;
 
       return {
         id: mission.id,        // DB UUID
-        missionId: config.id,  // Config ID (e.g. mission-daily-water-001)
-        type: config.type,     // Category (e.g. farming, social)
+        missionId: config.code,
+        type: config.type,
         name: config.name,
         description: config.description,
         progress: mission.progress,
@@ -189,17 +162,49 @@ export class MissionService {
   }
 
   /**
-   * Update mission progress by specific Mission Config ID
+   * Get list of completed missions for user
+   */
+  async getCompletedMissions(userId: string) {
+    const completedMissions = await this.prisma.mission.findMany({
+      where: {
+        userId,
+        status: { in: [MissionStatus.COMPLETED, MissionStatus.CLAIMED] },
+      },
+      orderBy: { updatedAt: "desc" },
+    });
+
+    const missionCodes = completedMissions.map((m) => m.missionType);
+    const configs = await this.prisma.missionConfig.findMany({
+      where: { code: { in: missionCodes } },
+    });
+    const configMap = new Map(configs.map((c) => [c.code, c]));
+
+    return completedMissions.map((mission) => {
+      const config = configMap.get(mission.missionType);
+      if (!config) return null;
+
+      return {
+        ...mission,
+        name: config.name,
+        description: config.description,
+        reward: config.reward,
+        claimed: mission.status === MissionStatus.CLAIMED,
+      };
+    }).filter(Boolean);
+  }
+
+  /**
+   * Update mission progress by specific Mission Config ID/Code
    */
   async updateProgress(
     userId: string,
-    missionConfigId: string,
+    missionCode: string,
     increment: number = 1
   ) {
     const mission = await this.prisma.mission.findFirst({
       where: {
         userId,
-        missionType: missionConfigId,
+        missionType: missionCode,
         status: MissionStatus.ACTIVE,
       },
     });
@@ -218,7 +223,7 @@ export class MissionService {
     });
 
     if (isCompleted) {
-      this.logger.log(`Mission ${missionConfigId} completed for user ${userId}`);
+      this.logger.log(`Mission ${missionCode} completed for user ${userId}`);
     }
 
     return updated;
@@ -236,8 +241,14 @@ export class MissionService {
     if (mission.userId !== userId) throw new BadRequestException("Ownership error");
     if (mission.status !== MissionStatus.COMPLETED) throw new BadRequestException("Mission not completed");
 
-    const config = this.getMissionConfig(mission.missionType);
+    // Dynamic config fetch
+    const config = await this.prisma.missionConfig.findUnique({
+      where: { code: mission.missionType },
+    });
+
     if (!config) throw new BadRequestException("Invalid mission config");
+
+    const reward: any = config.reward;
 
     // Distribute Rewards
     await this.prisma.$transaction(async (tx) => {
@@ -245,14 +256,14 @@ export class MissionService {
       await tx.user.update({
         where: { id: userId },
         data: {
-          xp: { increment: config.reward.xp || 0 },
-          reputationScore: { increment: config.reward.reputation || 0 },
+          xp: { increment: reward.xp || 0 },
+          reputationScore: { increment: reward.reputation || 0 },
         },
       });
 
       // 2. Items
-      if (config.reward.items) {
-        for (const item of config.reward.items) {
+      if (reward.items) {
+        for (const item of reward.items) {
           // Check if item exists in storage
           const existingItem = await tx.inventoryItem.findUnique({
             where: {
@@ -290,9 +301,9 @@ export class MissionService {
       }
     });
 
-    this.logger.log(`User ${userId} claimed mission ${config.id}`);
+    this.logger.log(`User ${userId} claimed mission ${config.code}`);
 
-    return { success: true, missionId: config.id, rewards: config.reward };
+    return { success: true, missionId: config.code, rewards: reward };
   }
 
   /**
@@ -302,11 +313,6 @@ export class MissionService {
     const mission = await this.prisma.mission.findUnique({ where: { id: missionDbId } });
     if (!mission || mission.userId !== userId) throw new NotFoundException("Mission not found");
 
-    // Only allow submission if active or pending (re-submission)
-    // if (mission.status !== MissionStatus.ACTIVE && mission.status !== MissionStatus.PENDING) {
-    //  throw new BadRequestException("Mission is not active");
-    // }
-
     const updated = await this.prisma.mission.update({
       where: { id: missionDbId },
       data: {
@@ -315,11 +321,10 @@ export class MissionService {
       },
     });
 
-    // Return full enriched object for frontend
-    const config = this.getMissionConfig(updated.missionType);
+    const config = await this.getMissionConfig(updated.missionType);
     return {
       ...updated,
-      missionId: config?.id,
+      missionId: config?.code,
       name: config?.name,
       description: config?.description,
       reward: config?.reward,
@@ -329,8 +334,7 @@ export class MissionService {
   // --- Tracking Event Wrappers ---
 
   async trackEventCheckIn(userId: string, _date?: Date) {
-    // keeping simple as requested, mapped to potential checkin mission if added later
-    // For now, no direct 'check-in' mission in the sample list, but keeping function stub clean
+    // keeping function stub clean
   }
 
   async trackPlantWater(userId: string) {
@@ -338,6 +342,6 @@ export class MissionService {
   }
 
   async trackFruitHarvest(userId: string) {
-    await this.updateProgress(userId, "mission-claimed-001", 1); // 'First Harvest' example
+    await this.updateProgress(userId, "mission-claimed-001", 1);
   }
 }
