@@ -245,6 +245,10 @@ export class TradeService {
       select: { balanceGold: true, balanceGem: true },
     });
 
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
     const balance =
       dto.currencyType === CurrencyType.GOLD
         ? user.balanceGold
@@ -389,6 +393,10 @@ export class TradeService {
         receiver: { select: { id: true, username: true } },
       },
     });
+
+    if (!trade) {
+      throw new NotFoundException("Trade not found");
+    }
 
     const senderItems = trade.items.filter((i) => i.ownerId === trade.senderId);
     const receiverItems = trade.items.filter(
@@ -618,6 +626,10 @@ export class TradeService {
       select: { balanceGold: true, balanceGem: true },
     });
 
+    if (!buyer) {
+      throw new NotFoundException("Buyer not found");
+    }
+
     const balance = payWithGem ? buyer.balanceGem : buyer.balanceGold;
     if (balance < price) {
       throw new BadRequestException(
@@ -765,6 +777,10 @@ export class TradeService {
       where: { id: tradeId },
       include: this.tradeInclude,
     });
+
+    if (!trade) {
+      throw new NotFoundException("Trade not found");
+    }
 
     const senderItems = trade.items.filter((i) => i.ownerId === trade.senderId);
     const receiverItems = trade.items.filter(
