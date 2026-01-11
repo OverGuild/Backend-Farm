@@ -23,6 +23,7 @@ import { StreakModule } from "./streak/streak.module";
 import { FriendModule } from './friend/friend.module';
 import { ChatModule } from './chat/chat.module';
 import { TradeModule } from './trade/trade.module';
+import { QuizModule } from './quiz/quiz.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { TradeModule } from './trade/trade.module';
     FriendModule,
     ChatModule,
     TradeModule,
+    QuizModule,
   ],
   controllers: [AppController],
   providers: [AppService],
