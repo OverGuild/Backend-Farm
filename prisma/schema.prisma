@@ -547,3 +547,26 @@ model RedemptionCode {
 
   @@map("redemption_codes")
 }
+
+// ==================== SHOP SYSTEM ====================
+
+model ShopItem {
+  id          String   @id @default(dbgenerated("gen_random_uuid()"))
+  key         String   @unique
+  type        String   // GOLD, GEM, CASH
+  name        String
+  description String?
+  price       Int
+  currency    String?  // Optional, implied by type
+  stock       Int      @default(-1) // -1 for infinite
+  limitConfig Json?    // { period: 'DAY', limit: 1 }
+  rewardConfig Json?   // { itemType: '...', amount: 10, landSlot: true }
+  isVisible   Boolean  @default(true) @map("is_visible")
+  sortOrder   Int      @default(0) @map("sort_order")
+  icon        String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("shop_items")
+  @@index([type])
+}

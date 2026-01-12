@@ -12,6 +12,7 @@ import { ShopService } from "./shop.service";
 import { GoldShopPurchaseDto } from "./dto/gold-shop-purchase.dto";
 import { GemShopPurchaseDto } from "./dto/gem-shop-purchase.dto";
 import { CashShopPurchaseDto } from "./dto/cash-shop-purchase.dto";
+import { CreateShopItemDto } from "./dto/create-shop-item.dto";
 
 @ApiTags("Shop")
 @ApiBearerAuth("JWT-auth")
@@ -89,5 +90,18 @@ export class ShopController {
   @ApiResponse({ status: 201, description: "Purchase completed" })
   purchaseCashItem(@CurrentUser() user: any, @Body() dto: CashShopPurchaseDto) {
     return this.shopService.purchaseCashShopItem(user.sub, dto);
+  }
+  @Post("items")
+  @ApiOperation({ summary: "Create a new shop item" })
+  @ApiResponse({ status: 201, description: "Item created" })
+  createShopItem(@Body() dto: CreateShopItemDto) {
+    return this.shopService.createShopItem(dto);
+  }
+
+  @Get("items")
+  @ApiOperation({ summary: "List all shop items" })
+  @ApiResponse({ status: 200, description: "List of items" })
+  listShopItems() {
+    return this.shopService.listShopItems();
   }
 }
