@@ -91,6 +91,21 @@ POST /user/currency
 }
 ```
 
+### 🎯 Event Quiz System
+
+- **Event-based Quizzes** - Each event can have a quiz with multiple choice questions
+- **Timed Questions** - 60 seconds per question (configurable)
+- **One Attempt Only** - Users can only attempt each event quiz once
+- **XP & Gold Rewards** - Earn XP based on score, Gold for perfect score
+- **Leaderboard** - Compete with other players
+
+| Score | Rewards |
+|-------|---------|
+| 100%  | Full XP + Bonus Gold |
+| 80%+  | 80% XP |
+| 60%+  | 60% XP |
+| <60%  | Participation XP |
+
 ### 📍 Event Check-in (Location Service)
 
 - **FundX Integration** - Microservice communication via REST API
@@ -311,6 +326,18 @@ POST  /user/currency     # Add/subtract GOLD or GEM
 ```http
 GET  /events/active      # Get active/upcoming events
 POST /events/check-in    # Check-in to event
+```
+
+#### Quiz
+
+```http
+GET  /quiz/event/:eventId       # Get quiz for an event
+POST /quiz/:quizId/start        # Start quiz attempt
+POST /quiz/:quizId/submit       # Submit answers
+GET  /quiz/history              # User's quiz history
+GET  /quiz/:quizId/leaderboard  # Quiz leaderboard
+POST /quiz/admin/create         # [Admin] Create quiz
+GET  /quiz/admin/all            # [Admin] Get all quizzes
 ```
 
 #### Inventory Management
@@ -571,6 +598,51 @@ Response:
 | 💧 GROWTH_WATER | 50 gold | Requires Level 5+ |
 | 🐟 FISH_FOOD | 20 gold | Fish food |
 | 🍄 EXCHANGE_SPORE_MUSHROOM | 0 gold | Exchange 5 Algae Spores → 1 Mushroom |
+
+### Example: Event Quiz
+
+```bash
+TOKEN="YOUR_JWT"
+EVENT_ID="your-event-id"
+
+# 1. Get quiz for an event
+curl -X GET http://localhost:3000/quiz/event/$EVENT_ID \
+  -H "Authorization: Bearer $TOKEN"
+
+# 2. Start the quiz
+QUIZ_ID="quiz-id-from-step-1"
+curl -X POST http://localhost:3000/quiz/$QUIZ_ID/start \
+  -H "Authorization: Bearer $TOKEN"
+
+# 3. Submit answers (within time limit!)
+curl -X POST http://localhost:3000/quiz/$QUIZ_ID/submit \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "answers": [
+      {"questionId": "q1-uuid", "answer": "A"},
+      {"questionId": "q2-uuid", "answer": "C"},
+      {"questionId": "q3-uuid", "answer": "B"}
+    ]
+  }'
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "result": {
+    "score": 100,
+    "correctAnswers": 5,
+    "totalQuestions": 5,
+    "xpEarned": 20,
+    "goldEarned": 100,
+    "isPerfect": true
+  },
+  "message": "🎉 Perfect score! Amazing!"
+}
+```
 
 ### Example: Phygital Exchange
 

@@ -25,6 +25,7 @@ import { StreakModule } from "./streak/streak.module";
 import { FriendModule } from './friend/friend.module';
 import { ChatModule } from './chat/chat.module';
 import { TradeModule } from './trade/trade.module';
+import { QuizModule } from './quiz/quiz.module';
 import { SocketModule } from './gateway/socket.module';
 import { LobbyModule } from './lobby/lobby.module';
 import { RedemptionModule } from './redemption/redemption.module';
@@ -64,6 +65,7 @@ import { RedemptionModule } from './redemption/redemption.module';
     FriendModule,
     ChatModule,
     TradeModule,
+    QuizModule,
     SocketModule,
     LobbyModule,
     RedemptionModule,
