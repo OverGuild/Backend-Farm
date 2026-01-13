@@ -46,6 +46,7 @@ model User {
   soulboundTokens     SoulboundToken[]
   badges              UserBadge[]
   streakCheckins      StreakCheckin[]
+
   
   referrerId          String?              @map("referrer_id")
   referrer            User?                @relation("Referrals", fields: [referrerId], references: [id])
@@ -571,6 +572,8 @@ model ShopItem {
   @@map("shop_items")
   @@index([type])
 }
+
+
 
 // ==================== BADGE SYSTEM ====================
 

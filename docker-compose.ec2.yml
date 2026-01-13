@@ -22,7 +22,7 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
-    # command: sh -c "npx prisma migrate deploy && node dist/main" # Uses Dockerfile default
+    command: sh -c "npx prisma db push --accept-data-loss && node dist/main" # Override Dockerfile default
     depends_on:
       redis:
         condition: service_healthy

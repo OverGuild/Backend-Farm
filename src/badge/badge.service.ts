@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger, Inject } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 
 export enum BadgeStatus {
     LOCKED = 'LOCKED',
@@ -12,7 +13,7 @@ export enum BadgeStatus {
 export class BadgeService {
     private readonly logger = new Logger(BadgeService.name);
 
-    constructor(private readonly prisma: PrismaClient) { }
+    constructor(@Inject(PrismaService) private readonly prisma: PrismaService) { }
 
     async createBadge(data: {
         slug: string;
