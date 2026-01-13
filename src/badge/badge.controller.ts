@@ -4,6 +4,8 @@ import { BadgeService } from './badge.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { CreateBadgeDto } from './dto/create-badge.dto';
+import { ClaimBadgeDto } from './dto/claim-badge.dto';
+import { VerifyBadgeDto } from './dto/verify-badge.dto';
 
 @ApiTags('badges')
 @Controller('badges')
@@ -32,8 +34,16 @@ export class BadgeController {
     async submitProof(
         @CurrentUser('sub') userId: string,
         @Param('id') badgeId: string,
-        @Body('proof') proof: string,
+        @Body() body: ClaimBadgeDto,
     ) {
-        return this.badgeService.submitProof(userId, badgeId, proof);
+        return this.badgeService.submitProof(userId, badgeId, body.proof);
+    }
+
+    @Post('verify')
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth('JWT-auth')
+    @ApiOperation({ summary: 'Verify user proof (Admin only)' })
+    async verifyBadge(@Body() body: VerifyBadgeDto) {
+        return this.badgeService.verifyProof(body.userId, body.badgeId, body.isValid);
     }
 }
