@@ -12,7 +12,7 @@ export class BadgeController {
 
     @Get()
     @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
+    @ApiBearerAuth('JWT-auth')
     @ApiOperation({ summary: 'Get all badges with user status' })
     async getBadges(@CurrentUser('sub') userId: string) {
         return this.badgeService.getBadges(userId);
@@ -27,7 +27,7 @@ export class BadgeController {
 
     @Post(':id/claim')
     @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
+    @ApiBearerAuth('JWT-auth')
     @ApiOperation({ summary: 'Submit proof to claim a badge' })
     async submitProof(
         @CurrentUser('sub') userId: string,

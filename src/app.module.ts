@@ -30,11 +30,11 @@ import { SocketModule } from './gateway/socket.module';
 import { LobbyModule } from './lobby/lobby.module';
 import { RedemptionModule } from './redemption/redemption.module';
 
-// import { BadgeModule } from './badge/badge.module';
+import { BadgeModule } from './badge/badge.module';
 
 @Module({
   imports: [
-    // BadgeModule,
+    BadgeModule,
     ConfigModule.forRoot({ isGlobal: true }),
     // Conditionally load ScheduleModule (Cron)
     ...(process.env.ENABLE_CRON === "true" ? [ScheduleModule.forRoot()] : []),
