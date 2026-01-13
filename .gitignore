@@ -67,3 +67,4 @@ scripts/*
 test_game_ws.ts
 src/scripts/generate-qr.ts
 src/scripts/setup-meetup-7-missions.ts
+src/scripts/seed-badges.ts

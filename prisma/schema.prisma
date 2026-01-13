@@ -44,6 +44,7 @@ model User {
   seeds               Seed[]
   shopPurchases       ShopPurchase[]
   soulboundTokens     SoulboundToken[]
+  badges              UserBadge[]
   streakCheckins      StreakCheckin[]
   
   referrerId          String?              @map("referrer_id")
@@ -569,4 +570,41 @@ model ShopItem {
 
   @@map("shop_items")
   @@index([type])
+}
+
+// ==================== BADGE SYSTEM ====================
+
+model Badge {
+  id          String      @id @default(dbgenerated("gen_random_uuid()"))
+  slug        String      @unique // e.g. "ambassador-2025"
+  name        String
+  description String
+  imageUrl    String?     @map("image_url")
+  requirements Json?      // flexible requirements
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  userBadges  UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  id          String    @id @default(dbgenerated("gen_random_uuid()"))
+  userId      String    @map("user_id")
+  badgeId     String    @map("badge_id")
+  status      String    @default("LOCKED") // LOCKED, CAN_CLAIM, PENDING, CLAIMED
+  proof       String?   // URL or text proof
+  claimedAt   DateTime? @map("claimed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge       Badge     @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([userId])
+  @@index([status])
+  @@map("user_badges")
 }
