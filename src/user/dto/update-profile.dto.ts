@@ -81,13 +81,13 @@ export class UpdateProfileDto {
 
   @ApiPropertyOptional({
     example: 1,
-    description: "Character type (1-5)",
+    description: "Character type (1-7)",
     minimum: 1,
-    maximum: 5,
+    maximum: 7,
   })
   @IsInt()
   @IsOptional()
   @Min(1)
-  @Max(5)
+  @Max(7)
   characterType?: number;
 }
