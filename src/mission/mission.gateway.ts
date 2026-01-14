@@ -1,8 +1,6 @@
 import {
     Logger,
     UseGuards,
-    UsePipes,
-    ValidationPipe,
 } from "@nestjs/common";
 import {
     MessageBody,
@@ -11,11 +9,11 @@ import {
     SubscribeMessage,
     WebSocketGateway,
     WebSocketServer,
-    ConnectedSocket
+    ConnectedSocket,
 } from "@nestjs/websockets";
 import { Server, Socket } from "socket.io";
 import { MissionService } from "./mission.service";
-import { JwtService } from "@nestjs/jwt"; // Depending on how auth is handled in gateways
+import { JwtService } from "@nestjs/jwt";
 
 @WebSocketGateway({
     cors: {
@@ -31,11 +29,33 @@ export class MissionGateway implements OnGatewayConnection, OnGatewayDisconnect 
 
     constructor(
         private readonly missionService: MissionService,
-        // You might need JwtService if you want to reuse JWT logic or just trust connection middleware
+        private readonly jwtService: JwtService
     ) { }
 
-    handleConnection(client: Socket) {
-        this.logger.log(`Client connected: ${client.id}`);
+    async handleConnection(client: Socket) {
+        try {
+            const token =
+                client.handshake.auth?.token || client.handshake.query?.token;
+
+            if (!token) {
+                // this.logger.warn(`Client ${client.id} tried to connect without token`);
+                // Optional: disconnect if strict, or allow but limit functionality
+                client.disconnect();
+                return;
+            }
+
+            const payload = await this.jwtService.verifyAsync(token);
+            client.data.user = payload;
+
+            // Join user room for targeted updates
+            const userRoom = `user:${payload.sub}`;
+            await client.join(userRoom);
+
+            this.logger.log(`Client connected: ${client.id} (User: ${payload.sub})`);
+        } catch (error) {
+            this.logger.error(`Connection unauthorized: ${client.id}`);
+            client.disconnect();
+        }
     }
 
     handleDisconnect(client: Socket) {
@@ -48,36 +68,39 @@ export class MissionGateway implements OnGatewayConnection, OnGatewayDisconnect 
         @MessageBody() payload: { missionId: string; proof: string }
     ) {
         try {
-            // In a real app, you would extract userId from the socket handshake/auth
-            // For now, assuming the client sends userId in headers or we parse token
-            // OR we just trust the client to send userId in payload (insecure but for sample simple)
-
-            // Better approach: Extract from token query param or auth header usually handled in handleConnection
-            // Let's assume we implement a basic verification or just use a mock userId if not authenticated for simplicity as per "simple" instruction
-            // BUT user request says "clean, simple, SOLID". 
-            // The best "simple" way without full JWT guard setup in gateway (which can be complex in NestJS) is passing userId or assuming handshake has it.
-
-            // Let's check how other gateways do it.
-            // Checking chat.gateway.ts might reveal the pattern.
-            // But I only read the file list, not content. 
-            // I will implement a safe assumption: client.handshake.query.userId or similar, or just pass userId in payload for now to keep it extremely simple as requested.
-            // However, the service needs userId. 
-
-            const userId = client.handshake.query.userId as string;
+            const userId = client.data.user?.sub;
             if (!userId) {
-                // Fallback or error
-                this.logger.error("No userId in connection query");
                 return { error: "Unauthorized" };
             }
 
             const result = await this.missionService.submitProof(userId, payload.missionId, payload.proof);
 
-            // Emit back to this specific client
+            // Reply to sender
             client.emit("mission:updated", result);
 
-            return result; // Also returns to the ack callback if used
+            return result;
         } catch (error) {
             this.logger.error(`Error submitting proof: ${error.message}`);
+            return { error: error.message };
+        }
+    }
+
+    @SubscribeMessage("mission:claim_reward")
+    async handleClaimReward(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() payload: { missionId: string } // This should be the DB ID usually, but service might expect different
+    ) {
+        try {
+            const userId = client.data.user?.sub;
+            if (!userId) return { error: "Unauthorized" };
+
+            // Service.claimReward expects (userId, missionDbId)
+            const result = await this.missionService.claimReward(userId, payload.missionId);
+
+            client.emit("mission:claimed", result);
+            return result;
+        } catch (error) {
+            this.logger.error(`Error claiming reward: ${error.message}`);
             return { error: error.message };
         }
     }
