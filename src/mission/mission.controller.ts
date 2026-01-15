@@ -13,7 +13,7 @@ import { MissionService } from "./mission.service";
 @ApiTags("missions")
 @Controller("missions")
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
+@ApiBearerAuth("JWT-auth")
 export class MissionController {
   constructor(private readonly missionService: MissionService) { }
 

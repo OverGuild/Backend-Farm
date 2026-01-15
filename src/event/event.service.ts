@@ -390,7 +390,7 @@ export class EventService {
     };
   }
 
-  async getActiveEvents() {
+  async getActiveEvents(userId: string) {
     const now = new Date();
     const events = await this.prisma.event.findMany({
       where: {
@@ -403,6 +403,29 @@ export class EventService {
       },
     });
 
+    // Get list of event IDs
+    const eventIds = events.map(e => e.id);
+
+    // Find all check-in records for this user for these events
+    // itemType format is `EVENT_CHECKIN_${eventId}`
+    const checkIns = await this.prisma.inventoryItem.findMany({
+      where: {
+        userId,
+        itemType: {
+          in: eventIds.map(id => `EVENT_CHECKIN_${id}`),
+        },
+      },
+      select: {
+        itemType: true,
+      },
+    });
+
+    // Create a set of checked-in event IDs for O(1) lookup
+    // Extract eventId from itemType string: "EVENT_CHECKIN_uuid" -> "uuid"
+    const checkedInEventIds = new Set(
+      checkIns.map(item => item.itemType.replace("EVENT_CHECKIN_", ""))
+    );
+
     return events.map((event) => ({
       id: event.id,
       name: event.name,
@@ -410,6 +433,8 @@ export class EventService {
       location: event.location,
       startTime: event.startTime,
       endTime: event.endTime,
+      isClaimed: checkedInEventIds.has(event.id),
+      status: checkedInEventIds.has(event.id) ? "CLAIMED" : "NOT_CLAIMED",
     }));
   }
 

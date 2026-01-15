@@ -13,9 +13,9 @@ import { PaginationDto } from "./dto/pagination.dto";
 @ApiTags("Streak")
 @Controller("streak")
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
+@ApiBearerAuth("JWT-auth")
 export class StreakController {
-  constructor(private readonly streakService: StreakService) {}
+  constructor(private readonly streakService: StreakService) { }
 
   @Post("checkin")
   @ApiOperation({ summary: "Perform daily check-in" })

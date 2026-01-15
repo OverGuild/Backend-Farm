@@ -16,11 +16,11 @@ import { OfflineCheckInDto } from "./dto/offline-check-in.dto";
 @ApiTags("Events")
 @Controller("events")
 export class EventController {
-  constructor(private readonly eventService: EventService) {}
+  constructor(private readonly eventService: EventService) { }
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
+  @ApiBearerAuth("JWT-auth")
   @ApiOperation({
     summary: "Create a new event (organizer)",
     description:
@@ -50,7 +50,7 @@ export class EventController {
 
   @Post("check-in")
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
+  @ApiBearerAuth("JWT-auth")
   @ApiOperation({ summary: "Check in to a nearby event and receive seeds" })
   @ApiResponse({ status: 200, description: "Successfully checked in" })
   @ApiResponse({ status: 404, description: "No nearby events found" })
@@ -60,10 +60,12 @@ export class EventController {
   }
 
   @Get("active")
-  @ApiOperation({ summary: "Get all active events" })
-  @ApiResponse({ status: 200, description: "Returns list of active events" })
-  async getActiveEvents() {
-    return this.eventService.getActiveEvents();
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth("JWT-auth")
+  @ApiOperation({ summary: "Get all active events with check-in status" })
+  @ApiResponse({ status: 200, description: "Returns list of active events with status" })
+  async getActiveEvents(@CurrentUser("sub") userId: string) {
+    return this.eventService.getActiveEvents(userId);
   }
 
   @Get(":eventId")
@@ -76,7 +78,7 @@ export class EventController {
 
   @Post(":eventId/admin-check-in")
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
+  @ApiBearerAuth("JWT-auth")
   @ApiOperation({
     summary: "Admin check-in user by scanning QR",
     description:
