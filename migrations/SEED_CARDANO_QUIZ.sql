@@ -2,12 +2,12 @@
 -- Run this AFTER CREATE_QUIZ_TABLES.sql
 -- Perfect score (5/5) = Cardano Master Badge
 
--- 1. Create the Cardano Master Badge
+-- 1. Create the Cardano Expert Badge
 INSERT INTO badges (slug, name, description, image_url, requirements, is_active)
 VALUES (
-    'cardano-master',
-    'Cardano Master',
-    '🏆 Awarded for achieving a perfect score (5/5) on the Cardano Blockchain Quiz',
+    'cardano-expert',
+    'Cardano Expert',
+    '🎓 Hoàn thành xuất sắc bài Quiz về Cardano Blockchain (5/5 câu đúng)',
     'https://raw.githubusercontent.com/cardano-foundation/cf-identity-wallet/main/public/img/cardano-logo.png',
     '{"quiz_slug": "cardano-basics", "perfect_score": true}',
     true
@@ -21,13 +21,13 @@ INSERT INTO quizzes (slug, title, description, category, difficulty, time_per_qu
 VALUES (
     'cardano-basics',
     'Cardano Blockchain Quiz',
-    'Test your knowledge about Cardano blockchain! Answer all 5 questions correctly to earn the Cardano Master badge.',
+    'Kiểm tra kiến thức về Cardano! Trả lời đúng 5/5 câu để nhận huy hiệu Cardano Expert 🎓',
     'BLOCKCHAIN',
     'MEDIUM',
     60,
     20,
     100,
-    'cardano-master',
+    'cardano-expert',
     true
 )
 ON CONFLICT (slug) DO UPDATE SET
