@@ -9,6 +9,7 @@ import {
   IsArray,
   ValidateNested,
   IsIn,
+  Matches,
 } from "class-validator";
 import { Type } from "class-transformer";
 
@@ -45,20 +46,46 @@ export class CreateQuestionDto {
 }
 
 export class CreateQuizDto {
-  @ApiProperty({ example: "event-uuid-here" })
+  @ApiProperty({ example: "cardano-basics", description: "Unique slug for the quiz" })
   @IsString()
   @IsNotEmpty()
-  eventId: string;
+  @Matches(/^[a-z0-9-]+$/, { message: "Slug must be lowercase letters, numbers, and hyphens only" })
+  slug: string;
 
-  @ApiProperty({ example: "Sui Blockchain Quiz" })
+  @ApiProperty({ example: "Cardano Blockchain Quiz" })
   @IsString()
   @IsNotEmpty()
   title: string;
 
-  @ApiPropertyOptional({ example: "Test your knowledge about Sui!" })
+  @ApiPropertyOptional({ example: "Test your knowledge about Cardano!" })
   @IsString()
   @IsOptional()
   description?: string;
+
+  @ApiPropertyOptional({ example: "https://example.com/quiz-image.png" })
+  @IsString()
+  @IsOptional()
+  imageUrl?: string;
+
+  @ApiPropertyOptional({ 
+    example: "BLOCKCHAIN", 
+    enum: ["GENERAL", "BLOCKCHAIN", "DEFI", "NFT", "GAMING"],
+    description: "Quiz category" 
+  })
+  @IsString()
+  @IsIn(["GENERAL", "BLOCKCHAIN", "DEFI", "NFT", "GAMING"])
+  @IsOptional()
+  category?: string;
+
+  @ApiPropertyOptional({ 
+    example: "MEDIUM", 
+    enum: ["EASY", "MEDIUM", "HARD"],
+    description: "Quiz difficulty" 
+  })
+  @IsString()
+  @IsIn(["EASY", "MEDIUM", "HARD"])
+  @IsOptional()
+  difficulty?: string;
 
   @ApiPropertyOptional({ example: 60, description: "Seconds per question" })
   @IsInt()
@@ -66,17 +93,30 @@ export class CreateQuizDto {
   @IsOptional()
   timePerQuestion?: number;
 
-  @ApiPropertyOptional({ example: 10, description: "XP reward for completion" })
+  @ApiPropertyOptional({ example: 10, description: "XP reward per correct answer" })
   @IsInt()
   @Min(0)
   @IsOptional()
   rewardXp?: number;
 
-  @ApiPropertyOptional({ example: 50, description: "Gold reward for perfect score" })
+  @ApiPropertyOptional({ example: 100, description: "Gold reward for perfect score" })
   @IsInt()
   @Min(0)
   @IsOptional()
   rewardGold?: number;
+
+  @ApiPropertyOptional({ 
+    example: "cardano-master", 
+    description: "Badge slug awarded for perfect score (5/5)" 
+  })
+  @IsString()
+  @IsOptional()
+  rewardBadgeSlug?: string;
+
+  @ApiPropertyOptional({ example: true, description: "Is quiz active?" })
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
 
   @ApiProperty({ type: [CreateQuestionDto] })
   @IsArray()
@@ -84,4 +124,3 @@ export class CreateQuizDto {
   @Type(() => CreateQuestionDto)
   questions: CreateQuestionDto[];
 }
-

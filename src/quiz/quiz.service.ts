@@ -16,27 +16,32 @@ export class QuizService {
   constructor(private readonly prisma: PrismaClient) {}
 
   /**
-   * Create a new quiz for an event (Admin only)
+   * Create a new quiz (Admin only)
    */
   async createQuiz(dto: CreateQuizDto) {
-    // Verify event exists
-    const event = await this.prisma.event.findUnique({
-      where: { id: dto.eventId },
+    // Check if slug already exists
+    const existing = await this.prisma.quiz.findUnique({
+      where: { slug: dto.slug },
     });
 
-    if (!event) {
-      throw new NotFoundException("Event not found");
+    if (existing) {
+      throw new ConflictException(`Quiz with slug "${dto.slug}" already exists`);
     }
 
     // Create quiz with questions
     const quiz = await this.prisma.quiz.create({
       data: {
-        eventId: dto.eventId,
+        slug: dto.slug,
         title: dto.title,
         description: dto.description,
+        imageUrl: dto.imageUrl,
+        category: dto.category || "GENERAL",
+        difficulty: dto.difficulty || "EASY",
         timePerQuestion: dto.timePerQuestion || 60,
         rewardXp: dto.rewardXp || 10,
         rewardGold: dto.rewardGold || 0,
+        rewardBadgeSlug: dto.rewardBadgeSlug,
+        isActive: dto.isActive ?? true,
         questions: {
           create: dto.questions.map((q, index) => ({
             question: q.question,
@@ -53,43 +58,84 @@ export class QuizService {
         questions: {
           orderBy: { orderIndex: "asc" },
         },
-        event: {
-          select: {
-            id: true,
-            name: true,
-            startTime: true,
-            endTime: true,
-          },
-        },
       },
     });
 
-    this.logger.log(`Quiz created: ${quiz.id} for event ${dto.eventId}`);
+    this.logger.log(`Quiz created: ${quiz.id} (${quiz.slug})`);
 
     return {
       success: true,
       quiz: {
         id: quiz.id,
+        slug: quiz.slug,
         title: quiz.title,
         description: quiz.description,
+        category: quiz.category,
+        difficulty: quiz.difficulty,
         timePerQuestion: quiz.timePerQuestion,
         rewardXp: quiz.rewardXp,
         rewardGold: quiz.rewardGold,
+        rewardBadgeSlug: quiz.rewardBadgeSlug,
         questionCount: quiz.questions.length,
-        event: quiz.event,
       },
     };
   }
 
   /**
-   * Get quiz for an event (for users to play)
+   * Get all active quizzes (for users to browse)
    */
-  async getQuizByEvent(eventId: string, userId: string) {
-    const quiz = await this.prisma.quiz.findFirst({
-      where: {
-        eventId,
-        isActive: true,
+  async getActiveQuizzes(userId: string) {
+    const quizzes = await this.prisma.quiz.findMany({
+      where: { isActive: true },
+      include: {
+        _count: { select: { questions: true, attempts: true } },
       },
+      orderBy: { createdAt: "desc" },
+    });
+
+    // Get user's attempts to show completion status
+    const userAttempts = await this.prisma.quizAttempt.findMany({
+      where: { userId },
+      select: { quizId: true, status: true, score: true, badgeEarned: true },
+    });
+
+    const attemptMap = new Map(userAttempts.map((a) => [a.quizId, a]));
+
+    return {
+      quizzes: quizzes.map((q) => {
+        const attempt = attemptMap.get(q.id);
+        return {
+          id: q.id,
+          slug: q.slug,
+          title: q.title,
+          description: q.description,
+          imageUrl: q.imageUrl,
+          category: q.category,
+          difficulty: q.difficulty,
+          questionCount: q._count.questions,
+          totalAttempts: q._count.attempts,
+          rewardXp: q.rewardXp,
+          rewardGold: q.rewardGold,
+          rewardBadgeSlug: q.rewardBadgeSlug,
+          // User-specific status
+          userStatus: attempt
+            ? {
+                completed: attempt.status === "COMPLETED",
+                score: attempt.score,
+                badgeEarned: attempt.badgeEarned,
+              }
+            : null,
+        };
+      }),
+    };
+  }
+
+  /**
+   * Get quiz by slug (for users to play)
+   */
+  async getQuizBySlug(slug: string, userId: string) {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { slug },
       include: {
         questions: {
           orderBy: { orderIndex: "asc" },
@@ -104,71 +150,6 @@ export class QuizService {
             // ❌ Do NOT include correctAnswer
           },
         },
-        event: {
-          select: {
-            id: true,
-            name: true,
-            startTime: true,
-            endTime: true,
-          },
-        },
-      },
-    });
-
-    if (!quiz) {
-      throw new NotFoundException("No quiz found for this event");
-    }
-
-    // Check if event is active
-    const now = new Date();
-    if (now < quiz.event.startTime || now > quiz.event.endTime) {
-      throw new BadRequestException("Event is not active");
-    }
-
-    // Check if user already attempted
-    const existingAttempt = await this.prisma.quizAttempt.findUnique({
-      where: {
-        userId_quizId: {
-          userId,
-          quizId: quiz.id,
-        },
-      },
-    });
-
-    return {
-      quiz: {
-        id: quiz.id,
-        title: quiz.title,
-        description: quiz.description,
-        timePerQuestion: quiz.timePerQuestion,
-        rewardXp: quiz.rewardXp,
-        rewardGold: quiz.rewardGold,
-        questions: quiz.questions,
-        event: quiz.event,
-      },
-      hasAttempted: !!existingAttempt,
-      attempt: existingAttempt
-        ? {
-            status: existingAttempt.status,
-            score: existingAttempt.score,
-            correctAnswers: existingAttempt.correctAnswers,
-            totalQuestions: existingAttempt.totalQuestions,
-            xpEarned: existingAttempt.xpEarned,
-            goldEarned: existingAttempt.goldEarned,
-          }
-        : null,
-    };
-  }
-
-  /**
-   * Start a quiz attempt
-   */
-  async startQuiz(quizId: string, userId: string) {
-    const quiz = await this.prisma.quiz.findUnique({
-      where: { id: quizId },
-      include: {
-        questions: true,
-        event: true,
       },
     });
 
@@ -180,10 +161,58 @@ export class QuizService {
       throw new BadRequestException("Quiz is not active");
     }
 
-    // Check if event is active
-    const now = new Date();
-    if (now < quiz.event.startTime || now > quiz.event.endTime) {
-      throw new BadRequestException("Event is not active");
+    // Check if user already attempted
+    const existingAttempt = await this.prisma.quizAttempt.findUnique({
+      where: {
+        userId_quizId: { userId, quizId: quiz.id },
+      },
+    });
+
+    return {
+      quiz: {
+        id: quiz.id,
+        slug: quiz.slug,
+        title: quiz.title,
+        description: quiz.description,
+        imageUrl: quiz.imageUrl,
+        category: quiz.category,
+        difficulty: quiz.difficulty,
+        timePerQuestion: quiz.timePerQuestion,
+        rewardXp: quiz.rewardXp,
+        rewardGold: quiz.rewardGold,
+        rewardBadgeSlug: quiz.rewardBadgeSlug,
+        questions: quiz.questions,
+      },
+      hasAttempted: !!existingAttempt,
+      attempt: existingAttempt
+        ? {
+            status: existingAttempt.status,
+            score: existingAttempt.score,
+            correctAnswers: existingAttempt.correctAnswers,
+            totalQuestions: existingAttempt.totalQuestions,
+            xpEarned: existingAttempt.xpEarned,
+            goldEarned: existingAttempt.goldEarned,
+            badgeEarned: existingAttempt.badgeEarned,
+          }
+        : null,
+    };
+  }
+
+  /**
+   * Start a quiz attempt
+   */
+  async startQuiz(quizId: string, userId: string) {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: quizId },
+      include: { questions: true },
+    });
+
+    if (!quiz) {
+      throw new NotFoundException("Quiz not found");
+    }
+
+    if (!quiz.isActive) {
+      throw new BadRequestException("Quiz is not active");
     }
 
     // Check if already attempted
@@ -214,6 +243,7 @@ export class QuizService {
       attemptId: attempt.id,
       quiz: {
         id: quiz.id,
+        slug: quiz.slug,
         title: quiz.title,
         timePerQuestion: quiz.timePerQuestion,
         totalQuestions: quiz.questions.length,
@@ -244,9 +274,7 @@ export class QuizService {
     // Get quiz with questions
     const quiz = await this.prisma.quiz.findUnique({
       where: { id: quizId },
-      include: {
-        questions: true,
-      },
+      include: { questions: true },
     });
 
     if (!quiz) {
@@ -256,10 +284,9 @@ export class QuizService {
     // Check time limit (optional: total time = questions * timePerQuestion)
     const maxDuration = quiz.questions.length * quiz.timePerQuestion * 1000; // ms
     const elapsed = Date.now() - attempt.startedAt.getTime();
-    
+
     if (elapsed > maxDuration + 30000) {
       // 30s grace period
-      // Mark as expired
       await this.prisma.quizAttempt.update({
         where: { id: attempt.id },
         data: { status: "EXPIRED", completedAt: new Date() },
@@ -316,19 +343,54 @@ export class QuizService {
 
     // Calculate score (percentage)
     const score = Math.round((correctCount / quiz.questions.length) * 100);
+    const isPerfect = correctCount === quiz.questions.length;
 
     // Calculate rewards
-    const xpEarned = Math.round((score / 100) * quiz.rewardXp);
-    const goldEarned = score === 100 ? quiz.rewardGold : 0; // Gold only for perfect score
+    const xpEarned = Math.round((correctCount / quiz.questions.length) * quiz.rewardXp);
+    const goldEarned = isPerfect ? quiz.rewardGold : 0; // Gold only for perfect score
+
+    // Badge award for perfect score
+    let badgeEarned: string | null = null;
+    if (isPerfect && quiz.rewardBadgeSlug) {
+      // Check if badge exists
+      const badge = await this.prisma.badge.findUnique({
+        where: { slug: quiz.rewardBadgeSlug },
+      });
+
+      if (badge) {
+        // Check if user already has this badge
+        const existingBadge = await this.prisma.userBadge.findUnique({
+          where: {
+            userId_badgeId: { userId, badgeId: badge.id },
+          },
+        });
+
+        if (!existingBadge) {
+          // Award badge
+          await this.prisma.userBadge.create({
+            data: {
+              userId,
+              badgeId: badge.id,
+              status: "CLAIMED",
+              claimedAt: new Date(),
+              proof: `Quiz: ${quiz.slug} - Perfect Score`,
+            },
+          });
+          badgeEarned = quiz.rewardBadgeSlug;
+          this.logger.log(`Badge "${quiz.rewardBadgeSlug}" awarded to user ${userId}`);
+        }
+      }
+    }
 
     // Update attempt
-    const completedAttempt = await this.prisma.quizAttempt.update({
+    await this.prisma.quizAttempt.update({
       where: { id: attempt.id },
       data: {
         score,
         correctAnswers: correctCount,
         xpEarned,
         goldEarned,
+        badgeEarned,
         status: "COMPLETED",
         completedAt: new Date(),
       },
@@ -346,7 +408,7 @@ export class QuizService {
     }
 
     this.logger.log(
-      `Quiz completed: ${attempt.id} - Score: ${score}%, XP: ${xpEarned}, Gold: ${goldEarned}`
+      `Quiz completed: ${attempt.id} - Score: ${score}%, XP: ${xpEarned}, Gold: ${goldEarned}, Badge: ${badgeEarned || "none"}`
     );
 
     return {
@@ -357,17 +419,17 @@ export class QuizService {
         totalQuestions: quiz.questions.length,
         xpEarned,
         goldEarned,
-        isPerfect: score === 100,
+        badgeEarned,
+        isPerfect,
       },
       answers: answerResults,
-      message:
-        score === 100
-          ? "🎉 Perfect score! Amazing!"
-          : score >= 80
-          ? "🌟 Great job!"
-          : score >= 60
-          ? "👍 Good effort!"
-          : "Keep learning and try again next event!",
+      message: isPerfect
+        ? `🎉 Perfect score! ${badgeEarned ? `You earned the "${badgeEarned}" badge!` : "Amazing!"}`
+        : score >= 80
+        ? "🌟 Great job!"
+        : score >= 60
+        ? "👍 Good effort!"
+        : "Keep learning and try again!",
     };
   }
 
@@ -381,13 +443,10 @@ export class QuizService {
         quiz: {
           select: {
             id: true,
+            slug: true,
             title: true,
-            event: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
+            category: true,
+            difficulty: true,
           },
         },
       },
@@ -398,29 +457,35 @@ export class QuizService {
       attempts: attempts.map((a) => ({
         id: a.id,
         quizId: a.quizId,
+        quizSlug: a.quiz.slug,
         quizTitle: a.quiz.title,
-        eventName: a.quiz.event.name,
+        category: a.quiz.category,
+        difficulty: a.quiz.difficulty,
         score: a.score,
         correctAnswers: a.correctAnswers,
         totalQuestions: a.totalQuestions,
         xpEarned: a.xpEarned,
         goldEarned: a.goldEarned,
+        badgeEarned: a.badgeEarned,
         status: a.status,
         startedAt: a.startedAt,
         completedAt: a.completedAt,
       })),
       totalAttempts: attempts.length,
+      completedCount: attempts.filter((a) => a.status === "COMPLETED").length,
+      perfectCount: attempts.filter((a) => a.score === 100).length,
       averageScore:
         attempts.length > 0
           ? Math.round(
-              attempts.reduce((sum, a) => sum + a.score, 0) / attempts.length
+              attempts.filter((a) => a.status === "COMPLETED").reduce((sum, a) => sum + a.score, 0) /
+                Math.max(attempts.filter((a) => a.status === "COMPLETED").length, 1)
             )
           : 0,
     };
   }
 
   /**
-   * Get quiz leaderboard for an event
+   * Get quiz leaderboard
    */
   async getQuizLeaderboard(quizId: string, limit = 10) {
     const attempts = await this.prisma.quizAttempt.findMany({
@@ -450,6 +515,7 @@ export class QuizService {
         score: a.score,
         correctAnswers: a.correctAnswers,
         totalQuestions: a.totalQuestions,
+        badgeEarned: a.badgeEarned,
         completedAt: a.completedAt,
       })),
     };
@@ -461,14 +527,6 @@ export class QuizService {
   async getAllQuizzes() {
     const quizzes = await this.prisma.quiz.findMany({
       include: {
-        event: {
-          select: {
-            id: true,
-            name: true,
-            startTime: true,
-            endTime: true,
-          },
-        },
         _count: {
           select: {
             questions: true,
@@ -482,13 +540,17 @@ export class QuizService {
     return {
       quizzes: quizzes.map((q) => ({
         id: q.id,
+        slug: q.slug,
         title: q.title,
         description: q.description,
+        imageUrl: q.imageUrl,
+        category: q.category,
+        difficulty: q.difficulty,
         timePerQuestion: q.timePerQuestion,
         rewardXp: q.rewardXp,
         rewardGold: q.rewardGold,
+        rewardBadgeSlug: q.rewardBadgeSlug,
         isActive: q.isActive,
-        event: q.event,
         questionCount: q._count.questions,
         attemptCount: q._count.attempts,
         createdAt: q.createdAt,
@@ -496,4 +558,3 @@ export class QuizService {
     };
   }
 }
-
