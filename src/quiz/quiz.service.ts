@@ -21,9 +21,8 @@ export class QuizService {
    */
   async createQuiz(dto: CreateQuizDto) {
     // Check if slug already exists
-    const where: Prisma.QuizWhereUniqueInput = { slug: dto.slug };
-    const existing = await this.prisma.quiz.findUnique({
-      where,
+    const existing = await this.prisma.quiz.findFirst({
+      where: { slug: dto.slug },
     });
 
     if (existing) {
@@ -141,9 +140,8 @@ export class QuizService {
    * Get quiz by slug (for users to play)
    */
   async getQuizBySlug(slug: string, userId: string) {
-    const where: Prisma.QuizWhereUniqueInput = { slug };
-    const quiz = await this.prisma.quiz.findUnique({
-      where,
+    const quiz = await this.prisma.quiz.findFirst({
+      where: { slug },
       include: {
         questions: {
           orderBy: { orderIndex: "asc" },
