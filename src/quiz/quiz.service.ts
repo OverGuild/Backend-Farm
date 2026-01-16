@@ -8,6 +8,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateQuizDto } from "./dto/create-quiz.dto";
 import { SubmitAnswerDto } from "./dto/submit-answer.dto";
+import { Prisma } from "@prisma/client";
 
 @Injectable()
 export class QuizService {
@@ -29,31 +30,33 @@ export class QuizService {
     }
 
     // Create quiz with questions
-    const quiz = await this.prisma.quiz.create({
-      data: {
-        slug: dto.slug,
-        title: dto.title,
-        description: dto.description,
-        imageUrl: dto.imageUrl,
-        category: dto.category || "GENERAL",
-        difficulty: dto.difficulty || "EASY",
-        timePerQuestion: dto.timePerQuestion || 60,
-        rewardXp: dto.rewardXp || 10,
-        rewardGold: dto.rewardGold || 0,
-        rewardBadgeSlug: dto.rewardBadgeSlug,
-        isActive: dto.isActive ?? true,
-        questions: {
-          create: dto.questions.map((q, index) => ({
-            question: q.question,
-            optionA: q.optionA,
-            optionB: q.optionB,
-            optionC: q.optionC,
-            optionD: q.optionD,
-            correctAnswer: q.correctAnswer,
-            orderIndex: index,
-          })),
-        },
+    const data: Prisma.QuizCreateInput = {
+      slug: dto.slug,
+      title: dto.title,
+      description: dto.description,
+      imageUrl: dto.imageUrl,
+      category: dto.category || "GENERAL",
+      difficulty: dto.difficulty || "EASY",
+      timePerQuestion: dto.timePerQuestion || 60,
+      rewardXp: dto.rewardXp || 10,
+      rewardGold: dto.rewardGold || 0,
+      rewardBadgeSlug: dto.rewardBadgeSlug,
+      isActive: dto.isActive ?? true,
+      questions: {
+        create: dto.questions.map((q, index) => ({
+          question: q.question,
+          optionA: q.optionA,
+          optionB: q.optionB,
+          optionC: q.optionC,
+          optionD: q.optionD,
+          correctAnswer: q.correctAnswer,
+          orderIndex: index,
+        })),
       },
+    };
+
+    const quiz = await this.prisma.quiz.create({
+      data,
       include: {
         questions: {
           orderBy: { orderIndex: "asc" },
