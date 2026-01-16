@@ -1,7 +1,7 @@
 # ============================================
 # Stage 1: Base & Dependencies
 # ============================================
-FROM node:20-alpine AS base
+FROM node:22.11.0 AS base
 
 # Install pnpm
 ENV PNPM_HOME="/pnpm"
@@ -39,7 +39,7 @@ RUN pnpm prune --prod
 # ============================================
 # Stage 3: Production Runner
 # ============================================
-FROM node:20-alpine AS runner
+FROM node:22.11.0 AS runner
 
 WORKDIR /app
 
