@@ -6,7 +6,8 @@ FROM node:22.11.0 AS base
 # Install pnpm
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+# Install pnpm independent of corepack to avoid signature issues
+RUN npm install -g pnpm@latest
 
 WORKDIR /app
 
