@@ -13,7 +13,7 @@ import { SubmitAnswerDto } from "./dto/submit-answer.dto";
 export class QuizService {
   private readonly logger = new Logger(QuizService.name);
 
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly prisma: PrismaClient) { }
 
   /**
    * Create a new quiz (Admin only)
@@ -104,6 +104,8 @@ export class QuizService {
     return {
       quizzes: quizzes.map((q) => {
         const attempt = attemptMap.get(q.id);
+        const isCompleted = attempt?.status === "COMPLETED";
+
         return {
           id: q.id,
           slug: q.slug,
@@ -118,12 +120,13 @@ export class QuizService {
           rewardGold: q.rewardGold,
           rewardBadgeSlug: q.rewardBadgeSlug,
           // User-specific status
+          isCompleted,
           userStatus: attempt
             ? {
-                completed: attempt.status === "COMPLETED",
-                score: attempt.score,
-                badgeEarned: attempt.badgeEarned,
-              }
+              completed: isCompleted,
+              score: attempt.score,
+              badgeEarned: attempt.badgeEarned,
+            }
             : null,
         };
       }),
@@ -186,14 +189,14 @@ export class QuizService {
       hasAttempted: !!existingAttempt,
       attempt: existingAttempt
         ? {
-            status: existingAttempt.status,
-            score: existingAttempt.score,
-            correctAnswers: existingAttempt.correctAnswers,
-            totalQuestions: existingAttempt.totalQuestions,
-            xpEarned: existingAttempt.xpEarned,
-            goldEarned: existingAttempt.goldEarned,
-            badgeEarned: existingAttempt.badgeEarned,
-          }
+          status: existingAttempt.status,
+          score: existingAttempt.score,
+          correctAnswers: existingAttempt.correctAnswers,
+          totalQuestions: existingAttempt.totalQuestions,
+          xpEarned: existingAttempt.xpEarned,
+          goldEarned: existingAttempt.goldEarned,
+          badgeEarned: existingAttempt.badgeEarned,
+        }
         : null,
     };
   }
@@ -342,12 +345,19 @@ export class QuizService {
     }
 
     // Calculate score (percentage)
-    const score = Math.round((correctCount / quiz.questions.length) * 100);
-    const isPerfect = correctCount === quiz.questions.length;
+    const totalQuestions = quiz.questions.length;
+    const score = Math.round((correctCount / totalQuestions) * 100);
+    const isPerfect = correctCount === totalQuestions;
+    const isPassed = score >= 60;
 
     // Calculate rewards
-    const xpEarned = Math.round((correctCount / quiz.questions.length) * quiz.rewardXp);
-    const goldEarned = isPerfect ? quiz.rewardGold : 0; // Gold only for perfect score
+    // Only award XP if passed (>= 60%)
+    const xpEarned = isPassed
+      ? Math.round((correctCount / totalQuestions) * quiz.rewardXp)
+      : 0;
+
+    // Only award Gold if perfect
+    const goldEarned = isPerfect ? quiz.rewardGold : 0;
 
     // Badge award for perfect score
     let badgeEarned: string | null = null;
@@ -416,20 +426,20 @@ export class QuizService {
       result: {
         score,
         correctAnswers: correctCount,
-        totalQuestions: quiz.questions.length,
+        totalQuestions,
         xpEarned,
         goldEarned,
         badgeEarned,
         isPerfect,
+        isPassed,
       },
       answers: answerResults,
       message: isPerfect
-        ? `🎉 Perfect score! ${badgeEarned ? `You earned the "${badgeEarned}" badge!` : "Amazing!"}`
-        : score >= 80
-        ? "🌟 Great job!"
-        : score >= 60
-        ? "👍 Good effort!"
-        : "Keep learning and try again!",
+        ? `🎉 Perfect score! ${badgeEarned ? `You earned the "${badgeEarned}" badge!` : "Amazing!"
+        }`
+        : isPassed
+          ? "🌟 Great job! You passed!"
+          : "Keep learning and try again!",
     };
   }
 
@@ -477,9 +487,9 @@ export class QuizService {
       averageScore:
         attempts.length > 0
           ? Math.round(
-              attempts.filter((a) => a.status === "COMPLETED").reduce((sum, a) => sum + a.score, 0) /
-                Math.max(attempts.filter((a) => a.status === "COMPLETED").length, 1)
-            )
+            attempts.filter((a) => a.status === "COMPLETED").reduce((sum, a) => sum + a.score, 0) /
+            Math.max(attempts.filter((a) => a.status === "COMPLETED").length, 1)
+          )
           : 0,
     };
   }
