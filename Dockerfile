@@ -28,11 +28,13 @@ RUN pnpm install --frozen-lockfile
 # Copy source code
 COPY . .
 
-# Generate Prisma client
+# Generate Prisma client (Explicitly ensure we have the schema)
+COPY prisma ./prisma/
 RUN npx prisma generate
 
 # Build the application
-RUN pnpm run build
+# Use nest build directly to avoid redundant prisma generate hook in package.json
+RUN npx nest build
 
 # Prune dev dependencies, keeping prod deps and generated artifacts
 RUN pnpm prune --prod
