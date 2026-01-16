@@ -5,7 +5,7 @@ import {
   ConflictException,
   Logger,
 } from "@nestjs/common";
-import { PrismaClient } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
 import { CreateQuizDto } from "./dto/create-quiz.dto";
 import { SubmitAnswerDto } from "./dto/submit-answer.dto";
 
@@ -13,7 +13,7 @@ import { SubmitAnswerDto } from "./dto/submit-answer.dto";
 export class QuizService {
   private readonly logger = new Logger(QuizService.name);
 
-  constructor(private readonly prisma: PrismaClient) { }
+  constructor(private readonly prisma: PrismaService) { }
 
   /**
    * Create a new quiz (Admin only)
