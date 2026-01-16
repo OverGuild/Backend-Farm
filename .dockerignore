@@ -5,6 +5,7 @@ yarn-error.log
 
 # Build output
 dist
+build
 
 # Git
 .git
@@ -47,3 +48,9 @@ Thumbs.db
 # Temporary files
 tmp
 temp
+
+# Prisma
+prisma/migrations_backup*
+
+# Build artifacts
+*.tsbuildinfo

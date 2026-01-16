@@ -11,7 +11,6 @@ RUN corepack enable
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml ./
-COPY prisma ./prisma/
 
 # Install dependencies (frozen lockfile for speed & consistency)
 FROM base AS deps
@@ -27,6 +26,9 @@ RUN pnpm install --frozen-lockfile
 
 # Copy source code
 COPY . .
+
+# Remove any local build artifacts that might conflict
+RUN rm -f tsconfig.tsbuildinfo
 
 # Build the application
 RUN npm run build
