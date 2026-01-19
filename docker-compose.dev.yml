@@ -29,7 +29,7 @@ services:
       - REDIS_HOST=redis-dev
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
-    command: sh -c "npx prisma db push --accept-data-loss && node dist/main"
+      - HOME=/app
     depends_on:
       redis-dev:
         condition: service_healthy
