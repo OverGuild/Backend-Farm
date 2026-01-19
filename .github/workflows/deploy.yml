@@ -1,13 +1,13 @@
-name: Deploy Direct
+name: Deploy Production (Main)
 
 on:
   push:
-    branches: [ "main", "dev" ]
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
   deploy:
-    name: Deploy to EC2
+    name: Deploy to Production (overguild.com)
     runs-on: ubuntu-latest
     environment: production
 
@@ -18,7 +18,6 @@ jobs:
       - name: Create .env file
         run: |
           echo "${{ secrets.ENV_FILE }}" > .env
-          # Verify .env was created (don't cat it for security)
           if [ -f .env ]; then echo "✅ .env file created"; else echo "❌ .env creation failed"; exit 1; fi
 
       - name: Sync files to Server
@@ -30,10 +29,9 @@ jobs:
           port: 22
           source: "."
           target: "~/backend-farm"
-          # Exclude heavy/unnecessary folders
           rm: false
           strip_components: 0
-          exclude: "node_modules,dist,.git,.github,coverage"
+          overwrite: true
 
       - name: Execute Deployment Script
         uses: appleboy/ssh-action@v1.0.3
@@ -45,8 +43,9 @@ jobs:
           script: |
             cd ~/backend-farm
             chmod +x deploy.sh
-            
-            echo "🚀 Starting Deployment on EC2..."
+
+            echo "🚀 Starting PRODUCTION Deployment..."
             ./deploy.sh
-            
-            echo "✅ Deployment finished."
+
+            echo "✅ Production deployment finished."
+            echo "🌐 URL: https://overguild.com"
