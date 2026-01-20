@@ -46,10 +46,10 @@ jobs:
           port: 22
           script: |
             cd ~/backend-farm-dev
-            chmod +x deploy-dev.sh
+            chmod +x deploy.sh
 
             echo "🚀 Starting DEV Deployment..."
-            ./deploy-dev.sh
+            ./deploy.sh dev
 
             echo "✅ Dev deployment finished."
             echo "🌐 URL: https://dev.overguild.com"

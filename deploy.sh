@@ -1,15 +1,51 @@
 #!/bin/bash
 set -e
 
-# Colors
-GREEN='\033[0;32m'
+# Usage: ./deploy.sh [prod|dev]
+ENVIRONMENT=$1
+
+if [ -z "$ENVIRONMENT" ]; then
+    ENVIRONMENT="prod" # Default to prod if no argument provided
+fi
+
+if [ "$ENVIRONMENT" != "prod" ] && [ "$ENVIRONMENT" != "dev" ]; then
+    echo "❌ Error: Invalid environment specified. Use 'prod' or 'dev'."
+    exit 1
+fi
+
+# Configuration Variables
+if [ "$ENVIRONMENT" == "prod" ]; then
+    DOMAIN="overguild.com"
+    WWW_DOMAIN="www.overguild.com"
+    DOCKER_COMPOSE_FILE="docker-compose.prod.yml"
+    ENV_FILE=".env"
+    NGINX_CONF="nginx-app.conf"
+    NGINX_SITE_NAME="overguild"
+    PORT="3000"
+    COLOR='\033[0;32m' # Green
+    NAME_DISPLAY="PRODUCTION"
+    CERTBOT_DOMAINS="-d $DOMAIN -d $WWW_DOMAIN"
+else
+    DOMAIN="dev.overguild.com"
+    WWW_DOMAIN="" # No www for dev usually
+    DOCKER_COMPOSE_FILE="docker-compose.dev.yml"
+    ENV_FILE=".env.dev"
+    NGINX_CONF="nginx-dev.conf"
+    NGINX_SITE_NAME="overguild-dev"
+    PORT="3001"
+    COLOR='\033[1;33m' # Yellow
+    NAME_DISPLAY="DEVELOPMENT"
+    CERTBOT_DOMAINS="-d $DOMAIN"
+fi
+
 NC='\033[0m'
 
-echo -e "${GREEN}🚀 Starting OverGuild Backend Deployment...${NC}"
+echo -e "${COLOR}🚀 Starting OverGuild $NAME_DISPLAY Backend Deployment...${NC}"
+echo -e "${COLOR}📍 Domain: $DOMAIN | Port: $PORT${NC}"
 
 # 1. Install Docker & Docker Compose (if not present)
 if ! command -v docker &> /dev/null; then
-    echo -e "${GREEN}📦 Installing Docker...${NC}"
+    echo -e "${COLOR}📦 Installing Docker...${NC}"
     sudo apt-get update
     sudo apt-get install -y ca-certificates curl gnupg
     sudo install -m 0755 -d /etc/apt/keyrings
@@ -22,52 +58,60 @@ if ! command -v docker &> /dev/null; then
     sudo apt-get update
     sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 else
-    echo -e "${GREEN}✅ Docker is already installed.${NC}"
+    echo -e "${COLOR}✅ Docker is already installed.${NC}"
 fi
 
 # 2. Install Nginx & Certbot
 if ! command -v nginx &> /dev/null; then
-    echo -e "${GREEN}📦 Installing Nginx & Certbot...${NC}"
+    echo -e "${COLOR}📦 Installing Nginx & Certbot...${NC}"
     sudo apt-get update
     sudo apt-get install -y nginx certbot python3-certbot-nginx
 else
-    echo -e "${GREEN}✅ Nginx is already installed.${NC}"
+    echo -e "${COLOR}✅ Nginx is already installed.${NC}"
 fi
 
 # 3. Configure Nginx
-echo -e "${GREEN}🔧 Configuring Nginx...${NC}"
-sudo cp nginx-app.conf /etc/nginx/sites-available/overguild
-sudo ln -sf /etc/nginx/sites-available/overguild /etc/nginx/sites-enabled/
-# Remove default if it exists
-sudo rm -f /etc/nginx/sites-enabled/default
+echo -e "${COLOR}🔧 Configuring Nginx for $DOMAIN...${NC}"
+sudo cp $NGINX_CONF /etc/nginx/sites-available/$NGINX_SITE_NAME
+sudo ln -sf /etc/nginx/sites-available/$NGINX_SITE_NAME /etc/nginx/sites-enabled/
+# Remove default if it exists (only on fresh install, careful not to delete other sites)
+if [ -f /etc/nginx/sites-enabled/default ]; then
+    sudo rm -f /etc/nginx/sites-enabled/default
+fi
 sudo nginx -t
 sudo systemctl reload nginx
 
 # 4. Start Application with Docker Compose
-echo -e "${GREEN}🐳 Starting Application Containers...${NC}"
+echo -e "${COLOR}🐳 Starting Application Containers ($ENVIRONMENT)...${NC}"
 
 # Check for .env file
-if [ ! -f .env ]; then
-    echo -e "\033[0;31m❌ Error: .env file not found! Please ensure it is uploaded.\033[0m"
-    exit 1
+if [ ! -f $ENV_FILE ]; then
+    # Special handling for dev: if .env.dev missing, try to cp .env
+    if [ "$ENVIRONMENT" == "dev" ] && [ -f .env ]; then
+        echo -e "${COLOR}⚠️  Using .env file (no .env.dev found)${NC}"
+        cp .env .env.dev
+    else
+        echo -e "\033[0;31m❌ Error: $ENV_FILE file not found! Please ensure it is uploaded.\033[0m"
+        exit 1
+    fi
 fi
 
-# Pull latest if using remote image (here we build local)
-# docker compose -f docker-compose.ec2.yml pull
-DOCKER_BUILDKIT=1 docker compose -f docker-compose.ec2.yml up -d --build
+# Build and start containers
+# We use --env-file to ensure the correct env vars are loaded by compose
+DOCKER_COMPOSE_CMD="docker compose -f $DOCKER_COMPOSE_FILE --env-file $ENV_FILE"
 
-# 5. SSL Certificate (Interactive if first time)
-echo -e "${GREEN}🔒 Checking SSL Certificate...${NC}"
-if [ ! -d "/etc/letsencrypt/live/overguild.com" ]; then
-    echo -e "${GREEN}✨ Obtaining SSL Certificate for overguild.com...${NC}"
-    # Run certbot non-interactively if email provided, else interactive
-    # Assuming user runs this manually or we use --register-unsafely-without-email for automation test
-    # Ideally: sudo certbot --nginx -d overguild.com -d www.overguild.com
-    echo "⚠️  Please run 'sudo certbot --nginx -d overguild.com -d www.overguild.com' manually to finish SSL setup if not done."
+# Build explicitly to ensure latest code is used (since we are not pushing images to registry in this workflow yet)
+DOCKER_BUILDKIT=1 $DOCKER_COMPOSE_CMD up -d --build
+
+# 5. SSL Certificate
+echo -e "${COLOR}🔒 Checking SSL Certificate for $DOMAIN...${NC}"
+if [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
+    echo -e "${COLOR}✨ Obtaining SSL Certificate for $DOMAIN...${NC}"
+    echo "⚠️  Please run 'sudo certbot --nginx $CERTBOT_DOMAINS' manually to finish SSL setup if not done."
 else
-    echo -e "${GREEN}✅ SSL Certificate exists.${NC}"
+    echo -e "${COLOR}✅ SSL Certificate exists.${NC}"
 fi
 
-echo -e "${GREEN}✅ Deployment Complete!${NC}"
-echo -e "Web: https://overguild.com"
-echo -e "WSS: wss://overguild.com/game"
+echo -e "${COLOR}✅ $NAME_DISPLAY Deployment Complete!${NC}"
+echo -e "Web: https://$DOMAIN"
+echo -e "WSS: wss://$DOMAIN/game"
