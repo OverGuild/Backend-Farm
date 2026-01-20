@@ -1,10 +1,12 @@
 version: '3.8'
 
-# Production docker-compose that pulls pre-built images from GHCR
-# Usage: docker compose -f docker-compose.prod.yml up -d
+# Production docker-compose
+# Usage: docker compose -f docker-compose.prod.yml --env-file .env up -d --build
 
 x-app-common: &app-common
-  image: ghcr.io/fundx-ogx/backend-farm:dev
+  build:
+    context: .
+    dockerfile: Dockerfile
   restart: unless-stopped
   environment:
     - NODE_ENV=production

@@ -45,7 +45,7 @@ jobs:
             chmod +x deploy.sh
 
             echo "🚀 Starting PRODUCTION Deployment..."
-            ./deploy.sh
+            ./deploy.sh prod
 
             echo "✅ Production deployment finished."
             echo "🌐 URL: https://overguild.com"
