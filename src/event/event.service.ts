@@ -1,20 +1,112 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
-import { CheckInDto } from './dto/check-in.dto';
-import { CreateEventDto } from './dto/create-event.dto';
-import { FundxEvent } from './fundx-api.client';
-import { MissionService } from '../mission/mission.service';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+  Inject,
+  forwardRef,
+} from "@nestjs/common";
+import { PrismaClient } from "@prisma/client";
+import { CheckInDto } from "./dto/check-in.dto";
+import { CreateEventDto } from "./dto/create-event.dto";
+import { OfflineCheckInDto } from "./dto/offline-check-in.dto";
+import { FundxEvent } from "./fundx-api.client";
+import { MissionService } from "../mission/mission.service";
 
 @Injectable()
 export class EventService {
   private readonly logger = new Logger(EventService.name);
 
+  // Offline meetup reward box drop rates (matching image spec)
+  private readonly OFFLINE_REWARD_TABLE = [
+    {
+      itemType: "SEED_TREE",
+      amount: 1,
+      probability: 3,
+      name: "SEED (Hạt Giống)",
+      icon: "🌳",
+    },
+    {
+      itemType: "FERTILIZER_RARE",
+      amount: 1,
+      probability: 5,
+      name: "Thuốc Tăng Trưởng Trung Cấp",
+      icon: "💊",
+    },
+    {
+      itemType: "SEED_MUSHROOM",
+      amount: 2,
+      probability: 10,
+      name: "Bào Tử Nấm x2",
+      icon: "🍄🍄",
+    },
+    {
+      itemType: "SEED_MUSHROOM",
+      amount: 1,
+      probability: 15,
+      name: "Bào Tử Nấm x1",
+      icon: "🍄",
+    },
+    {
+      itemType: "SEED_ALGAE",
+      amount: 3,
+      probability: 20,
+      name: "Mầm Tảo x3",
+      icon: "🌿🌿🌿",
+    },
+    {
+      itemType: "GEM",
+      amount: 50,
+      probability: 12,
+      name: "Gem x50",
+      icon: "💎",
+    },
+    {
+      itemType: "GOLD",
+      amount: 300,
+      probability: 35,
+      name: "Vàng x300",
+      icon: "🪙",
+    },
+  ];
+
+  // Valid offline check-in codes (can be moved to database later)
+  private readonly VALID_CODES = new Map<
+    string,
+    { eventName: string; expiresAt: Date }
+  >([
+    [
+      "BANGKOK2025",
+      {
+        eventName: "OverGuild Bangkok Meetup",
+        expiresAt: new Date("2025-12-31"),
+      },
+    ],
+    [
+      "SAIGON2025",
+      {
+        eventName: "OverGuild Saigon Meetup",
+        expiresAt: new Date("2025-12-31"),
+      },
+    ],
+    [
+      "HANOI2025",
+      {
+        eventName: "OverGuild Hanoi Meetup",
+        expiresAt: new Date("2025-12-31"),
+      },
+    ],
+    [
+      "TESTCODE",
+      { eventName: "Test Event", expiresAt: new Date("2030-12-31") },
+    ],
+  ]);
+
   constructor(
     private readonly prisma: PrismaClient,
-    // Giữ FundxApiClient cho tương lai nếu cần sync với FundX, hiện tại không dùng
     @Inject(forwardRef(() => MissionService))
-    private readonly missionService: MissionService,
-  ) {}
+    private readonly missionService: MissionService
+  ) { }
 
   /**
    * Check if external FundX event is currently active (legacy helper)
@@ -35,11 +127,12 @@ export class EventService {
         location: dto.location,
         startTime: new Date(dto.startTime),
         endTime: new Date(dto.endTime),
+        creatorWallet: creatorWallet.toLowerCase(),
       },
     });
 
     this.logger.log(
-      `Created local event "${event.name}" (${event.id}) by wallet ${creatorWallet.toLowerCase()}`,
+      `Created local event "${event.name}" (${event.id}) by wallet ${creatorWallet.toLowerCase()}`
     );
 
     return {
@@ -68,7 +161,7 @@ export class EventService {
     const now = new Date();
     if (now > event.endTime) {
       throw new BadRequestException(
-        `Event "${event.name}" has ended. Event ended at: ${event.endTime.toISOString()}`,
+        `Event "${event.name}" has ended. Event ended at: ${event.endTime.toISOString()}`
       );
     }
 
@@ -94,22 +187,28 @@ export class EventService {
     }
 
     // Reward: Add 3 SEED_COMMON to inventory
-    const seedReward = await this.prisma.inventoryItem.upsert({
+    const existingSeedItem = await this.prisma.inventoryItem.findUnique({
       where: {
-        userId_itemType: {
+        userId_itemType_location: {
           userId,
-          itemType: 'SEED_COMMON',
+          itemType: "SEED_ALGAE",
+          location: "STORAGE",
         },
       },
-      create: {
-        userId,
-        itemType: 'SEED_COMMON',
-        amount: 3,
-      },
-      update: {
-        amount: { increment: 3 },
-      },
     });
+
+    const seedReward = existingSeedItem
+      ? await this.prisma.inventoryItem.update({
+        where: { id: existingSeedItem.id },
+        data: { amount: { increment: 3 } },
+      })
+      : await this.prisma.inventoryItem.create({
+        data: {
+          userId,
+          itemType: "SEED_ALGAE",
+          amount: 3,
+        },
+      });
 
     // Mark check-in (to prevent duplicates)
     await this.prisma.inventoryItem.create({
@@ -121,7 +220,7 @@ export class EventService {
     });
 
     this.logger.log(
-      `User ${userId} checked in to "${event.name}" (${eventId}), received 3 seeds`,
+      `User ${userId} checked in to "${event.name}" (${eventId}), received 3 seeds`
     );
 
     // Track mission progress
@@ -143,14 +242,155 @@ export class EventService {
         endTime: event.endTime,
       },
       reward: {
-        itemType: 'SEED_COMMON',
+        itemType: "SEED_ALGAE",
         amount: 3,
         totalAmount: seedReward.amount,
       },
     };
   }
 
-  async getActiveEvents() {
+  /**
+   * ✅ NEW: Offline check-in with code only (no event ID required)
+   * Returns reward box with random items based on drop rates
+   */
+  async offlineCheckIn(userId: string, dto: OfflineCheckInDto) {
+    const { code } = dto;
+    const upperCode = code.toUpperCase();
+
+    // Validate code
+    const codeData = this.VALID_CODES.get(upperCode);
+    if (!codeData) {
+      throw new BadRequestException(
+        `Invalid check-in code. Please check with event organizer.`
+      );
+    }
+
+    // Check if code is expired
+    const now = new Date();
+    if (now > codeData.expiresAt) {
+      throw new BadRequestException(
+        `This check-in code has expired on ${codeData.expiresAt.toISOString()}`
+      );
+    }
+
+    // Check if user already used this code
+    const existingCheckIn = await this.prisma.inventoryItem.findFirst({
+      where: {
+        userId,
+        itemType: `OFFLINE_CHECKIN_${upperCode}`,
+      },
+    });
+
+    if (existingCheckIn) {
+      throw new BadRequestException(
+        `You have already checked in with this code. Each code can only be used once.`
+      );
+    }
+
+    // Roll reward from drop table
+    const reward = this.rollOfflineReward();
+
+    // Give reward to user
+    const existingRewardItem = await this.prisma.inventoryItem.findUnique({
+      where: {
+        userId_itemType_location: {
+          userId,
+          itemType: reward.itemType,
+          location: "STORAGE",
+        },
+      },
+    });
+
+    if (existingRewardItem) {
+      await this.prisma.inventoryItem.update({
+        where: { id: existingRewardItem.id },
+        data: { amount: { increment: reward.amount } },
+      });
+    } else {
+      await this.prisma.inventoryItem.create({
+        data: {
+          userId,
+          itemType: reward.itemType,
+          amount: reward.amount,
+        },
+      });
+    }
+
+    // Mark code as used
+    await this.prisma.inventoryItem.create({
+      data: {
+        userId,
+        itemType: `OFFLINE_CHECKIN_${upperCode}`,
+        amount: 1,
+      },
+    });
+
+    this.logger.log(
+      `User ${userId} offline check-in with code ${upperCode} (${codeData.eventName}), got: ${reward.amount}x ${reward.itemType}`
+    );
+
+    // Track mission progress
+    try {
+      await this.missionService.trackEventCheckIn(userId, new Date());
+    } catch (error) {
+      this.logger.error(`Failed to update mission progress: ${error.message}`);
+    }
+
+    return {
+      success: true,
+      event: {
+        name: codeData.eventName,
+        code: upperCode,
+      },
+      reward: {
+        itemType: reward.itemType,
+        itemName: reward.name,
+        amount: reward.amount,
+        icon: reward.icon,
+        probability: reward.probability,
+      },
+      message: `🎉 Check-in successful! You got ${reward.icon} ${reward.amount}x ${reward.name}!`,
+    };
+  }
+
+  /**
+   * Weighted random selection for offline rewards
+   */
+  private rollOfflineReward() {
+    const roll = Math.random() * 100;
+    let cumulative = 0;
+
+    for (const item of this.OFFLINE_REWARD_TABLE) {
+      cumulative += item.probability;
+      if (roll < cumulative) {
+        return item;
+      }
+    }
+
+    // Fallback
+    return this.OFFLINE_REWARD_TABLE[this.OFFLINE_REWARD_TABLE.length - 1];
+  }
+
+  /**
+   * Get offline reward drop rates
+   */
+  getOfflineRewardRates() {
+    return {
+      dropRates: this.OFFLINE_REWARD_TABLE.map((item) => ({
+        itemName: item.name,
+        itemType: item.itemType,
+        amount: item.amount,
+        probability: `${item.probability}%`,
+        icon: item.icon,
+      })),
+      totalProbability: this.OFFLINE_REWARD_TABLE.reduce(
+        (sum, item) => sum + item.probability,
+        0
+      ),
+    };
+  }
+
+  async getActiveEvents(userId: string) {
     const now = new Date();
     const events = await this.prisma.event.findMany({
       where: {
@@ -159,9 +399,32 @@ export class EventService {
         },
       },
       orderBy: {
-        startTime: 'asc',
+        startTime: "asc",
       },
     });
+
+    // Get list of event IDs
+    const eventIds = events.map(e => e.id);
+
+    // Find all check-in records for this user for these events
+    // itemType format is `EVENT_CHECKIN_${eventId}`
+    const checkIns = await this.prisma.inventoryItem.findMany({
+      where: {
+        userId,
+        itemType: {
+          in: eventIds.map(id => `EVENT_CHECKIN_${id}`),
+        },
+      },
+      select: {
+        itemType: true,
+      },
+    });
+
+    // Create a set of checked-in event IDs for O(1) lookup
+    // Extract eventId from itemType string: "EVENT_CHECKIN_uuid" -> "uuid"
+    const checkedInEventIds = new Set(
+      checkIns.map(item => item.itemType.replace("EVENT_CHECKIN_", ""))
+    );
 
     return events.map((event) => ({
       id: event.id,
@@ -170,6 +433,8 @@ export class EventService {
       location: event.location,
       startTime: event.startTime,
       endTime: event.endTime,
+      isClaimed: checkedInEventIds.has(event.id),
+      status: checkedInEventIds.has(event.id) ? "CLAIMED" : "NOT_CLAIMED",
     }));
   }
 

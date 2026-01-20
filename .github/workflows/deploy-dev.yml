@@ -1,0 +1,55 @@
+name: Deploy Development (Dev)
+
+on:
+  push:
+    branches: [ "dev" ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to Development (dev.overguild.com)
+    runs-on: ubuntu-latest
+    environment: development
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Create .env.dev file
+        run: |
+          echo "${{ secrets.ENV_FILE_DEV }}" > .env.dev
+          # Fallback to ENV_FILE if ENV_FILE_DEV not set
+          if [ ! -s .env.dev ]; then
+            echo "${{ secrets.ENV_FILE }}" > .env.dev
+          fi
+          if [ -f .env.dev ]; then echo "✅ .env.dev file created"; else echo "❌ .env.dev creation failed"; exit 1; fi
+
+      - name: Sync files to Server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          source: "."
+          target: "~/backend-farm-dev"
+          rm: false
+          strip_components: 0
+          overwrite: true
+
+      - name: Execute Deployment Script
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          script: |
+            cd ~/backend-farm-dev
+            chmod +x deploy-dev.sh
+
+            echo "🚀 Starting DEV Deployment..."
+            ./deploy-dev.sh
+
+            echo "✅ Dev deployment finished."
+            echo "🌐 URL: https://dev.overguild.com"

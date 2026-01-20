@@ -1,0 +1,51 @@
+name: Deploy Production (Main)
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to Production (overguild.com)
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Create .env file
+        run: |
+          echo "${{ secrets.ENV_FILE }}" > .env
+          if [ -f .env ]; then echo "✅ .env file created"; else echo "❌ .env creation failed"; exit 1; fi
+
+      - name: Sync files to Server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          source: "."
+          target: "~/backend-farm"
+          rm: false
+          strip_components: 0
+          overwrite: true
+
+      - name: Execute Deployment Script
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          script: |
+            cd ~/backend-farm
+            chmod +x deploy.sh
+
+            echo "🚀 Starting PRODUCTION Deployment..."
+            ./deploy.sh
+
+            echo "✅ Production deployment finished."
+            echo "🌐 URL: https://overguild.com"

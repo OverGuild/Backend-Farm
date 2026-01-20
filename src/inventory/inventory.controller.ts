@@ -7,7 +7,9 @@ import {
   Query,
   UseGuards,
   Param,
+  UseInterceptors,
 } from "@nestjs/common";
+import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -20,54 +22,87 @@ import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { InventoryService } from "./inventory.service";
 import { QueryInventoryDto, ItemCategory } from "./dto/query-inventory.dto";
 import { AddItemDto, RemoveItemDto, TransferItemDto } from "./dto/add-item.dto";
+import { MoveToBackpackDto } from "./dto/move-to-backpack.dto";
+import { MoveToStorageDto } from "./dto/move-to-storage.dto";
 
 @ApiTags("Inventory")
 @Controller("inventory")
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth("JWT-auth")
 export class InventoryController {
-  constructor(private readonly inventoryService: InventoryService) {}
+  constructor(private readonly inventoryService: InventoryService) { }
 
   @Get()
   @ApiOperation({
-    summary: "Get user inventory",
+    summary: "📦 Get user inventory",
     description:
-      "Get complete inventory with optional filtering by category or search term",
+      "Get complete inventory with optional filtering by category or search term.\n\n" +
+      "**Filters:**\n" +
+      "- `category`: SEEDS, FRUITS, FERTILIZERS, EVENT_REWARDS, CONSUMABLES, ALL\n" +
+      "- `search`: Partial match on item type (e.g., 'RARE' finds SEED_RARE, FERTILIZER_RARE)\n\n" +
+      "**Response includes:**\n" +
+      "- Full item list with metadata (name, rarity, icon)\n" +
+      "- Grouped view by category\n" +
+      "- Summary statistics",
   })
-  @ApiQuery({ name: "category", enum: ItemCategory, required: false })
-  @ApiQuery({ name: "search", type: String, required: false })
+  @ApiQuery({
+    name: "category",
+    enum: ItemCategory,
+    required: false,
+    description: "Filter by item category",
+    example: "SEEDS",
+  })
+  @ApiQuery({
+    name: "search",
+    type: String,
+    required: false,
+    description: "Search by item type (partial match)",
+    example: "COMMON",
+  })
   @ApiResponse({
     status: 200,
-    description: "Returns user inventory",
+    description: "Returns user inventory with rich metadata",
     schema: {
       example: {
-        userId: "uuid",
+        userId: "69aea000-8ba2-494c-bc0f-d3ed6b3741b3",
         inventory: [
           {
-            id: "uuid",
+            id: "0d5da75d-b968-49a6-8b93-176d4db36c1e",
             itemType: "SEED_COMMON",
             amount: 15,
             name: "Common Seed",
             rarity: "COMMON",
             category: "SEEDS",
             icon: "🌱",
-            createdAt: "2025-12-03T...",
-            updatedAt: "2025-12-03T...",
+            createdAt: "2025-12-03T18:31:58.525Z",
+            updatedAt: "2025-12-03T18:31:58.525Z",
+          },
+          {
+            id: "a6b7d256-fcd0-44e3-804f-7b84f1da6395",
+            itemType: "FRUIT",
+            amount: 20,
+            name: "Fruit",
+            rarity: "COMMON",
+            category: "FRUITS",
+            icon: "🍎",
+            createdAt: "2025-12-03T18:32:09.684Z",
+            updatedAt: "2025-12-03T18:32:09.684Z",
           },
         ],
         grouped: {
-          SEEDS: [],
-          FRUITS: [],
-          FERTILIZERS: [],
+          SEEDS: [{ itemType: "SEED_COMMON", amount: 15 }],
+          FRUITS: [{ itemType: "FRUIT", amount: 20 }],
         },
         summary: {
-          totalItems: 50,
-          totalTypes: 8,
-          categories: 3,
+          totalItems: 35,
+          totalTypes: 2,
+          categories: 2,
         },
       },
     },
   })
+  @UseInterceptors(CacheInterceptor)
+  @CacheTTL(120) // 2 minutes
   async getInventory(
     @CurrentUser("sub") userId: string,
     @Query() query: QueryInventoryDto
@@ -81,12 +116,14 @@ export class InventoryController {
 
   @Get("summary")
   @ApiOperation({
-    summary: "Get inventory summary",
-    description: "Quick overview of inventory totals by category",
+    summary: "📊 Get inventory summary",
+    description:
+      "Quick overview of inventory totals by category.\n\n" +
+      "Perfect for dashboard displays or quick checks before operations.",
   })
   @ApiResponse({
     status: 200,
-    description: "Returns inventory summary",
+    description: "Returns inventory summary with totals by category",
     schema: {
       example: {
         seeds: 20,
@@ -196,5 +233,62 @@ export class InventoryController {
       amount: parseInt(amount),
       hasEnough,
     };
+  }
+
+  @Get("backpack")
+  @ApiOperation({
+    summary: "🎒 Get backpack items",
+    description: "Get items currently in user's backpack (limited capacity)",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Returns backpack items and capacity info",
+  })
+  async getBackpack(@CurrentUser("sub") userId: string) {
+    return this.inventoryService.getBackpack(userId);
+  }
+
+  @Get("storage")
+  @ApiOperation({
+    summary: "🏪 Get storage items",
+    description: "Get items in main storage (unlimited capacity)",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Returns storage items",
+  })
+  async getStorage(@CurrentUser("sub") userId: string) {
+    return this.inventoryService.getStorage(userId);
+  }
+
+  @Post("move-to-backpack")
+  @ApiOperation({
+    summary: "➡️ Move item from storage to backpack",
+    description: "Transfer items from main storage to backpack for use",
+  })
+  @ApiResponse({ status: 201, description: "Item moved successfully" })
+  @ApiResponse({
+    status: 400,
+    description: "Not enough items or backpack full",
+  })
+  async moveToBackpack(
+    @CurrentUser("sub") userId: string,
+    @Body() dto: MoveToBackpackDto
+  ) {
+    return this.inventoryService.moveToBackpack(userId, dto);
+  }
+
+  @Post("move-to-storage")
+  @ApiOperation({
+    summary: "⬅️ Move item from backpack to storage",
+    description: "Transfer items from backpack back to main storage",
+  })
+  @ApiResponse({ status: 201, description: "Item moved successfully" })
+  @ApiResponse({ status: 400, description: "Not enough items in backpack" })
+  async moveToStorage(
+    @CurrentUser("sub") userId: string,
+    @Body() dto: MoveToStorageDto
+  ) {
+    return this.inventoryService.moveToStorage(userId, dto);
   }
 }

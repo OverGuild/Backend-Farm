@@ -46,6 +46,66 @@ Backend service for OverGuild - A Web3 GameFi platform where users grow virtual 
 - **Rich Metadata** - Item names, rarity, icons, descriptions
 - **Inventory Summary** - Quick overview of totals by category
 
+### 🎁 Phygital Exchange (Real-world Rewards)
+
+- **Multi-resource Pricing** - Redeem rewards using Trees / Mushrooms / Spores (FRUIT_TREE / FRUIT_MUSHROOM / FRUIT_ALGAE)
+- **Reward Catalog API** - `GET /phygital/rewards` returns price table + current balances
+- **Redeem Flow** - `POST /phygital/redeem` spends resources and records an off-chain redemption request
+- **History Tracking** - `GET /phygital/redemptions` lists past redemptions for the user
+
+| Reward              | Exchange Cost                              |
+| ------------------- | ------------------------------------------ |
+| **Tote Bag**        | 1 Tree / 7 Mushrooms / 14 Spores           |
+| **Lottery Ticket**  | 5 Trees / 50 Mushrooms / 100 Spores        |
+| **Razer Headset**   | 10 Trees / 200 Mushrooms / 400 Spores      |
+| **$300 Voucher**    | 50 Trees / 1000 Mushrooms / 2000 Spores    |
+| **1 Chi Gold 9999** | 100 Trees / 2000 Mushrooms / 4000 Spores   |
+| **Latest iPhone**   | 150 Trees / 3000 Mushrooms / 6000 Spores   |
+| **1 Seed NFT**      | _5000 Mushrooms / 10000 Spores_ (no Trees) |
+
+### 🛒 Multi-Currency Shop System
+
+- **Gold Currency** - Uses `balanceGold` from the user profile as soft currency
+- **Gem Currency** - Premium currency for special items
+- **Weekly / Daily Limits** - Some items have per-day or per-week purchase caps
+- **The Well** - Free water claim every 24 hours
+
+#### Gold Shop Items
+
+| Item                    | Price / Requirement                                                  | Limit     |
+| ----------------------- | -------------------------------------------------------------------- | --------- |
+| **Shovel**              | 500 Gold                                                             | 1 / week  |
+| **Bug Catch Glove**     | 30 Gold                                                              | Unlimited |
+| **Growth Water**        | 50 Gold (Level 5+ required)                                          | 1 / day   |
+| **Fish Food**           | 20 Gold                                                              | Unlimited |
+| **Mushroom Spore Swap** | 0 Gold + 5x Algae Spore (FRUIT_ALGAE) → 1x Mushroom (FRUIT_MUSHROOM) | 2 / week  |
+
+#### Currency Management
+
+```bash
+# Add currency to user
+POST /user/currency
+{
+  "currency": "GOLD",  # or "GEM"
+  "amount": 100       # positive = add, negative = subtract
+}
+```
+
+### 🎯 Event Quiz System
+
+- **Event-based Quizzes** - Each event can have a quiz with multiple choice questions
+- **Timed Questions** - 60 seconds per question (configurable)
+- **One Attempt Only** - Users can only attempt each event quiz once
+- **XP & Gold Rewards** - Earn XP based on score, Gold for perfect score
+- **Leaderboard** - Compete with other players
+
+| Score | Rewards |
+|-------|---------|
+| 100%  | Full XP + Bonus Gold |
+| 80%+  | 80% XP |
+| 60%+  | 60% XP |
+| <60%  | Participation XP |
+
 ### 📍 Event Check-in (Location Service)
 
 - **FundX Integration** - Microservice communication via REST API
@@ -123,7 +183,25 @@ pnpm prisma db pull
 pnpm prisma db push
 ```
 
-6. **Start development server**
+6. **Setup Redis (for Event-Driven Plant System)**
+
+```bash
+# macOS
+brew install redis
+brew services start redis
+
+# Ubuntu/Debian
+sudo apt-get install redis-server
+sudo systemctl start redis
+
+# Docker
+docker run -d -p 6379:6379 --name redis redis:alpine
+
+# Verify Redis is running
+redis-cli ping  # Should return: PONG
+```
+
+7. **Start development server**
 
 ```bash
 pnpm run start:dev
@@ -149,6 +227,11 @@ JWT_SECRET="your-secret-key-change-in-production"
 
 # FundX API (Microservice)
 FUNDX_API_URL="https://backend-fundx.onrender.com"
+
+# Redis (for Bull Queue - Event-Driven System)
+REDIS_HOST="localhost"
+REDIS_PORT="6379"
+REDIS_PASSWORD=""
 
 # Server
 PORT=3000
@@ -235,6 +318,7 @@ POST /auth/login                           # Login with wallet address
 GET   /user/profile      # Get current user profile
 PATCH /user/profile      # Update profile
 GET   /user/qr           # Get QR code data
+POST  /user/currency     # Add/subtract GOLD or GEM
 ```
 
 #### Events (Location Service)
@@ -242,6 +326,18 @@ GET   /user/qr           # Get QR code data
 ```http
 GET  /events/active      # Get active/upcoming events
 POST /events/check-in    # Check-in to event
+```
+
+#### Quiz
+
+```http
+GET  /quiz/event/:eventId       # Get quiz for an event
+POST /quiz/:quizId/start        # Start quiz attempt
+POST /quiz/:quizId/submit       # Submit answers
+GET  /quiz/history              # User's quiz history
+GET  /quiz/:quizId/leaderboard  # Quiz leaderboard
+POST /quiz/admin/create         # [Admin] Create quiz
+GET  /quiz/admin/all            # [Admin] Get all quizzes
 ```
 
 #### Inventory Management
@@ -253,6 +349,27 @@ POST   /inventory/add                # Add item (admin/system)
 DELETE /inventory/remove             # Remove item
 POST   /inventory/transfer           # Transfer item to another user
 GET    /inventory/check/:type/:amt   # Check item availability
+```
+
+#### Shop
+
+```http
+GET  /shop/gold           # Get Gold Shop catalog and current gold balance
+POST /shop/gold/purchase  # Purchase an item from the Gold Shop
+GET  /shop/gem            # Get Gem Shop catalog
+POST /shop/gem/purchase   # Purchase from Gem Shop
+GET  /shop/cash           # Get Cash Shop catalog
+POST /shop/cash/purchase  # Purchase from Cash Shop (requires payment)
+GET  /shop/well/status    # Check free water claim status
+POST /shop/well/claim     # Claim free water (The Well)
+```
+
+#### Phygital Exchange
+
+```http
+GET  /phygital/rewards      # Bảng giá + số dư hiện tại
+POST /phygital/redeem       # Đổi quà phygital
+GET  /phygital/redemptions  # Lịch sử đổi thưởng
 ```
 
 #### Ecology Service (Garden & Plants)
@@ -304,6 +421,40 @@ Response:
   "message": "User with this wallet address already exists"
 }
 ```
+
+### Example: Add Currency
+
+```bash
+curl -X POST http://localhost:3000/user/currency \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "currency": "GOLD",
+    "amount": 100
+  }'
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "currency": "GOLD",
+  "previousBalance": 50,
+  "amount": 100,
+  "newBalance": 150,
+  "balances": {
+    "gold": 150,
+    "gem": 0,
+  }
+}
+```
+
+**Supported currencies**: `GOLD`, `GEM`
+
+**Notes**:
+- Positive amount = add currency
+- Negative amount = subtract currency (cannot go below 0)
 
 ### Example: Login Flow
 
@@ -393,6 +544,146 @@ Response:
     "status": "GROWING"
   }
 ]
+```
+
+### Example: Gold Shop Purchase
+
+```bash
+# 1. Check available items
+curl -X GET http://localhost:3000/shop/gold \
+  -H "Authorization: Bearer $TOKEN"
+
+# 2. Buy FISH_FOOD (costs 20 gold)
+curl -X POST http://localhost:3000/shop/gold/purchase \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"itemKey": "FISH_FOOD"}'
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "message": "Purchased Fish Food successfully",
+  "item": {
+    "key": "FISH_FOOD",
+    "name": "Fish Food",
+    "description": "Food for aquatic ecosystem",
+    "priceGold": 20,
+    "icon": "🐟",
+    "reward": {
+      "itemType": "FISH_FOOD",
+      "amount": 1
+    }
+  },
+  "balanceGold": 160,
+  "purchase": {
+    "id": "uuid",
+    "userId": "user-uuid",
+    "shopType": "GOLD",
+    "itemKey": "FISH_FOOD",
+    "quantity": 1,
+    "createdAt": "2025-12-18T17:30:30.096Z"
+  }
+}
+```
+
+**Gold Shop Items**:
+
+| Item | Price | Description |
+|------|-------|-------------|
+| 🪓 SHOVEL | 500 gold | Digging tool |
+| 🧤 BUG_GLOVE | 30 gold | Bug catching gloves |
+| 💧 GROWTH_WATER | 50 gold | Requires Level 5+ |
+| 🐟 FISH_FOOD | 20 gold | Fish food |
+| 🍄 EXCHANGE_SPORE_MUSHROOM | 0 gold | Exchange 5 Algae Spores → 1 Mushroom |
+
+### Example: Event Quiz
+
+```bash
+TOKEN="YOUR_JWT"
+EVENT_ID="your-event-id"
+
+# 1. Get quiz for an event
+curl -X GET http://localhost:3000/quiz/event/$EVENT_ID \
+  -H "Authorization: Bearer $TOKEN"
+
+# 2. Start the quiz
+QUIZ_ID="quiz-id-from-step-1"
+curl -X POST http://localhost:3000/quiz/$QUIZ_ID/start \
+  -H "Authorization: Bearer $TOKEN"
+
+# 3. Submit answers (within time limit!)
+curl -X POST http://localhost:3000/quiz/$QUIZ_ID/submit \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "answers": [
+      {"questionId": "q1-uuid", "answer": "A"},
+      {"questionId": "q2-uuid", "answer": "C"},
+      {"questionId": "q3-uuid", "answer": "B"}
+    ]
+  }'
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "result": {
+    "score": 100,
+    "correctAnswers": 5,
+    "totalQuestions": 5,
+    "xpEarned": 20,
+    "goldEarned": 100,
+    "isPerfect": true
+  },
+  "message": "🎉 Perfect score! Amazing!"
+}
+```
+
+### Example: Phygital Exchange
+
+```bash
+TOKEN="YOUR_JWT"
+
+# 1. Xem bảng giá + số dư hiện tại
+curl -X GET http://localhost:3000/phygital/rewards \
+  -H "Authorization: Bearer $TOKEN"
+
+# 2. Đổi Túi Tote bằng 14 Bào tử (FRUIT_ALGAE)
+curl -X POST http://localhost:3000/phygital/redeem \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "rewardKey": "TOTE_BAG",
+    "paymentType": "SPORE",
+    "contact": "@farmer123",
+    "note": "Ship tại event OGX"
+  }'
+```
+
+Sample response:
+
+```json
+{
+  "success": true,
+  "message": "Đã đổi Túi Tote bằng Bào tử",
+  "reward": { "key": "TOTE_BAG", "name": "Túi Tote" },
+  "payment": {
+    "resource": "SPORE",
+    "label": "Bào tử",
+    "cost": 14,
+    "remaining": 26
+  },
+  "redemption": {
+    "id": "uuid",
+    "status": "PENDING",
+    "createdAt": "2025-12-04T13:00:00.000Z"
+  }
+}
 ```
 
 #### 2. Water Plant
@@ -639,6 +930,8 @@ This project is licensed under the MIT License.
 - [x] Fertilizer system with composting
 - [x] Mission system (daily/weekly)
 - [x] Soulbound tokens (achievement badges)
+- [x] **Daily Streak System** - 7-day check-in cycle with progressive rewards
+- [x] **Event-Driven Plant System** - Bull Queue + Redis for async processing
 
 ### 📅 Phase 3 (Planned)
 

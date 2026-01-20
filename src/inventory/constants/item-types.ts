@@ -8,6 +8,9 @@ export const ITEM_TYPES = {
   SEED_RARE: "SEED_RARE",
   SEED_EPIC: "SEED_EPIC",
   SEED_LEGENDARY: "SEED_LEGENDARY",
+  SEED_ALGAE: "SEED_ALGAE",
+  SEED_MUSHROOM: "SEED_MUSHROOM",
+  SEED_TREE: "SEED_TREE",
 
   // Fruits
   FRUIT: "FRUIT",
@@ -18,8 +21,32 @@ export const ITEM_TYPES = {
   FERTILIZER_EPIC: "FERTILIZER_EPIC",
   FERTILIZER_LEGENDARY: "FERTILIZER_LEGENDARY",
 
+  // ❌ Currency moved to User model (balanceGold, balanceGem)
+  // Do NOT add GOLD/GEM to inventory - use user.balanceGold/balanceGem instead
+
+  // Reward boxes
+  REWARD_BOX: "REWARD_BOX",
+
   // Event Rewards
   EVENT_CHECKIN_REWARD: "EVENT_CHECKIN_REWARD",
+
+  // Additional Types
+  BUCKET: "BUCKET",
+  FRUIT_ALGAE: "FRUIT_ALGAE",
+  FRUIT_MUSHROOM: "FRUIT_MUSHROOM",
+  FRUIT_TREE: "FRUIT_TREE",
+
+  // Water (for daily check-in)
+  WATER: "WATER",
+
+  // ✅ NEW: Streak reward items
+  BUG_GLOVE: "BUG_GLOVE",
+  PESTICIDE: "PESTICIDE",
+
+  // ✅ Shop Items
+  SHOVEL: "SHOVEL",
+  GROWTH_WATER: "GROWTH_WATER",
+  FISH_FOOD: "FISH_FOOD",
 } as const;
 
 export type ItemType = (typeof ITEM_TYPES)[keyof typeof ITEM_TYPES];
@@ -77,6 +104,27 @@ export const ITEM_REGISTRY: Record<string, ItemMetadata> = {
     icon: "🌲",
     description: "The rarest seed with extraordinary properties",
   },
+  [ITEM_TYPES.SEED_ALGAE]: {
+    name: "Algae Sprout",
+    rarity: RARITY.COMMON,
+    category: "SEEDS",
+    icon: "🌿",
+    description: "Fast-growing algae seed. 1h dig + 12h grow = 13h total.",
+  },
+  [ITEM_TYPES.SEED_MUSHROOM]: {
+    name: "Mushroom Spore",
+    rarity: RARITY.RARE,
+    category: "SEEDS",
+    icon: "🍄",
+    description: "Mushroom spore. 10h dig + 72h grow = 82h total. Craft from 5 algae fruits.",
+  },
+  [ITEM_TYPES.SEED_TREE]: {
+    name: "Tree Seed (NFT)",
+    rarity: RARITY.LEGENDARY,
+    category: "SEEDS",
+    icon: "🌳",
+    description: "Rare NFT tree seed. 3 days dig + 27 days grow = 30 days total.",
+  },
 
   // Fruits
   [ITEM_TYPES.FRUIT]: {
@@ -117,6 +165,18 @@ export const ITEM_REGISTRY: Record<string, ItemMetadata> = {
     description: "Legendary fertilizer that boosts plant growth by 5 levels",
   },
 
+  // ❌ Currency (GOLD, GEM) are on User model, NOT in inventory
+  // Use user.balanceGold, user.balanceGem instead
+
+  // Reward boxes
+  [ITEM_TYPES.REWARD_BOX]: {
+    name: "Reward Box",
+    rarity: RARITY.RARE,
+    category: "EVENT_REWARDS",
+    icon: "🎁",
+    description: "Mystery box from event check-in. Open to reveal random rewards!",
+  },
+
   // Event Rewards
   [ITEM_TYPES.EVENT_CHECKIN_REWARD]: {
     name: "Event Check-in Reward",
@@ -124,6 +184,85 @@ export const ITEM_REGISTRY: Record<string, ItemMetadata> = {
     category: "EVENT_REWARDS",
     icon: "🎟️",
     description: "Reward received from event check-ins",
+  },
+
+  // Additional Items
+  [ITEM_TYPES.BUCKET]: {
+    name: "Bucket (Xẻng)",
+    rarity: RARITY.COMMON,
+    category: "TOOLS",
+    icon: "🪣",
+    description: "Required for digging and planting. One bucket per plant.",
+  },
+  [ITEM_TYPES.FRUIT_ALGAE]: {
+    name: "Algae Fruit",
+    rarity: RARITY.COMMON,
+    category: "FRUITS",
+    icon: "🌿",
+    description: "Harvested from Algae plants. 5 = 1 Mushroom seed.",
+  },
+  [ITEM_TYPES.FRUIT_MUSHROOM]: {
+    name: "Mushroom",
+    rarity: RARITY.RARE,
+    category: "FRUITS",
+    icon: "🍄",
+    description: "Harvested from Mushroom plants.",
+  },
+  [ITEM_TYPES.FRUIT_TREE]: {
+    name: "Tree Fruit",
+    rarity: RARITY.EPIC,
+    category: "FRUITS",
+    icon: "🍎",
+    description: "Harvested from Tree plants after 30 days.",
+  },
+
+  // Water (for daily check-in)
+  [ITEM_TYPES.WATER]: {
+    name: "Water Drop",
+    rarity: RARITY.COMMON,
+    category: "CONSUMABLES",
+    icon: "💧",
+    description:
+      "Used to water plants. Each water drop provides 3 hours of growth time.",
+  },
+
+  // ✅ NEW: Vietnamese streak items
+  [ITEM_TYPES.BUG_GLOVE]: {
+    name: "Găng Tay Bắt Sâu",
+    rarity: RARITY.COMMON,
+    category: "TOOLS",
+    icon: "🧤",
+    description: "Găng tay đặc biệt để bắt sâu bọ trên cây trồng",
+  },
+  [ITEM_TYPES.PESTICIDE]: {
+    name: "Thuốc Trừ Sâu",
+    rarity: RARITY.COMMON,
+    category: "FERTILIZERS",
+    icon: "🧪",
+    description: "Thuốc diệt sâu bệnh hiệu quả cho cây trồng",
+  },
+
+  // ✅ Shop Items
+  [ITEM_TYPES.SHOVEL]: {
+    name: "Shovel",
+    rarity: RARITY.COMMON,
+    category: "TOOLS",
+    icon: "🪓",
+    description: "Professional digging tool for farming",
+  },
+  [ITEM_TYPES.GROWTH_WATER]: {
+    name: "Growth Water",
+    rarity: RARITY.COMMON,
+    category: "CONSUMABLES",
+    icon: "💧",
+    description: "Special water that reduces plant growth time by 1 hour",
+  },
+  [ITEM_TYPES.FISH_FOOD]: {
+    name: "Fish Food",
+    rarity: RARITY.COMMON,
+    category: "CONSUMABLES",
+    icon: "🐟",
+    description: "Food for aquatic ecosystem",
   },
 };
 

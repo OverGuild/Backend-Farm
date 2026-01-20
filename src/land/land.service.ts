@@ -1,117 +1,230 @@
 import {
-  BadRequestException,
   Injectable,
-  InternalServerErrorException,
+  BadRequestException,
+  NotFoundException,
   Logger,
-} from '@nestjs/common';
-import { SupabaseService } from '../supabase/supabase.service';
-import { LandGrowthStage } from './enums/growth-stage.enum';
-import { LandEntity } from './interfaces/land.interface';
-import { AssignSeedDto } from './dto/assign-seed.dto';
-
-// Tạm dùng kiểu rộng để tránh lỗi TS với Supabase generated types
-type LandInsert = Record<string, unknown>;
-type LandUpdate = Record<string, unknown>;
+} from "@nestjs/common";
+import { LandRepository } from "./land.repository";
+import { PlantRepository } from "../plant/plant.repository";
+import { UserRepository } from "../user/user.repository";
+import { AssignSeedDto } from "./dto/assign-seed.dto";
+import { EventEmitter2 } from "@nestjs/event-emitter";
+import { PLANT_CONSTANTS } from "../common/constants/game-config.constant";
 
 @Injectable()
 export class LandService {
   private readonly logger = new Logger(LandService.name);
-  private readonly landsTable = 'lands';
 
-  constructor(private readonly supabaseService: SupabaseService) {}
+  constructor(
+    private readonly landRepo: LandRepository,
+    private readonly plantRepo: PlantRepository,
+    private readonly userRepo: UserRepository,
+    private readonly eventEmitter: EventEmitter2
+  ) { }
 
-  async getLand(walletAddress: string): Promise<LandEntity> {
-    const wallet = this.normalizeWallet(walletAddress);
-    const client = this.supabaseService.getClient() as any;
+  /**
+   * Get user's land by wallet address
+   * Creates default land if it doesn't exist
+   */
+  async getLand(walletAddress: string) {
+    const wallet = walletAddress.toLowerCase();
 
-    const response = await client
-      .from(this.landsTable as any)
-      .select('*')
-      .eq('wallet_address', wallet)
-      .maybeSingle();
+    // Find user by wallet using Repo
+    const user = (await this.userRepo.findByWallet(wallet, {
+      lands: {
+        include: { plant: true },
+        orderBy: { plotIndex: "asc" },
+      },
+    })) as any;
 
-    if (response.error) {
-      this.logger.error('Failed to fetch land', response.error);
-      throw new InternalServerErrorException('Unable to fetch land');
+    if (!user) {
+      throw new NotFoundException("User not found. Please register first.");
     }
 
-    if (response.data) {
-      return response.data as LandEntity;
+    // Return first land (plot 0) for backward compatibility
+    const land = user.lands[0];
+
+    if (!land) {
+      throw new NotFoundException("No land found for this user");
     }
 
-    return this.createDefaultLand(wallet);
+    // Transform to legacy format for backward compatibility
+    return {
+      id: land.id,
+      wallet_address: user.walletAddress,
+      plot_index: land.plotIndex,
+      soil_quality: land.soilQuality,
+      seed_type: land.plant?.type || null,
+      growth_stage: this.mapPlantStageToGrowthStage(land.plant?.stage),
+      growth_points: land.plant?.interactions || 0,
+      task_status: {},
+      planted_at: land.plant?.plantedAt?.toISOString() || null,
+      last_progress_at: land.plant?.lastInteractedAt?.toISOString() || null,
+      ready_at: land.plant?.isHarvestable ? new Date().toISOString() : null,
+      bounty_claimed_at: null,
+      metadata: {},
+      created_at: land.createdAt.toISOString(),
+      updated_at: land.updatedAt.toISOString(),
+    };
   }
 
-  async assignSeed(dto: AssignSeedDto): Promise<LandEntity> {
-    const wallet = this.normalizeWallet(dto.walletAddress);
-    const land = await this.getLand(wallet);
+  /**
+   * Assign seed to land (legacy endpoint - prefer using POST /plant/plant instead)
+   * @deprecated Use POST /plant/plant for new features
+   */
+  async assignSeed(dto: AssignSeedDto) {
+    const wallet = dto.walletAddress.toLowerCase();
 
-    if (
-      land.growth_stage !== LandGrowthStage.EMPTY &&
-      land.growth_stage !== LandGrowthStage.HARVESTED
-    ) {
+    const user = (await this.userRepo.findByWallet(wallet, {
+      lands: {
+        include: { plant: true },
+        orderBy: { plotIndex: "asc" },
+        take: 1,
+      },
+    })) as any;
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    const land = user.lands[0];
+    if (!land) {
+      throw new NotFoundException("No land found for this user");
+    }
+
+    if (land.plant) {
       throw new BadRequestException(
-        `Land must be empty or harvested before assigning a new seed`,
+        "Land already has a plant. Harvest it first!",
       );
     }
 
-    const now = new Date().toISOString();
-    const payload: LandUpdate = {
-      seed_type: dto.seedType,
-      growth_stage: LandGrowthStage.SEEDED,
-      planted_at: now,
-      last_progress_at: now,
-      task_status: land.task_status ?? {},
-    };
-
-    const client = this.supabaseService.getClient() as any;
-    const response = await client
-      .from(this.landsTable as any)
-      .update(payload as any)
-      .eq('wallet_address', wallet)
-      .select('*')
-      .single();
-
-    if (response.error) {
-      this.logger.error('Failed to assign seed', response.error);
-      throw new InternalServerErrorException('Unable to assign seed');
+    // ✅ Only allow new plant types
+    const allowedTypes = ["ALGAE", "MUSHROOM", "TREE"];
+    if (!allowedTypes.includes(dto.seedType)) {
+      throw new BadRequestException(
+        `Invalid seed type. Must be one of: ${allowedTypes.join(", ")}`
+      );
     }
 
-    return response.data as LandEntity;
-  }
+    const now = new Date();
+    const plant = await this.plantRepo.create({
+      landId: land.id,
+      type: dto.seedType,
+      stage: "DIGGING",
+      plantedAt: now,
+      lastInteractedAt: now,
+      diggingStartedAt: now,
+      diggingDuration: this.getDiggingDuration(dto.seedType),
+      growingDuration: this.getGrowingDuration(dto.seedType),
+      diggingCompleted: false,
+      interactions: 0,
+      waterCount: 0,
+      githubCommits: 0,
+      isGoldBranch: false,
+    });
 
-  private async createDefaultLand(wallet: string): Promise<LandEntity> {
-    const client = this.supabaseService.getClient() as any;
-    const defaultLand: LandInsert = {
-      wallet_address: wallet,
-      plot_index: 0,
-      soil_quality: { fertility: 50, hydration: 50 },
-      seed_type: null,
-      growth_stage: LandGrowthStage.EMPTY,
+    this.eventEmitter.emit("land.updated", {
+      userId: user.id,
+      land: {
+        ...land,
+        plant: plant,
+      }
+    });
+
+    return {
+      id: land.id,
+      wallet_address: user.walletAddress,
+      plot_index: land.plotIndex,
+      soil_quality: land.soilQuality,
+      seed_type: plant.type,
+      growth_stage: "seeded",
       growth_points: 0,
       task_status: {},
-      planted_at: null,
-      last_progress_at: null,
+      planted_at: plant.plantedAt.toISOString(),
+      last_progress_at: plant.lastInteractedAt.toISOString(),
       ready_at: null,
       bounty_claimed_at: null,
       metadata: {},
+      created_at: land.createdAt.toISOString(),
+      updated_at: land.updatedAt.toISOString(),
     };
-
-    const response = await client
-      .from(this.landsTable as any)
-      .insert(defaultLand as any)
-      .select('*')
-      .single();
-
-    if (response.error) {
-      this.logger.error('Failed to create default land', response.error);
-      throw new InternalServerErrorException('Unable to create land');
-    }
-
-    return response.data as LandEntity;
   }
 
-  private normalizeWallet(wallet: string): string {
-    return wallet?.trim().toLowerCase();
+  private mapPlantStageToGrowthStage(stage?: string): string {
+    if (!stage) return "empty";
+
+    const stageMap: Record<string, string> = {
+      DIGGING: "seeded",
+      GROWING: "sprout",
+      MATURE: "fruit",
+      HARVESTED: "harvested",
+    };
+
+    return stageMap[stage] || "empty";
+  }
+
+  private getDiggingDuration(seedType: string): number {
+    const durations: Record<string, number> = {
+      ALGAE: 1,
+      MUSHROOM: 10,
+      TREE: 72,
+    };
+    return durations[seedType] || 1;
+  }
+
+  private getGrowingDuration(seedType: string): number {
+    const durations: Record<string, number> = {
+      ALGAE: 12,
+      MUSHROOM: 72,
+      TREE: 720,
+    };
+    return durations[seedType] || 12;
+  }
+  /**
+   * Unlock a specific land slot for a user
+   * Centralized logic for land validation and creation
+   */
+  async unlockLandSlot(userId: string, slotIndex: number, tx?: any) {
+
+    // Validate plotIndex is not negative
+    if (slotIndex < 0) {
+      throw new BadRequestException("Invalid plot index");
+    }
+
+    // Check if plot already exists using Repo
+    const existingPlot = await this.landRepo.findLandByPlotIndex(userId, slotIndex);
+
+    if (existingPlot) {
+      throw new BadRequestException(
+        `Land plot ${slotIndex} already owned`
+      );
+    }
+
+    // Verify sequential purchase (Recommended)
+    // Ensure user has the previous plot (slotIndex - 1)
+    if (slotIndex > 0) {
+      const prevPlot = await this.landRepo.findLandByPlotIndex(userId, slotIndex - 1);
+      if (!prevPlot) {
+        throw new BadRequestException(`You must unlock the previous land slot first (Slot ${slotIndex}).`);
+      }
+    }
+
+    // Create new land
+    const newLand = await this.landRepo.createLand({
+      userId,
+      plotIndex: slotIndex,
+      soilQuality: { fertility: 50, hydration: 50 },
+    });
+
+    this.logger.log(`Land slot ${slotIndex} unlocked for user ${userId}`);
+
+    if (!tx) {
+      this.eventEmitter.emit("land.updated", {
+        userId,
+        land: newLand,
+      });
+    }
+
+    return newLand;
   }
 }
