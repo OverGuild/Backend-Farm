@@ -20,7 +20,7 @@ jobs:
           echo "${{ secrets.ENV_FILE_DEV }}" > .env
           if [ -s .env ]; then echo "✅ .env file created"; else echo "❌ .env creation failed (Empty or Missing Secret)"; exit 1; fi
 
-      - name: Clean Remote Files
+      - name: Prepare Remote Directory
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -28,9 +28,9 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
           script: |
-            mkdir -p ~/backend-farm-dev
-            cd ~/backend-farm-dev
-            rm -f .env .env.dev deploy.sh docker-compose.dev.yml
+            mkdir -p ${{ secrets.DEPLOY_PATH_DEV }}
+            # Clean old config/scripts to ensure updates apply, but keep data if volume mounts are external or strict
+            rm -f ${{ secrets.DEPLOY_PATH_DEV }}/deploy.sh ${{ secrets.DEPLOY_PATH_DEV }}/docker-compose*.yml
 
       - name: Sync files to Server
         uses: appleboy/scp-action@v0.1.7
@@ -40,7 +40,7 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
           source: ".,!node_modules,!.git"
-          target: "~/backend-farm-dev"
+          target: ${{ secrets.DEPLOY_PATH_DEV }}
           rm: false
           strip_components: 0
           overwrite: true
@@ -53,7 +53,7 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
           script: |
-            cd ~/backend-farm-dev
+            cd ${{ secrets.DEPLOY_PATH_DEV }}
             chmod +x deploy.sh
 
             echo "🚀 Starting DEV Deployment..."
