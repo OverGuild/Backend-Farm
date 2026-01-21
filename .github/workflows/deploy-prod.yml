@@ -28,8 +28,8 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
           script: |
-            mkdir -p ${{ secrets.DEPLOY_PATH_PROD }}
-            rm -f ${{ secrets.DEPLOY_PATH_PROD }}/deploy.sh ${{ secrets.DEPLOY_PATH_PROD }}/docker-compose*.yml
+            mkdir -p ~/backend-farm-prod
+            rm -f ~/backend-farm-prod/deploy.sh ~/backend-farm-prod/docker-compose*.yml
 
       - name: Sync files to Server
         uses: appleboy/scp-action@v0.1.7
@@ -39,7 +39,7 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
           source: ".,!node_modules,!.git"
-          target: ${{ secrets.DEPLOY_PATH_PROD }}
+          target: "backend-farm-prod"
           rm: false
           strip_components: 0
           overwrite: true
@@ -52,7 +52,7 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
           script: |
-            cd ${{ secrets.DEPLOY_PATH_PROD }}
+            cd ~/backend-farm-prod
             chmod +x deploy.sh
 
             echo "🚀 Starting PRODUCTION Deployment..."
