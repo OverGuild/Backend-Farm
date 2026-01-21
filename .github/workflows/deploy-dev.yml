@@ -20,6 +20,18 @@ jobs:
           echo "${{ secrets.ENV_FILE_DEV }}" > .env
           if [ -s .env ]; then echo "✅ .env file created"; else echo "❌ .env creation failed (Empty or Missing Secret)"; exit 1; fi
 
+      - name: Clean Remote Files
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          script: |
+            mkdir -p ~/backend-farm-dev
+            cd ~/backend-farm-dev
+            rm -f .env .env.dev deploy.sh docker-compose.dev.yml
+
       - name: Sync files to Server
         uses: appleboy/scp-action@v0.1.7
         with:
