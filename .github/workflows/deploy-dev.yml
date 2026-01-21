@@ -18,11 +18,7 @@ jobs:
       - name: Create .env.dev file
         run: |
           echo "${{ secrets.ENV_FILE_DEV }}" > .env.dev
-          # Fallback to ENV_FILE if ENV_FILE_DEV not set
-          if [ ! -s .env.dev ]; then
-            echo "${{ secrets.ENV_FILE }}" > .env.dev
-          fi
-          if [ -f .env.dev ]; then echo "✅ .env.dev file created"; else echo "❌ .env.dev creation failed"; exit 1; fi
+          if [ -s .env.dev ]; then echo "✅ .env.dev file created"; else echo "❌ .env.dev creation failed (Empty or Missing Secret)"; exit 1; fi
 
       - name: Sync files to Server
         uses: appleboy/scp-action@v0.1.7
