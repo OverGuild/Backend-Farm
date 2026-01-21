@@ -29,7 +29,7 @@ else
     DOMAIN="dev.overguild.com"
     WWW_DOMAIN="" # No www for dev usually
     DOCKER_COMPOSE_FILE="docker-compose.dev.yml"
-    ENV_FILE=".env.dev"
+    ENV_FILE=".env"
     NGINX_CONF="nginx-dev.conf"
     NGINX_SITE_NAME="overguild-dev"
     PORT="3001"

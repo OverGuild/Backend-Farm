@@ -15,10 +15,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Create .env.dev file
+      - name: Create .env file
         run: |
-          echo "${{ secrets.ENV_FILE_DEV }}" > .env.dev
-          if [ -s .env.dev ]; then echo "✅ .env.dev file created"; else echo "❌ .env.dev creation failed (Empty or Missing Secret)"; exit 1; fi
+          echo "${{ secrets.ENV_FILE_DEV }}" > .env
+          if [ -s .env ]; then echo "✅ .env file created"; else echo "❌ .env creation failed (Empty or Missing Secret)"; exit 1; fi
 
       - name: Sync files to Server
         uses: appleboy/scp-action@v0.1.7
