@@ -16,12 +16,20 @@ async function bootstrap() {
   );
 
   // CORS
-  // CORS - Full Access
   app.enableCors({
-    origin: true, // Reflects the request origin (allows all, effectively)
+    origin: [
+      'https://the-valley.xyz',
+      'https://www.the-valley.xyz',
+      'https://dev.the-valley.xyz',
+      'https://overguild.com',
+      'https://www.overguild.com',
+      'https://dev.overguild.com',
+      'http://localhost:3000',
+      'http://localhost:8080',
+    ],
     credentials: true,
-    methods: "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS",
-    allowedHeaders: "Content-Type, Accept, Authorization",
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
   });
 
   // Swagger Documentation
