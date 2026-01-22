@@ -11,6 +11,7 @@ import {
   type UpdateSoilQualityJobData,
 } from "./plant.queue.constants";
 import { PlantEventType } from "../events/plant.events";
+import { PLANT_CONFIGS } from "../../common/constants/game-config.constant";
 
 @Processor(PLANT_QUEUE)
 export class PlantProcessor {
@@ -259,6 +260,92 @@ export class PlantProcessor {
       return { success: true, landId: job.data.landId, soilQuality: newSoil };
     } catch (error) {
       this.logger.error(`Failed to update soil quality: ${error.message}`);
+      throw error;
+    }
+  }
+
+  @Process(PlantJobType.PROCESS_HOURLY_GROWTH)
+  async handleHourlyGrowth(job: Job<any>) {
+    this.logger.log("Processing hourly growth for ALL plants...");
+
+    try {
+      // Pagination could be added here for scalability
+      const plants = await this.prisma.plant.findMany({
+        where: { stage: { notIn: ["DEAD", "MATURE"] } },
+        include: { land: true },
+      });
+
+      const now = new Date();
+      let updatedCount = 0;
+
+      for (const plant of plants) {
+        let { waterBalance, activeGrowthHours, witheredAt, stage } = plant;
+        let updates: any = {};
+        let stateChanged = false;
+
+        if (waterBalance > 0) {
+          waterBalance -= 1;
+          activeGrowthHours += 1;
+          updates.waterBalance = waterBalance;
+          updates.activeGrowthHours = activeGrowthHours;
+          stateChanged = true;
+
+          if (witheredAt) {
+            updates.witheredAt = null;
+            witheredAt = null;
+          }
+
+          // Check for stage updates based on new hours
+          const config = PLANT_CONFIGS[plant.type] || PLANT_CONFIGS.ALGAE;
+          const sortedStages = Object.entries(config.stages)
+            .map(([key, info]: [string, any]) => ({ key, ...info }))
+            .sort((a, b) => b.duration - a.duration);
+
+          let newStage = null;
+          for (const stageInfo of sortedStages) {
+            if (activeGrowthHours >= stageInfo.duration) {
+              newStage = stageInfo.key;
+              break;
+            }
+          }
+          if (!newStage) newStage = sortedStages[sortedStages.length - 1].key;
+
+          if (newStage && newStage !== stage) {
+            updates.stage = newStage;
+            if (newStage === "MATURE") updates.isHarvestable = true;
+          }
+        } else {
+          if (!witheredAt) {
+            updates.witheredAt = now;
+            witheredAt = now;
+            stateChanged = true;
+          } else {
+            const deathTime = new Date(witheredAt.getTime() + 72 * 60 * 60 * 1000);
+            if (now > deathTime) {
+              updates.stage = "DEAD";
+              updates.fruitYield = 0;
+              stateChanged = true;
+              this.logger.log(`Plant ${plant.id} died due to lack of water.`);
+            }
+          }
+        }
+
+        if (stateChanged) {
+          await this.prisma.plant.update({
+            where: { id: plant.id },
+            data: updates,
+          });
+          updatedCount++;
+          this.eventEmitter.emit("plant.updated", {
+            userId: plant.land.userId,
+            plant: { ...plant, ...updates }
+          });
+        }
+      }
+      this.logger.log(`Processed hourly growth for ${plants.length} plants. Updated ${updatedCount}.`);
+      return { success: true, processed: plants.length, updated: updatedCount };
+    } catch (error) {
+      this.logger.error(`Failed to process hourly growth: ${error.message}`);
       throw error;
     }
   }

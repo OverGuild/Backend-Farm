@@ -180,10 +180,8 @@ export class StreakService {
 
         for (let i = 0; i < rewards.items.length; i++) {
           const item = rewards.items[i];
-          await this.inventoryService.addItem(userId, {
-            itemType: item.itemType,
-            amount: item.amount,
-          });
+          // Use smart add (Backpack -> Storage)
+          await this.inventoryService.addRewardItem(userId, item.itemType, item.amount);
         }
 
         return updatedUser;

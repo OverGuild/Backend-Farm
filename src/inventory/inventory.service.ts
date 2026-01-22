@@ -135,6 +135,18 @@ export class InventoryService {
     // Check if item exists in storage or specified location
     const targetLocation = dto.location || InventoryLocation.STORAGE;
 
+    // Enforce backpack capacity if adding directly to backpack
+    if (targetLocation === InventoryLocation.BACKPACK) {
+      const backpackItems = await this.prisma.inventoryItem.findMany({
+        where: { userId, location: InventoryLocation.BACKPACK },
+      });
+      const existingBackpackItem = backpackItems.find(i => i.itemType === dto.itemType);
+
+      if (!existingBackpackItem && backpackItems.length >= BACKPACK_CAPACITY) {
+        throw new BadRequestException("Backpack is full!");
+      }
+    }
+
     const existingItem = await this.prisma.inventoryItem.findFirst({
       where: {
         userId,
@@ -170,6 +182,35 @@ export class InventoryService {
       item: enrichedItem,
       message: `Added ${dto.amount}x ${dto.itemType} to ${targetLocation.toLowerCase()}`,
     };
+  }
+
+  /**
+   * Add reward item (Try Backpack -> Storage)
+   */
+  async addRewardItem(userId: string, itemType: string, amount: number) {
+    if (this.BLOCKED_CURRENCY_ITEMS.includes(itemType.toUpperCase())) {
+      throw new BadRequestException("Currency items cannot be added to inventory");
+    }
+
+    // 1. Try to add to Backpack
+    const backpackItems = await this.prisma.inventoryItem.findMany({
+      where: { userId, location: InventoryLocation.BACKPACK },
+    });
+
+    const existingInBackpack = backpackItems.find(i => i.itemType === itemType);
+    let targetLocation = InventoryLocation.BACKPACK;
+
+    if (!existingInBackpack && backpackItems.length >= BACKPACK_CAPACITY) {
+      // Backpack full, fallback to Storage
+      targetLocation = InventoryLocation.STORAGE;
+    }
+
+    // 2. Add to determined location
+    return this.addItem(userId, {
+      itemType,
+      amount,
+      location: targetLocation
+    });
   }
 
   /**

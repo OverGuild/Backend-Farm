@@ -13,7 +13,7 @@ import {
 export class PlantQueueService {
   private readonly logger = new Logger(PlantQueueService.name);
 
-  constructor(@InjectQueue(PLANT_QUEUE) private readonly plantQueue: Queue) {}
+  constructor(@InjectQueue(PLANT_QUEUE) private readonly plantQueue: Queue) { }
 
   async addPlantCreatedJob(data: PlantJobData) {
     const job = await this.plantQueue.add(
@@ -114,6 +114,23 @@ export class PlantQueueService {
     );
 
     this.logger.log(`Added update soil quality job: ${job.id}`);
+    return job.id;
+  }
+
+  async addHourlyGrowthJob() {
+    const job = await this.plantQueue.add(
+      PlantJobType.PROCESS_HOURLY_GROWTH,
+      {},
+      {
+        attempts: 3,
+        backoff: {
+          type: "exponential",
+          delay: 5000,
+        },
+        removeOnComplete: true,
+      }
+    );
+    this.logger.log(`Added hourly growth job: ${job.id}`);
     return job.id;
   }
 
