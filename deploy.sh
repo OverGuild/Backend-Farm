@@ -29,7 +29,7 @@ else
     DOMAIN="dev.overguild.com"
     WWW_DOMAIN="" # No www for dev usually
     DOCKER_COMPOSE_FILE="docker-compose.dev.yml"
-    ENV_FILE=".env.dev"
+    ENV_FILE=".env"
     NGINX_CONF="nginx-dev.conf"
     NGINX_SITE_NAME="overguild-dev"
     PORT="3001"
@@ -86,14 +86,8 @@ echo -e "${COLOR}🐳 Starting Application Containers ($ENVIRONMENT)...${NC}"
 
 # Check for .env file
 if [ ! -f $ENV_FILE ]; then
-    # Special handling for dev: if .env.dev missing, try to cp .env
-    if [ "$ENVIRONMENT" == "dev" ] && [ -f .env ]; then
-        echo -e "${COLOR}⚠️  Using .env file (no .env.dev found)${NC}"
-        cp .env .env.dev
-    else
-        echo -e "\033[0;31m❌ Error: $ENV_FILE file not found! Please ensure it is uploaded.\033[0m"
-        exit 1
-    fi
+    echo -e "\033[0;31m❌ Error: $ENV_FILE file not found! Please ensure it is uploaded.\033[0m"
+    exit 1
 fi
 
 # Build and start containers

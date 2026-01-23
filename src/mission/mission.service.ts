@@ -29,6 +29,7 @@ export interface MissionConfig {
   };
   resetPeriod?: "daily" | "weekly" | "once" | "never";
 }
+import { InventoryService } from "../inventory/inventory.service";
 
 @Injectable()
 export class MissionService {
@@ -37,7 +38,9 @@ export class MissionService {
   constructor(
     private readonly prisma: PrismaClient,
     @Inject(forwardRef(() => SoulboundTokenService))
-    private readonly soulboundTokenService: SoulboundTokenService
+    private readonly soulboundTokenService: SoulboundTokenService,
+    @Inject(forwardRef(() => InventoryService))
+    private readonly inventoryService: InventoryService
   ) { }
 
   /**
@@ -264,28 +267,7 @@ export class MissionService {
       // 2. Items
       if (reward.items) {
         for (const item of reward.items) {
-          // Check if item exists in storage
-          const existingItem = await tx.inventoryItem.findUnique({
-            where: {
-              userId_itemType_location: { userId, itemType: item.type, location: "STORAGE" },
-            },
-          });
-
-          if (existingItem) {
-            await tx.inventoryItem.update({
-              where: { id: existingItem.id },
-              data: { amount: { increment: item.amount } },
-            });
-          } else {
-            await tx.inventoryItem.create({
-              data: {
-                userId,
-                itemType: item.type,
-                amount: item.amount,
-                location: "STORAGE",
-              },
-            });
-          }
+          await this.inventoryService.addRewardItem(userId, item.type, item.amount);
         }
       }
 

@@ -159,6 +159,22 @@ export class GameGateway
         }
     }
 
+    @SubscribeMessage('plant_seed')
+    async handlePlantSeed(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() data: { landId: string; seedType: string }
+    ) {
+        try {
+            const userId = client.data.user.sub;
+            if (!data?.landId || !data?.seedType) throw new Error('Land ID and Seed Type are required');
+
+            const result = await this.plantService.plantSeed(userId, data.landId, data.seedType);
+            client.emit('action_success', { action: 'plant_seed', data: result });
+        } catch (error) {
+            client.emit('action_error', { action: 'plant_seed', message: error.message });
+        }
+    }
+
     @SubscribeMessage('buy_land')
     async handleBuyLand(@ConnectedSocket() client: Socket) {
         try {

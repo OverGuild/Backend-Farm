@@ -8,6 +8,7 @@ export enum PlantJobType {
   UPDATE_PLANT_STAGES = "update-plant-stages",
   UPDATE_SINGLE_PLANT_STAGE = "update-single-plant-stage",
   UPDATE_SOIL_QUALITY = "update-soil-quality",
+  PROCESS_HOURLY_GROWTH = "process-hourly-growth",
 }
 
 export interface PlantJobData {

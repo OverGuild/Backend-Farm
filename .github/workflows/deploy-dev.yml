@@ -15,14 +15,22 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Create .env.dev file
+      - name: Create .env file
         run: |
-          echo "${{ secrets.ENV_FILE_DEV }}" > .env.dev
-          # Fallback to ENV_FILE if ENV_FILE_DEV not set
-          if [ ! -s .env.dev ]; then
-            echo "${{ secrets.ENV_FILE }}" > .env.dev
-          fi
-          if [ -f .env.dev ]; then echo "✅ .env.dev file created"; else echo "❌ .env.dev creation failed"; exit 1; fi
+          echo "${{ secrets.ENV_FILE_DEV }}" > .env
+          if [ -s .env ]; then echo "✅ .env file created"; else echo "❌ .env creation failed (Empty or Missing Secret)"; exit 1; fi
+
+      - name: Prepare Remote Directory
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          script: |
+            mkdir -p ~/backend-farm-dev
+            # Clean old config/scripts to ensure updates apply
+            rm -f ~/backend-farm-dev/deploy.sh ~/backend-farm-dev/docker-compose*.yml
 
       - name: Sync files to Server
         uses: appleboy/scp-action@v0.1.7
@@ -31,8 +39,8 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
-          source: "."
-          target: "~/backend-farm-dev"
+          source: ".,!node_modules,!.git"
+          target: "backend-farm-dev"
           rm: false
           strip_components: 0
           overwrite: true
