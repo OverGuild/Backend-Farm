@@ -5,6 +5,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PlantModule } from '../plant/plant.module';
 import { ShopModule } from '../shop/shop.module';
 import { StreakModule } from '../streak/streak.module';
+import { EventModule } from '../event/event.module';
 
 @Module({
     imports: [
@@ -19,6 +20,7 @@ import { StreakModule } from '../streak/streak.module';
         PlantModule,
         ShopModule,
         StreakModule,
+        EventModule,
     ],
     providers: [GameGateway],
     exports: [GameGateway],

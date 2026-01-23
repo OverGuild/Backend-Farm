@@ -19,14 +19,14 @@ export class AddItemDto {
   amount: number;
 
   @ApiProperty({
-    description: "Location to add item to (STORAGE or BACKPACK)",
+    description: "Location to add item to (STORAGE, BACKPACK, or TOOLS)",
     example: "STORAGE",
     required: false,
-    enum: ["STORAGE", "BACKPACK"],
+    enum: ["STORAGE", "BACKPACK", "TOOLS"],
   })
   @IsOptional()
   @IsString()
-  location?: "STORAGE" | "BACKPACK";
+  location?: "STORAGE" | "BACKPACK" | "TOOLS";
 }
 
 export class RemoveItemDto {
