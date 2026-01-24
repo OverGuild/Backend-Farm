@@ -89,36 +89,15 @@ export class PlantService {
       `User ${userId} planted ${seedType} on land ${landId}. First water available immediately.`
     );
 
-    try {
-      await this.soulboundTokenService.checkAndIssueBadges(userId);
+    // Fire and forget side effects
+    this.soulboundTokenService.checkAndIssueBadges(userId).catch(err =>
+      this.logger.error(`Badge check failed: ${err.message}`)
+    );
 
-      // REFERRAL BONUS CHECK
-      if (seedType === "ALGAE") {
-        const user = (await this.userRepo.findById(userId, {
-          id: true,
-          createdAt: true,
-          referrerId: true
-        })) as any;
-
-        if (user && user.referrerId) {
-          const nowMs = new Date().getTime();
-          const joinedMs = user.createdAt.getTime();
-          const hoursSinceJoin = (nowMs - joinedMs) / (1000 * 60 * 60);
-
-          if (hoursSinceJoin <= 72) {
-            await this.inventoryService.addItem(user.referrerId, {
-              itemType: ITEM_TYPES.WATER,
-              amount: 5,
-            });
-            this.logger.log(
-              `Referral Bonus: User ${userId} planted Algae. Sent 5 Water to referrer ${user.referrerId}`
-            );
-          }
-        }
-      }
-    } catch (error) {
-      this.logger.error(
-        `Failed to process side effects (badges/referrals): ${error.message}`
+    // REFERRAL BONUS CHECK
+    if (seedType === "ALGAE") {
+      this.handleReferralBonus(userId).catch(err =>
+        this.logger.error(`Referral bonus failed: ${err.message}`)
       );
     }
 
@@ -145,6 +124,30 @@ export class PlantService {
       canWaterNow: true,
       note: "💧 Water now to start growth tracking!",
     };
+  }
+
+  private async handleReferralBonus(userId: string) {
+    const user = (await this.userRepo.findById(userId, {
+      id: true,
+      createdAt: true,
+      referrerId: true
+    })) as any;
+
+    if (user && user.referrerId) {
+      const nowMs = new Date().getTime();
+      const joinedMs = user.createdAt.getTime();
+      const hoursSinceJoin = (nowMs - joinedMs) / (1000 * 60 * 60);
+
+      if (hoursSinceJoin <= 72) {
+        await this.inventoryService.addItem(user.referrerId, {
+          itemType: ITEM_TYPES.WATER,
+          amount: 5,
+        });
+        this.logger.log(
+          `Referral Bonus: User ${userId} planted Algae. Sent 5 Water to referrer ${user.referrerId}`
+        );
+      }
+    }
   }
 
   /**
@@ -207,11 +210,9 @@ export class PlantService {
       lastWateredAt: new Date(),
     }, { land: true });
 
-    try {
-      await this.missionService.trackPlantWater(watererId);
-    } catch (error) {
-      this.logger.error(`Failed to track water mission: ${error.message}`);
-    }
+    this.missionService.trackPlantWater(watererId).catch(error =>
+      this.logger.error(`Failed to track water mission: ${error.message}`)
+    );
 
     this.logger.log(
       `User ${watererId} watered plant ${plantId} (${plant.type}). Balance: ${newWaterBalance}/${MAX_WATER_HOURS}h.`,
@@ -351,12 +352,9 @@ export class PlantService {
 
     await this.plantRepo.delete(plantId);
 
-    try {
-      await this.missionService.trackFruitHarvest(userId);
-      await this.soulboundTokenService.checkAndIssueBadges(userId);
-    } catch (error) {
-      this.logger.error(`Side effects failed: ${error.message}`);
-    }
+    // Fire and forget side effects
+    this.missionService.trackFruitHarvest(userId).catch(err => this.logger.error(`Track harvest failed: ${err.message}`));
+    this.soulboundTokenService.checkAndIssueBadges(userId).catch(err => this.logger.error(`Badge check failed: ${err.message}`));
 
     this.logger.log(`User ${userId} harvested plant ${plantId} (${plant.type}), received ${totalYield} generic fruits`);
 

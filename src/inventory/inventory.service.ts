@@ -172,7 +172,7 @@ export class InventoryService {
     this.logger.log(`Added ${dto.amount}x ${dto.itemType} to user ${userId} at ${targetLocation}`);
 
     const enrichedItem = this.enrichItemData(item);
-    this.eventEmitter.emit("inventory.updated", {
+    this.safeEmit("inventory.updated", {
       userId,
       items: [enrichedItem],
     });
@@ -247,7 +247,7 @@ export class InventoryService {
     );
 
     if (updatedItem) {
-      this.eventEmitter.emit("inventory.updated", {
+      this.safeEmit("inventory.updated", {
         userId,
         items: [this.enrichItemData(updatedItem)],
       });
@@ -259,7 +259,7 @@ export class InventoryService {
       // Let's send a specific event or just the item with 0 amount if needed,
       // but here we don't have the object anymore if deleted.
       // We can send the previous item ID with 0 amount to signal deletion if we want.
-      this.eventEmitter.emit("inventory.updated", {
+      this.safeEmit("inventory.updated", {
         userId,
         items: [{ ...this.enrichItemData(item), amount: 0 }],
       });
@@ -376,20 +376,22 @@ export class InventoryService {
   }
 
   /**
-   * Check if user has enough of an item
+   * Check if user has enough of an item (Sum across ALL locations)
    */
   async hasItem(
     userId: string,
     itemType: string,
     amount: number = 1
   ): Promise<boolean> {
-    const item = await this.prisma.inventoryItem.findUnique({
+    const items = await this.prisma.inventoryItem.findMany({
       where: {
-        userId_itemType_location: { userId, itemType, location: InventoryLocation.STORAGE },
+        userId,
+        itemType,
       },
     });
 
-    return item ? item.amount >= amount : false;
+    const total = items.reduce((sum, item) => sum + item.amount, 0);
+    return total >= amount;
   }
 
   /**
@@ -401,6 +403,14 @@ export class InventoryService {
     amount: number = 1
   ): Promise<boolean> {
     return this.hasItem(userId, itemType, amount);
+  }
+
+  private safeEmit(event: string, payload: any) {
+    try {
+      this.eventEmitter.emit(event, payload);
+    } catch (error) {
+      this.logger.error(`Failed to emit event ${event}: ${error.message}`);
+    }
   }
 
   /**

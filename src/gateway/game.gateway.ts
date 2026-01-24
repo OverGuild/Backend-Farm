@@ -122,9 +122,12 @@ export class GameGateway
     async handleClaimWater(@ConnectedSocket() client: Socket) {
         try {
             const userId = client.data.user.sub;
+            this.logger.log(`User ${userId} claiming water...`);
             const result = await this.shopService.claimFreeWater(userId);
+            this.logger.log(`User ${userId} claimed water successfully`);
             client.emit('action_success', { action: 'claim_water', data: result });
         } catch (error) {
+            this.logger.error(`Claim water failed for ${client.data.user.sub}: ${error.message}`);
             client.emit('action_error', { action: 'claim_water', message: error.message });
         }
     }

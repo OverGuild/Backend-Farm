@@ -62,23 +62,31 @@ export class SeedService {
   async consumeSeed(userId: string, type: string) {
     const itemType = `SEED_${type.toUpperCase()}`;
 
-    const seedItem = await this.prisma.inventoryItem.findUnique({
+    // Find any slot with this seed
+    const seedItems = await this.prisma.inventoryItem.findMany({
       where: {
-        userId_itemType_location: { userId, itemType, location: "STORAGE" },
+        userId,
+        itemType,
+        amount: { gt: 0 }
       },
     });
 
-    if (!seedItem || seedItem.amount < 1) {
+    const total = seedItems.reduce((acc, item) => acc + item.amount, 0);
+
+    if (total < 1) {
       throw new NotFoundException(`No ${type} seed available`);
     }
 
-    if (seedItem.amount === 1) {
-      await this.prisma.inventoryItem.delete({ where: { id: seedItem.id } });
+    // Consume from the first available slot
+    const targetItem = seedItems[0];
+
+    if (targetItem.amount === 1) {
+      await this.prisma.inventoryItem.delete({ where: { id: targetItem.id } });
       return null;
     }
 
     return this.prisma.inventoryItem.update({
-      where: { id: seedItem.id },
+      where: { id: targetItem.id },
       data: { amount: { decrement: 1 } },
     });
   }
