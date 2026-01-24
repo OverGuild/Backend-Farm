@@ -10,6 +10,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { InventoryService } from "../inventory/inventory.service";
 import { LandService } from "../land/land.service";
 import { ITEM_TYPES } from "../inventory/constants/item-types";
+import { InventoryLocation } from "../inventory/constants/inventory-locations";
 import { ProgressionService } from "../progression/progression.service";
 import {
   GOLD_SHOP_ITEMS,
@@ -174,6 +175,7 @@ export class ShopService implements OnModuleInit {
     await this.inventoryService.addItem(userId, {
       itemType: ITEM_TYPES.WATER,
       amount: 1,
+      location: InventoryLocation.STORAGE,
     });
 
     // Update User

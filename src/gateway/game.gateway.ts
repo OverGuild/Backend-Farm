@@ -15,6 +15,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { PlantService } from '../plant/plant.service';
 import { ShopService } from '../shop/shop.service';
 import { StreakService } from '../streak/streak.service';
+import { EventService } from '../event/event.service';
 import { GoldShopItemKey, GemShopItemKey } from '../shop/shop.constants';
 
 @WebSocketGateway({
@@ -34,6 +35,7 @@ export class GameGateway
         private readonly plantService: PlantService,
         private readonly shopService: ShopService,
         private readonly streakService: StreakService,
+        private readonly eventService: EventService,
     ) { }
 
     afterInit(server: Server) {
@@ -120,9 +122,12 @@ export class GameGateway
     async handleClaimWater(@ConnectedSocket() client: Socket) {
         try {
             const userId = client.data.user.sub;
+            this.logger.log(`User ${userId} claiming water...`);
             const result = await this.shopService.claimFreeWater(userId);
+            this.logger.log(`User ${userId} claimed water successfully`);
             client.emit('action_success', { action: 'claim_water', data: result });
         } catch (error) {
+            this.logger.error(`Claim water failed for ${client.data.user.sub}: ${error.message}`);
             client.emit('action_error', { action: 'claim_water', message: error.message });
         }
     }
@@ -195,6 +200,38 @@ export class GameGateway
             client.emit('action_success', { action: 'daily_checkin', data: result });
         } catch (error) {
             client.emit('action_error', { action: 'daily_checkin', message: error.message });
+        }
+    }
+
+    @SubscribeMessage('event_checkin')
+    async handleEventCheckin(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() data: { eventId: string; verificationCode?: string }
+    ) {
+        try {
+            const userId = client.data.user.sub;
+            if (!data?.eventId) throw new Error('Event ID is required');
+
+            const result = await this.eventService.checkIn(userId, data);
+            client.emit('action_success', { action: 'event_checkin', data: result });
+        } catch (error) {
+            client.emit('action_error', { action: 'event_checkin', message: error.message });
+        }
+    }
+
+    @SubscribeMessage('claim_gift')
+    async handleClaimGift(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() data: { code: string }
+    ) {
+        try {
+            const userId = client.data.user.sub;
+            if (!data?.code) throw new Error('Gift code is required');
+
+            const result = await this.eventService.offlineCheckIn(userId, { code: data.code });
+            client.emit('action_success', { action: 'claim_gift', data: result });
+        } catch (error) {
+            client.emit('action_error', { action: 'claim_gift', message: error.message });
         }
     }
 
