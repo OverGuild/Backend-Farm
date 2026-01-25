@@ -45,6 +45,16 @@ export class RemoveItemDto {
   @IsInt()
   @Min(1)
   amount: number;
+
+  @ApiProperty({
+    description: "Location to remove item from (STORAGE, BACKPACK, or TOOLS)",
+    example: "STORAGE",
+    required: false,
+    enum: ["STORAGE", "BACKPACK", "TOOLS"],
+  })
+  @IsOptional()
+  @IsString()
+  location?: "STORAGE" | "BACKPACK" | "TOOLS";
 }
 
 export class TransferItemDto {

@@ -217,9 +217,10 @@ export class InventoryService {
    * Remove item from inventory
    */
   async removeItem(userId: string, dto: RemoveItemDto) {
+    const targetLocation = dto.location || InventoryLocation.STORAGE;
     const item = await this.prisma.inventoryItem.findUnique({
       where: {
-        userId_itemType_location: { userId, itemType: dto.itemType, location: InventoryLocation.STORAGE },
+        userId_itemType_location: { userId, itemType: dto.itemType, location: targetLocation },
       },
     });
 

@@ -186,15 +186,18 @@ export class PlantService {
       ITEM_TYPES.WATER,
       1
     );
-    if (!hasWater) {
-      throw new BadRequestException(
-        "You don't have any Water Drops! Get more from The Well."
-      );
-    }
+    // Note: hasItemAmount checks across all locations, but we strictly consume from TOOLS below.
+    // If we want strict check for TOOLS only, we should use getInventory or similar, 
+    // but removeItem will fail if not enough in specific location.
+    // Let's rely on removeItem failure or check specific location if needed.
+    // Actually, hasItemAmount sums all locations.
+    // To be safe and SOLID, let's just try to remove from TOOLS.
+    // DTO validation in InventoryService handles "Not enough...".
 
     await this.inventoryService.removeItem(watererId, {
       itemType: ITEM_TYPES.WATER,
       amount: 1,
+      location: InventoryLocation.TOOLS,
     });
 
     const newWaterBalance = plant.waterBalance + WATER_VALUE_HOURS;
