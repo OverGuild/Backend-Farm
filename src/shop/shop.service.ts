@@ -175,7 +175,7 @@ export class ShopService implements OnModuleInit {
     await this.inventoryService.addItem(userId, {
       itemType: ITEM_TYPES.WATER,
       amount: 1,
-      location: InventoryLocation.STORAGE,
+      location: InventoryLocation.TOOLS,
     });
 
     // Update User
