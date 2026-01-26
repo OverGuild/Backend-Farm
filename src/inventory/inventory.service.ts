@@ -192,6 +192,15 @@ export class InventoryService {
       throw new BadRequestException("Currency items cannot be added to inventory");
     }
 
+    // ✅ Water and Tools always go to TOOLS location (Clean, SOLID)
+    if (itemType === "WATER" || itemType === "BUCKET" || itemType === "SHOVEL" || itemType === "BUG_GLOVE") {
+      return this.addItem(userId, {
+        itemType,
+        amount,
+        location: InventoryLocation.TOOLS
+      });
+    }
+
     // 1. Try to add to Backpack
     const backpackItems = await this.prisma.inventoryItem.findMany({
       where: { userId, location: InventoryLocation.BACKPACK },
