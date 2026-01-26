@@ -6,6 +6,7 @@ import {
   Inject,
   forwardRef,
 } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { SeedService } from "../seed/seed.service";
 import { MissionService } from "../mission/mission.service";
@@ -37,7 +38,8 @@ export class PlantService {
     private readonly soulboundTokenService: SoulboundTokenService,
     @Inject(forwardRef(() => InventoryService))
     private readonly inventoryService: InventoryService,
-    private readonly eventEmitter: EventEmitter2
+    private readonly eventEmitter: EventEmitter2,
+    private readonly prisma: PrismaService,
   ) { }
 
   /**
@@ -154,84 +156,82 @@ export class PlantService {
    * Water a plant (Consumes 1 WATER item = +3 Growth Hours)
    */
   async waterPlant(plantId: string, watererId: string) {
-    const plant = (await this.plantRepo.findById(plantId, { land: true })) as any;
+    // Transactional Water Plant
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Fetch Plant (with lock if possible, but standard tx is okay for now)
+      // Note: We need to use the tx repo to fetch to ensure we see consistent state if we were doing more complex logic,
+      // but here we just need to fetch it to check conditions.
+      // Ideally we lock the row: SELECT ... FOR UPDATE. Prisma supports this via raw query or simple transaction isolation.
+      // For now, let's rely on atomic update constraints.
 
-    if (!plant) {
-      throw new NotFoundException("Plant not found");
-    }
+      const plant = (await this.plantRepo.findById(plantId, { land: true }, tx)) as any;
 
-    const config = PLANT_CONFIGS[plant.type] || PLANT_CONFIGS.ALGAE;
+      if (!plant) {
+        throw new NotFoundException("Plant not found");
+      }
 
-    // Check Maturity
-    if (plant.stage === "MATURE" || (plant.activeGrowthHours >= config.totalHours)) {
-      throw new BadRequestException("This plant is fully grown and ready to harvest!");
-    }
+      const config = PLANT_CONFIGS[plant.type] || PLANT_CONFIGS.ALGAE;
 
-    if (plant.stage === "DEAD") {
-      throw new BadRequestException("This plant has died. You must clear the land to plant again.");
-    }
+      // Check Maturity / Dead
+      if (plant.stage === "MATURE" || (plant.activeGrowthHours >= config.totalHours)) {
+        throw new BadRequestException("This plant is fully grown and ready to harvest!");
+      }
 
-    const WATER_VALUE_HOURS = 3;
-    const MAX_WATER_HOURS = (config.waterCapacityDrops || 3) * WATER_VALUE_HOURS;
+      if (plant.stage === "DEAD") {
+        throw new BadRequestException("This plant has died. You must clear the land to plant again.");
+      }
 
-    if (plant.waterBalance + WATER_VALUE_HOURS > MAX_WATER_HOURS) {
-      throw new BadRequestException(`Plant is fully hydrated! (Max ${config.waterCapacityDrops} drops). Wait for it to absorb water.`);
-    }
+      const WATER_VALUE_HOURS = 3;
+      const MAX_WATER_HOURS = (config.waterCapacityDrops || 3) * WATER_VALUE_HOURS;
 
-    // Check ownership
-    // if (plant.land.userId !== watererId) { }
+      if (plant.waterBalance + WATER_VALUE_HOURS > MAX_WATER_HOURS) {
+        throw new BadRequestException(`Plant is fully hydrated! (Max ${config.waterCapacityDrops} drops).`);
+      }
 
-    const hasWater = await this.inventoryService.hasItemAmount(
-      watererId,
-      ITEM_TYPES.WATER,
-      1
-    );
-    // Note: hasItemAmount checks across all locations, but we strictly consume from TOOLS below.
-    // If we want strict check for TOOLS only, we should use getInventory or similar, 
-    // but removeItem will fail if not enough in specific location.
-    // Let's rely on removeItem failure or check specific location if needed.
-    // Actually, hasItemAmount sums all locations.
-    // To be safe and SOLID, let's just try to remove from TOOLS.
-    // DTO validation in InventoryService handles "Not enough...".
+      // 2. Remove Water (Atomic Check & Deduct)
+      // If user doesn't have water, this throws BadRequestException, rolling back transaction.
+      // We pass 'tx' to ensure it's part of this same atomic operation.
+      // We REMOVED the redundant 'hasItemAmount' check.
+      await this.inventoryService.removeItem(watererId, {
+        itemType: ITEM_TYPES.WATER,
+        amount: 1,
+        location: InventoryLocation.TOOLS,
+      }, tx);
 
-    await this.inventoryService.removeItem(watererId, {
-      itemType: ITEM_TYPES.WATER,
-      amount: 1,
-      location: InventoryLocation.TOOLS,
+      // 3. Update Plant (Atomic Increment)
+      const newWaterBalance = plant.waterBalance + WATER_VALUE_HOURS;
+
+      const updatedPlant = await this.plantRepo.update(plantId, {
+        waterBalance: { increment: WATER_VALUE_HOURS }, // Atomic increment
+        waterCount: { increment: 1 },
+        interactions: { increment: 1 },
+        witheredAt: null,
+        lastInteractedAt: new Date(),
+        lastWateredAt: new Date(),
+      }, { land: true }, tx);
+
+      // 4. Fire side effects (outside transaction or effectively delayed)
+      // These are non-blocking usually.
+      this.missionService.trackPlantWater(watererId).catch(error =>
+        this.logger.error(`Failed to track water mission: ${error.message}`)
+      );
+
+      this.logger.log(
+        `User ${watererId} watered plant ${plantId} (${plant.type}).`,
+      );
+
+      this.eventEmitter.emit("plant.updated", {
+        userId: watererId,
+        plant: updatedPlant,
+      });
+
+      return {
+        plant: updatedPlant,
+        message: `💧 Added 3 hours of hydration! (Balance: ${newWaterBalance}/${MAX_WATER_HOURS}h)`,
+        waterBalance: newWaterBalance,
+        withered: false,
+      };
     });
-
-    const newWaterBalance = plant.waterBalance + WATER_VALUE_HOURS;
-    const newWaterCount = plant.waterCount + 1;
-    const newInteractions = plant.interactions + 1;
-
-    const updatedPlant = await this.plantRepo.update(plantId, {
-      waterBalance: newWaterBalance,
-      witheredAt: null,
-      waterCount: newWaterCount,
-      interactions: newInteractions,
-      lastInteractedAt: new Date(),
-      lastWateredAt: new Date(),
-    }, { land: true });
-
-    this.missionService.trackPlantWater(watererId).catch(error =>
-      this.logger.error(`Failed to track water mission: ${error.message}`)
-    );
-
-    this.logger.log(
-      `User ${watererId} watered plant ${plantId} (${plant.type}). Balance: ${newWaterBalance}/${MAX_WATER_HOURS}h.`,
-    );
-
-    this.eventEmitter.emit("plant.updated", {
-      userId: watererId,
-      plant: updatedPlant,
-    });
-
-    return {
-      plant: updatedPlant,
-      message: `💧 Added 3 hours of hydration! (Balance: ${newWaterBalance}/${MAX_WATER_HOURS}h)`,
-      waterBalance: newWaterBalance,
-      withered: false,
-    };
   }
 
   /**
