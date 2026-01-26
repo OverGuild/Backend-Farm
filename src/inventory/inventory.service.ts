@@ -225,9 +225,10 @@ export class InventoryService {
   /**
    * Remove item from inventory
    */
-  async removeItem(userId: string, dto: RemoveItemDto) {
+  async removeItem(userId: string, dto: RemoveItemDto, tx?: Prisma.TransactionClient) {
+    const prisma = tx || this.prisma;
     const targetLocation = dto.location || InventoryLocation.STORAGE;
-    const item = await this.prisma.inventoryItem.findUnique({
+    const item = await prisma.inventoryItem.findUnique({
       where: {
         userId_itemType_location: { userId, itemType: dto.itemType, location: targetLocation },
       },
@@ -242,11 +243,11 @@ export class InventoryService {
     let updatedItem;
     if (item.amount === dto.amount) {
       // Delete if removing all
-      await this.prisma.inventoryItem.delete({ where: { id: item.id } });
+      await prisma.inventoryItem.delete({ where: { id: item.id } });
       updatedItem = null;
     } else {
       // Decrement amount
-      updatedItem = await this.prisma.inventoryItem.update({
+      updatedItem = await prisma.inventoryItem.update({
         where: { id: item.id },
         data: { amount: { decrement: dto.amount } },
       });
