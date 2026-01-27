@@ -48,8 +48,72 @@ services:
         max-file: "3"
 
   # ===========================================
-  # Redis - For Bull Queue (DEV)
+  # Worker Service (Queue Processor - DEV)
   # ===========================================
+  worker-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: overguild-worker-dev
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=development
+      - ENABLE_API=false
+      - ENABLE_CRON=false
+      - DATABASE_URL=${DATABASE_URL}
+      - DIRECT_URL=${DIRECT_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - FUNDX_API_URL=${FUNDX_API_URL}
+      - REDIS_HOST=redis-dev
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    command: ["node", "dist/main"]
+    depends_on:
+      redis-dev:
+        condition: service_healthy
+    networks:
+      - overguild-dev-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ===========================================
+  # Cron Service (Scheduler - DEV)
+  # ===========================================
+  cron-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: overguild-cron-dev
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=development
+      - ENABLE_API=false
+      - ENABLE_CRON=true
+      - DATABASE_URL=${DATABASE_URL}
+      - DIRECT_URL=${DIRECT_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - FUNDX_API_URL=${FUNDX_API_URL}
+      - REDIS_HOST=redis-dev
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    command: ["node", "dist/main"]
+    depends_on:
+      redis-dev:
+        condition: service_healthy
+    networks:
+      - overguild-dev-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
   redis-dev:
     image: redis:7-alpine
     container_name: overguild-redis-dev
