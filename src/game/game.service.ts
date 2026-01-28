@@ -1,10 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveScoreDto } from './dto/save-score.dto';
+import { CreateGameDto } from './dto/create-game.dto';
 
 @Injectable()
 export class GameService {
     constructor(private readonly prisma: PrismaService) { }
+
+    async createGame(developerId: string, dto: CreateGameDto) {
+        return this.prisma.game.create({
+            data: {
+                name: dto.name,
+                description: dto.description,
+                developerId,
+            },
+        });
+    }
 
     /**
      * Save a user's score for a specific game.
