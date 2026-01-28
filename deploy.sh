@@ -92,7 +92,7 @@ fi
 
 # Build and start containers
 # We use --env-file to ensure the correct env vars are loaded by compose
-DOCKER_COMPOSE_CMD="docker compose -f $DOCKER_COMPOSE_FILE --env-file $ENV_FILE"
+DOCKER_COMPOSE_CMD="sudo docker compose -f $DOCKER_COMPOSE_FILE --env-file $ENV_FILE"
 
 # Build explicitly to ensure latest code is used (since we are not pushing images to registry in this workflow yet)
 DOCKER_BUILDKIT=1 $DOCKER_COMPOSE_CMD up -d --build

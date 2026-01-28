@@ -13,6 +13,8 @@ x-app-common: &app-common
     - DATABASE_URL=${DATABASE_URL}
     - DIRECT_URL=${DIRECT_URL}
     - JWT_SECRET=${JWT_SECRET}
+    - SUPABASE_URL=${SUPABASE_URL}
+    - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
     - FUNDX_API_URL=${FUNDX_API_URL}
     - REDIS_HOST=redis
     - REDIS_PORT=6379
@@ -45,10 +47,13 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - DIRECT_URL=${DIRECT_URL}
       - JWT_SECRET=${JWT_SECRET}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
       - FUNDX_API_URL=${FUNDX_API_URL}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    command: ["node", "dist/main"]
     deploy:
       resources:
         limits:
@@ -77,10 +82,13 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - DIRECT_URL=${DIRECT_URL}
       - JWT_SECRET=${JWT_SECRET}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
       - FUNDX_API_URL=${FUNDX_API_URL}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    command: ["node", "dist/main"]
     deploy:
       resources:
         limits:
@@ -103,10 +111,13 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - DIRECT_URL=${DIRECT_URL}
       - JWT_SECRET=${JWT_SECRET}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
       - FUNDX_API_URL=${FUNDX_API_URL}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    command: ["node", "dist/main"]
     deploy:
       resources:
         limits:
