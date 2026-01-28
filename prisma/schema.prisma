@@ -70,6 +70,9 @@ model User {
   
   // Quiz
   quizAttempts           QuizAttempt[]
+  
+  // Game
+  gameScores             GameScore[]
 
   @@map("users")
 }
@@ -614,4 +617,22 @@ model UserBadge {
   @@index([userId])
   @@index([status])
   @@map("user_badges")
+}
+
+// ==================== GAMING SYSTEM ====================
+
+model GameScore {
+  id        String   @id @default(dbgenerated("gen_random_uuid()"))
+  userId    String   @map("user_id")
+  gameId    String   @map("game_id") // e.g. "flappy-bird", "space-invaders"
+  score     Int      @default(0)
+  metadata  Json?    // Optional: level reached, time taken, etc.
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId]) // Keep only highest score per game per user logic will be handled in service, but uniqueness helps
+  @@index([gameId, score(sort: Desc)]) // Efficient for leaderboards
+  @@map("game_scores")
 }

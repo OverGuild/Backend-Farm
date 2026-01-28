@@ -29,6 +29,7 @@ import { QuizModule } from './quiz/quiz.module';
 import { SocketModule } from './gateway/socket.module';
 import { LobbyModule } from './lobby/lobby.module';
 import { RedemptionModule } from './redemption/redemption.module';
+import { GameModule } from './game/game.module';
 
 import { BadgeModule } from './badge/badge.module';
 
@@ -71,7 +72,9 @@ import { BadgeModule } from './badge/badge.module';
     QuizModule,
     SocketModule,
     LobbyModule,
+    LobbyModule,
     RedemptionModule,
+    GameModule,
     CacheModule.registerAsync({
       isGlobal: true,
       imports: [ConfigModule],
