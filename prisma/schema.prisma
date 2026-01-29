@@ -646,3 +646,18 @@ model GameScore {
   @@index([gameId, score(sort: Desc)])
   @@map("game_scores")
 }
+
+// ==================== WAITLIST ====================
+
+model WaitlistSubscriber {
+  id        String   @id @default(dbgenerated("gen_random_uuid()"))
+  email     String   @unique
+  name      String?
+  source    String?
+  status    String   @default("PENDING") // PENDING, CONFIRMED, INVITED, CONVERTED
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("waitlist_subscribers")
+}
