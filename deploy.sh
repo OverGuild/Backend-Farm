@@ -15,8 +15,8 @@ fi
 
 # Configuration Variables
 if [ "$ENVIRONMENT" == "prod" ]; then
-    DOMAIN="overguild.com"
-    WWW_DOMAIN="www.overguild.com"
+    DOMAIN="api.overguild.com"
+    WWW_DOMAIN=""
     DOCKER_COMPOSE_FILE="docker-compose.prod.yml"
     ENV_FILE=".env"
     NGINX_CONF="nginx-app.conf"
@@ -24,7 +24,7 @@ if [ "$ENVIRONMENT" == "prod" ]; then
     PORT="3000"
     COLOR='\033[0;32m' # Green
     NAME_DISPLAY="PRODUCTION"
-    CERTBOT_DOMAINS="-d $DOMAIN -d $WWW_DOMAIN"
+    CERTBOT_DOMAINS="-d $DOMAIN"
 else
     DOMAIN="dev.overguild.com"
     WWW_DOMAIN="" # No www for dev usually

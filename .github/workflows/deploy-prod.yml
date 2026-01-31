@@ -59,4 +59,4 @@ jobs:
             ./deploy.sh prod
 
             echo "✅ Production deployment finished."
-            echo "🌐 URL: https://overguild.com"
+            echo "🌐 URL: https://api.overguild.com"
