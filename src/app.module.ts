@@ -30,12 +30,14 @@ import { SocketModule } from './gateway/socket.module';
 import { LobbyModule } from './lobby/lobby.module';
 import { RedemptionModule } from './redemption/redemption.module';
 import { GameModule } from './game/game.module';
-
 import { BadgeModule } from './badge/badge.module';
+import { EmailModule } from './email/email.module';
+import { WaitlistModule } from './waitlist/waitlist.module';
 
 @Module({
   imports: [
     BadgeModule,
+    EmailModule,
     ConfigModule.forRoot({ isGlobal: true }),
     // Conditionally load ScheduleModule (Cron)
     ...(process.env.ENABLE_CRON === "true" ? [ScheduleModule.forRoot()] : []),
@@ -75,6 +77,7 @@ import { BadgeModule } from './badge/badge.module';
     LobbyModule,
     RedemptionModule,
     GameModule,
+    WaitlistModule,
     CacheModule.registerAsync({
       isGlobal: true,
       imports: [ConfigModule],
