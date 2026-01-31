@@ -16,7 +16,7 @@ import { PlantService } from '../plant/plant.service';
 import { ShopService } from '../shop/shop.service';
 import { StreakService } from '../streak/streak.service';
 import { EventService } from '../event/event.service';
-import { GoldShopItemKey, GemShopItemKey } from '../shop/shop.constants';
+import { GameService } from '../game/game.service';
 
 @WebSocketGateway({
     namespace: '/game',
@@ -36,6 +36,7 @@ export class GameGateway
         private readonly shopService: ShopService,
         private readonly streakService: StreakService,
         private readonly eventService: EventService,
+        private readonly gameService: GameService,
     ) { }
 
     afterInit(server: Server) {
@@ -245,19 +246,74 @@ export class GameGateway
             if (!data.itemKey) throw new Error('Item Key is required');
 
             let result;
+            // Assuming we need to cast to any or import the types if strictly typed, but simpler to use string for now or import if available
+            // imports were in original file: import { GoldShopItemKey, GemShopItemKey } from '../shop/shop.constants';
             if (data.shopType === 'GOLD') {
-                result = await this.shopService.purchaseGoldShopItem(userId, { itemKey: data.itemKey as GoldShopItemKey });
+                result = await this.shopService.purchaseGoldShopItem(userId, { itemKey: data.itemKey as any });
             } else if (data.shopType === 'GEM') {
-                result = await this.shopService.purchaseGemShopItem(userId, { itemKey: data.itemKey as GemShopItemKey });
+                result = await this.shopService.purchaseGemShopItem(userId, { itemKey: data.itemKey as any });
             } else {
                 throw new Error('Invalid shop type');
             }
 
             client.emit('action_success', { action: 'buy_shop_item', data: result });
         } catch (error) {
-            // Check if error is BadRequestException (common for logical errors)
-            // or just emit the message
             client.emit('action_error', { action: 'buy_shop_item', message: error.message });
+        }
+    }
+
+    // ============================================
+    // Gaming Actions
+    // ============================================
+
+    @SubscribeMessage('save_score')
+    async handleSaveScore(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() data: { gameId: string; score: number; metadata?: any }
+    ) {
+        try {
+            const userId = client.data.user.sub;
+            if (!data?.gameId || data.score === undefined) throw new Error('Game ID and Score are required');
+
+            const result = await this.gameService.saveScore(userId, {
+                gameId: data.gameId,
+                score: data.score,
+                metadata: data.metadata,
+            });
+            client.emit('action_success', { action: 'save_score', data: result });
+        } catch (error) {
+            client.emit('action_error', { action: 'save_score', message: error.message });
+        }
+    }
+
+    @SubscribeMessage('get_leaderboard')
+    async handleGetLeaderboard(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() data: { gameId: string; limit?: number }
+    ) {
+        try {
+            if (!data?.gameId) throw new Error('Game ID is required');
+
+            const result = await this.gameService.getLeaderboard(data.gameId, data.limit || 10);
+            client.emit('action_success', { action: 'get_leaderboard', data: { gameId: data.gameId, leaderboard: result } });
+        } catch (error) {
+            client.emit('action_error', { action: 'get_leaderboard', message: error.message });
+        }
+    }
+
+    @SubscribeMessage('get_user_rank')
+    async handleGetUserRank(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() data: { gameId: string }
+    ) {
+        try {
+            const userId = client.data.user.sub;
+            if (!data?.gameId) throw new Error('Game ID is required');
+
+            const result = await this.gameService.getUserRank(userId, data.gameId);
+            client.emit('action_success', { action: 'get_user_rank', data: result });
+        } catch (error) {
+            client.emit('action_error', { action: 'get_user_rank', message: error.message });
         }
     }
 }

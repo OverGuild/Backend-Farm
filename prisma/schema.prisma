@@ -1,5 +1,5 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
@@ -10,15 +10,15 @@ datasource db {
 }
 
 model User {
-  id                  String               @id @default(dbgenerated("gen_random_uuid()"))
-  walletAddress       String               @unique(map: "users_walletAddress_key") @map("wallet_address")
-  
+  id            String @id @default(dbgenerated("gen_random_uuid()"))
+  walletAddress String @unique(map: "users_walletAddress_key") @map("wallet_address")
+
   // ✅ Multi-chain Wallets
-  managedMnemonic     String?              @map("managed_mnemonic") // Encrypted
-  walletAddressEvm    String?              @map("wallet_address_evm")
-  walletAddressSui    String?              @map("wallet_address_sui")
-  walletAddressAptos  String?              @map("wallet_address_aptos")
-  walletAddressCardano String?             @map("wallet_address_cardano")
+  managedMnemonic      String? @map("managed_mnemonic") // Encrypted
+  walletAddressEvm     String? @map("wallet_address_evm")
+  walletAddressSui     String? @map("wallet_address_sui")
+  walletAddressAptos   String? @map("wallet_address_aptos")
+  walletAddressCardano String? @map("wallet_address_cardano")
 
   username            String?
   xp                  Int                  @default(0)
@@ -48,28 +48,30 @@ model User {
   badges              UserBadge[]
   streakCheckins      StreakCheckin[]
 
-  
-  referrerId          String?              @map("referrer_id")
-  referrer            User?                @relation("Referrals", fields: [referrerId], references: [id])
-  referrals           User[]               @relation("Referrals")
-  
-  sentFriendRequests     FriendRequest[]   @relation("SentRequests")
-  receivedFriendRequests FriendRequest[]   @relation("ReceivedRequests")
-  friendships1           Friendship[]      @relation("User1Friendships")
-  friendships2           Friendship[]      @relation("User2Friendships")
-  sentMessages           Message[]         @relation("SentMessages")
+  referrerId String? @map("referrer_id")
+  referrer   User?   @relation("Referrals", fields: [referrerId], references: [id])
+  referrals  User[]  @relation("Referrals")
+
+  sentFriendRequests     FriendRequest[]      @relation("SentRequests")
+  receivedFriendRequests FriendRequest[]      @relation("ReceivedRequests")
+  friendships1           Friendship[]         @relation("User1Friendships")
+  friendships2           Friendship[]         @relation("User2Friendships")
+  sentMessages           Message[]            @relation("SentMessages")
   conversationMembers    ConversationMember[]
-  
+
   // P2P Marketplace
-  sentTrades             TradeRequest[]    @relation("SentTrades")
-  receivedTrades         TradeRequest[]    @relation("ReceivedTrades")
-  tradeItems             TradeItem[]       @relation("TradeItemOwner")
-  tradeCurrencies        TradeCurrency[]   @relation("TradeCurrencyOwner")
-  sellerListings         MarketListing[]   @relation("SellerListings")
-  buyerListings          MarketListing[]   @relation("BuyerListings")
-  
+  sentTrades      TradeRequest[]  @relation("SentTrades")
+  receivedTrades  TradeRequest[]  @relation("ReceivedTrades")
+  tradeItems      TradeItem[]     @relation("TradeItemOwner")
+  tradeCurrencies TradeCurrency[] @relation("TradeCurrencyOwner")
+  sellerListings  MarketListing[] @relation("SellerListings")
+  buyerListings   MarketListing[] @relation("BuyerListings")
+
   // Quiz
-  quizAttempts           QuizAttempt[]
+  quizAttempts QuizAttempt[]
+
+  gameScores   GameScore[]
+  createdGames Game[]      @relation("CreatedGames")
 
   @@map("users")
 }
@@ -90,37 +92,37 @@ model Land {
 }
 
 model Plant {
-  id                String    @id @default(dbgenerated("gen_random_uuid()"))
-  landId            String    @unique @map("land_id")
-  type              String
-  stage             String    @default("DIGGING")
-  plantedAt         DateTime  @map("planted_at")
-  lastInteractedAt  DateTime  @map("last_interacted_at")
-  diggingStartedAt  DateTime? @map("digging_started_at")
-  diggingDuration   Int       @default(0) @map("digging_duration")
-  diggingCompleted  Boolean   @default(false) @map("digging_completed")
-  growingStartedAt  DateTime? @map("growing_started_at")
-  growingDuration   Int       @default(0) @map("growing_duration")
-  interactions      Int       @default(0)
-  waterCount        Int       @default(0) @map("water_count")
-  wateredBy         String[]  @default([]) @map("watered_by")
-  lastWateredAt     DateTime? @map("last_watered_at")
-  githubCommits     Int       @default(0) @map("github_commits")
-  isGoldBranch      Boolean   @default(false) @map("is_gold_branch")
-  isHarvestable     Boolean   @default(false) @map("is_harvestable")
-  harvestedAt       DateTime? @map("harvested_at")
-  fruitYield        Int       @default(0) @map("fruit_yield")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
-  dailyWaterCount   Int       @default(0) @map("daily_water_count")
-  lastWaterDate     DateTime? @map("last_water_date")
-  
+  id               String    @id @default(dbgenerated("gen_random_uuid()"))
+  landId           String    @unique @map("land_id")
+  type             String
+  stage            String    @default("DIGGING")
+  plantedAt        DateTime  @map("planted_at")
+  lastInteractedAt DateTime  @map("last_interacted_at")
+  diggingStartedAt DateTime? @map("digging_started_at")
+  diggingDuration  Int       @default(0) @map("digging_duration")
+  diggingCompleted Boolean   @default(false) @map("digging_completed")
+  growingStartedAt DateTime? @map("growing_started_at")
+  growingDuration  Int       @default(0) @map("growing_duration")
+  interactions     Int       @default(0)
+  waterCount       Int       @default(0) @map("water_count")
+  wateredBy        String[]  @default([]) @map("watered_by")
+  lastWateredAt    DateTime? @map("last_watered_at")
+  githubCommits    Int       @default(0) @map("github_commits")
+  isGoldBranch     Boolean   @default(false) @map("is_gold_branch")
+  isHarvestable    Boolean   @default(false) @map("is_harvestable")
+  harvestedAt      DateTime? @map("harvested_at")
+  fruitYield       Int       @default(0) @map("fruit_yield")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  dailyWaterCount  Int       @default(0) @map("daily_water_count")
+  lastWaterDate    DateTime? @map("last_water_date")
+
   // ✅ Hydration System
   waterBalance      Int       @default(0) @map("water_balance") // Hours of water remaining (1 drop = 3h)
   activeGrowthHours Int       @default(0) @map("active_growth_hours") // Total hours grown while healthy
   witheredAt        DateTime? @map("withered_at") // When water ran out
-  
-  land              Land      @relation(fields: [landId], references: [id], onDelete: Cascade)
+
+  land Land @relation(fields: [landId], references: [id], onDelete: Cascade)
 
   @@index([landId])
   @@index([lastWaterDate])
@@ -174,12 +176,12 @@ model Mission {
 model MissionConfig {
   id          String   @id @default(dbgenerated("gen_random_uuid()"))
   code        String   @unique // e.g., 'mission-daily-water-001'
-  type        String   // 'farming', 'social'
+  type        String // 'farming', 'social'
   name        String
   description String
   target      Int
   reward      Json
-  resetPeriod String   // 'daily', 'weekly', 'once', 'never'
+  resetPeriod String // 'daily', 'weekly', 'once', 'never'
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -244,7 +246,7 @@ model Quiz {
   isActive        Boolean  @default(true) @map("is_active")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
-  
+
   questions QuizQuestion[]
   attempts  QuizAttempt[]
 
@@ -264,7 +266,7 @@ model QuizQuestion {
   correctAnswer String   @map("correct_answer") // A, B, C, or D
   orderIndex    Int      @default(0) @map("order_index")
   createdAt     DateTime @default(now()) @map("created_at")
-  
+
   quiz    Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
   answers QuizAnswer[]
 
@@ -285,7 +287,7 @@ model QuizAttempt {
   startedAt      DateTime  @default(now()) @map("started_at")
   completedAt    DateTime? @map("completed_at")
   status         String    @default("IN_PROGRESS") // IN_PROGRESS, COMPLETED, EXPIRED
-  
+
   user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   quiz    Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
   answers QuizAnswer[]
@@ -297,13 +299,13 @@ model QuizAttempt {
 }
 
 model QuizAnswer {
-  id          String   @id @default(dbgenerated("gen_random_uuid()"))
-  attemptId   String   @map("attempt_id")
-  questionId  String   @map("question_id")
-  answer      String   // A, B, C, or D
-  isCorrect   Boolean  @default(false) @map("is_correct")
-  answeredAt  DateTime @default(now()) @map("answered_at")
-  
+  id         String   @id @default(dbgenerated("gen_random_uuid()"))
+  attemptId  String   @map("attempt_id")
+  questionId String   @map("question_id")
+  answer     String // A, B, C, or D
+  isCorrect  Boolean  @default(false) @map("is_correct")
+  answeredAt DateTime @default(now()) @map("answered_at")
+
   attempt  QuizAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   question QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
@@ -374,7 +376,7 @@ model FriendRequest {
   status     String   @default("PENDING") // PENDING, ACCEPTED, REJECTED
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
-  
+
   sender   User @relation("SentRequests", fields: [senderId], references: [id], onDelete: Cascade)
   receiver User @relation("ReceivedRequests", fields: [receiverId], references: [id], onDelete: Cascade)
 
@@ -389,7 +391,7 @@ model Friendship {
   user1Id   String   @map("user1_id")
   user2Id   String   @map("user2_id")
   createdAt DateTime @default(now()) @map("created_at")
-  
+
   user1 User @relation("User1Friendships", fields: [user1Id], references: [id], onDelete: Cascade)
   user2 User @relation("User2Friendships", fields: [user2Id], references: [id], onDelete: Cascade)
 
@@ -402,10 +404,10 @@ model Friendship {
 model Conversation {
   id        String   @id @default(dbgenerated("gen_random_uuid()"))
   type      String   @default("DIRECT") // DIRECT or GROUP
-  name      String?  // For group chats
+  name      String? // For group chats
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
-  
+
   members  ConversationMember[]
   messages Message[]
 
@@ -418,7 +420,7 @@ model ConversationMember {
   userId         String    @map("user_id")
   joinedAt       DateTime  @default(now()) @map("joined_at")
   lastReadAt     DateTime? @map("last_read_at")
-  
+
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -434,7 +436,7 @@ model Message {
   content        String
   type           String   @default("TEXT") // TEXT, IMAGE, FILE
   createdAt      DateTime @default(now()) @map("created_at")
-  
+
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
 
@@ -442,21 +444,20 @@ model Message {
   @@map("messages")
 }
 
-
 // ==================== P2P MARKETPLACE ====================
 
 // Trade request between two players (Ngọc Rồng style)
 model TradeRequest {
-  id                String    @id @default(dbgenerated("gen_random_uuid()"))
-  senderId          String    @map("sender_id")
-  receiverId        String    @map("receiver_id")
-  status            String    @default("PENDING") // PENDING, ACCEPTED, COMPLETED, CANCELLED, EXPIRED
-  senderConfirmed   Boolean   @default(false) @map("sender_confirmed")
-  receiverConfirmed Boolean   @default(false) @map("receiver_confirmed")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
-  expiresAt         DateTime  @map("expires_at")
-  
+  id                String   @id @default(dbgenerated("gen_random_uuid()"))
+  senderId          String   @map("sender_id")
+  receiverId        String   @map("receiver_id")
+  status            String   @default("PENDING") // PENDING, ACCEPTED, COMPLETED, CANCELLED, EXPIRED
+  senderConfirmed   Boolean  @default(false) @map("sender_confirmed")
+  receiverConfirmed Boolean  @default(false) @map("receiver_confirmed")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  expiresAt         DateTime @map("expires_at")
+
   sender     User            @relation("SentTrades", fields: [senderId], references: [id], onDelete: Cascade)
   receiver   User            @relation("ReceivedTrades", fields: [receiverId], references: [id], onDelete: Cascade)
   items      TradeItem[]
@@ -476,7 +477,7 @@ model TradeItem {
   itemType  String   @map("item_type")
   amount    Int      @default(1)
   createdAt DateTime @default(now()) @map("created_at")
-  
+
   trade TradeRequest @relation(fields: [tradeId], references: [id], onDelete: Cascade)
   owner User         @relation("TradeItemOwner", fields: [ownerId], references: [id], onDelete: Cascade)
 
@@ -492,7 +493,7 @@ model TradeCurrency {
   currencyType String   @map("currency_type") // GOLD, GEM
   amount       Int      @default(0)
   createdAt    DateTime @default(now()) @map("created_at")
-  
+
   trade TradeRequest @relation(fields: [tradeId], references: [id], onDelete: Cascade)
   owner User         @relation("TradeCurrencyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
 
@@ -513,7 +514,7 @@ model MarketListing {
   updatedAt DateTime  @updatedAt @map("updated_at")
   soldAt    DateTime? @map("sold_at")
   buyerId   String?   @map("buyer_id")
-  
+
   seller User  @relation("SellerListings", fields: [sellerId], references: [id], onDelete: Cascade)
   buyer  User? @relation("BuyerListings", fields: [buyerId], references: [id], onDelete: SetNull)
 
@@ -528,7 +529,7 @@ model TradeLog {
   id                  String   @id @default(dbgenerated("gen_random_uuid()"))
   tradeId             String?  @map("trade_id")
   listingId           String?  @map("listing_id")
-  type                String   // P2P_TRADE, MARKET_PURCHASE
+  type                String // P2P_TRADE, MARKET_PURCHASE
   user1Id             String   @map("user1_id")
   user2Id             String?  @map("user2_id")
   itemsExchanged      Json?    @map("items_exchanged")
@@ -543,8 +544,8 @@ model TradeLog {
 model RedemptionCode {
   id        String    @id @default(dbgenerated("gen_random_uuid()"))
   code      String    @unique
-  type      String    // SEED, BADGE
-  reward    Json      // Details of reward
+  type      String // SEED, BADGE
+  reward    Json // Details of reward
   maxUses   Int       @default(1) @map("max_uses")
   usedCount Int       @default(0) @map("used_count")
   expiresAt DateTime? @map("expires_at")
@@ -557,61 +558,106 @@ model RedemptionCode {
 // ==================== SHOP SYSTEM ====================
 
 model ShopItem {
-  id          String   @id @default(dbgenerated("gen_random_uuid()"))
-  key         String   @unique
-  type        String   // GOLD, GEM, CASH
-  name        String
-  description String?
-  price       Int
-  currency    String?  // Optional, implied by type
-  stock       Int      @default(-1) // -1 for infinite
-  limitConfig Json?    // { period: 'DAY', limit: 1 }
-  rewardConfig Json?   // { itemType: '...', amount: 10, landSlot: true }
-  isVisible   Boolean  @default(true) @map("is_visible")
-  sortOrder   Int      @default(0) @map("sort_order")
-  icon        String?
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id           String   @id @default(dbgenerated("gen_random_uuid()"))
+  key          String   @unique
+  type         String // GOLD, GEM, CASH
+  name         String
+  description  String?
+  price        Int
+  currency     String? // Optional, implied by type
+  stock        Int      @default(-1) // -1 for infinite
+  limitConfig  Json? // { period: 'DAY', limit: 1 }
+  rewardConfig Json? // { itemType: '...', amount: 10, landSlot: true }
+  isVisible    Boolean  @default(true) @map("is_visible")
+  sortOrder    Int      @default(0) @map("sort_order")
+  icon         String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-  @@map("shop_items")
   @@index([type])
+  @@map("shop_items")
 }
-
-
 
 // ==================== BADGE SYSTEM ====================
 
 model Badge {
-  id          String      @id @default(dbgenerated("gen_random_uuid()"))
-  slug        String      @unique // e.g. "ambassador-2025"
-  name        String
-  description String
-  imageUrl    String?     @map("image_url")
-  requirements Json?      // flexible requirements
-  isActive    Boolean     @default(true) @map("is_active")
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   DateTime    @updatedAt @map("updated_at")
+  id           String   @id @default(dbgenerated("gen_random_uuid()"))
+  slug         String   @unique // e.g. "ambassador-2025"
+  name         String
+  description  String
+  imageUrl     String?  @map("image_url")
+  requirements Json? // flexible requirements
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-  userBadges  UserBadge[]
+  userBadges UserBadge[]
 
   @@map("badges")
 }
 
 model UserBadge {
-  id          String    @id @default(dbgenerated("gen_random_uuid()"))
-  userId      String    @map("user_id")
-  badgeId     String    @map("badge_id")
-  status      String    @default("LOCKED") // LOCKED, CAN_CLAIM, PENDING, CLAIMED
-  proof       String?   // URL or text proof
-  claimedAt   DateTime? @map("claimed_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  badge       Badge     @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  id        String    @id @default(dbgenerated("gen_random_uuid()"))
+  userId    String    @map("user_id")
+  badgeId   String    @map("badge_id")
+  status    String    @default("LOCKED") // LOCKED, CAN_CLAIM, PENDING, CLAIMED
+  proof     String? // URL or text proof
+  claimedAt DateTime? @map("claimed_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
 
   @@unique([userId, badgeId])
   @@index([userId])
-  @@index([status])
   @@map("user_badges")
+}
+
+// ==================== GAMING SYSTEM ====================
+
+model Game {
+  id          String   @id @default(dbgenerated("gen_random_uuid()"))
+  name        String
+  description String?
+  developerId String   @map("developer_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  developer User        @relation("CreatedGames", fields: [developerId], references: [id], onDelete: Cascade)
+  scores    GameScore[] @relation("Game_GameScores")
+
+  @@map("games")
+}
+
+model GameScore {
+  id        String   @id @default(dbgenerated("gen_random_uuid()"))
+  userId    String   @map("user_id")
+  gameId    String   @map("game_id")
+  score     Int      @default(0)
+  metadata  Json? // Optional: level reached, time taken, etc.
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game Game @relation("Game_GameScores", fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId])
+  @@index([gameId, score(sort: Desc)])
+  @@map("game_scores")
+}
+
+// ==================== WAITLIST ====================
+
+model WaitlistSubscriber {
+  id        String   @id @default(dbgenerated("gen_random_uuid()"))
+  email     String   @unique
+  name      String?
+  source    String?
+  status    String   @default("PENDING") // PENDING, CONFIRMED, INVITED, CONVERTED
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("waitlist_subscribers")
 }

@@ -6,6 +6,7 @@ import { PlantModule } from '../plant/plant.module';
 import { ShopModule } from '../shop/shop.module';
 import { StreakModule } from '../streak/streak.module';
 import { EventModule } from '../event/event.module';
+import { GameModule } from '../game/game.module';
 
 @Module({
     imports: [
@@ -21,6 +22,7 @@ import { EventModule } from '../event/event.module';
         ShopModule,
         StreakModule,
         EventModule,
+        GameModule,
     ],
     providers: [GameGateway],
     exports: [GameGateway],
