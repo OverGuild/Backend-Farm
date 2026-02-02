@@ -43,6 +43,7 @@ rsync -avz -e "ssh -i $KEY -o StrictHostKeyChecking=no" \
     --exclude 'dist' \
     --exclude 'coverage' \
     --exclude '.github' \
+    --exclude '.env' \
     . $HOST:$DEST
 
 # 3. Execute Deployment on Remote
