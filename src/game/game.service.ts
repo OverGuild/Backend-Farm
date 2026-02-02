@@ -114,4 +114,31 @@ export class GameService {
             gameId,
         };
     }
+    /**
+     * Get list of all games.
+     */
+    async getGames() {
+        const games = await this.prisma.game.findMany({
+            include: {
+                developer: {
+                    select: {
+                        id: true,
+                        username: true,
+                        avatar: true,
+                        walletAddress: true,
+                    },
+                },
+                _count: {
+                    select: { scores: true },
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        return games.map((game) => ({
+            ...game,
+            isActive: true, // TODO: Add status to Game model in schema
+            playersCount: game._count.scores,
+        }));
+    }
 }

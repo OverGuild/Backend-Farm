@@ -10,6 +10,12 @@ import { ApiBearerAuth, ApiTags, ApiOperation } from '@nestjs/swagger';
 export class GameController {
     constructor(private readonly gameService: GameService) { }
 
+    @Get()
+    @ApiOperation({ summary: 'Get list of available games' })
+    async getAllGames() {
+        return this.gameService.getGames();
+    }
+
     @Post()
     @UseGuards(JwtAuthGuard)
     @ApiBearerAuth('JWT-auth')
