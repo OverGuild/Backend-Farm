@@ -8,17 +8,12 @@ x-app-common: &app-common
     context: .
     dockerfile: Dockerfile
   restart: unless-stopped
+  env_file:
+    - .env
   environment:
     - NODE_ENV=production
-    - DATABASE_URL=${DATABASE_URL}
-    - DIRECT_URL=${DIRECT_URL}
-    - JWT_SECRET=${JWT_SECRET}
-    - SUPABASE_URL=${SUPABASE_URL}
-    - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-    - FUNDX_API_URL=${FUNDX_API_URL}
     - REDIS_HOST=redis
     - REDIS_PORT=6379
-    - REDIS_PASSWORD=${REDIS_PASSWORD:-}
   depends_on:
     redis:
       condition: service_healthy
@@ -44,15 +39,8 @@ services:
       - PORT=3000
       - ENABLE_API=true
       - ENABLE_CRON=false
-      - DATABASE_URL=${DATABASE_URL}
-      - DIRECT_URL=${DIRECT_URL}
-      - JWT_SECRET=${JWT_SECRET}
-      - SUPABASE_URL=${SUPABASE_URL}
-      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-      - FUNDX_API_URL=${FUNDX_API_URL}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
     command: ["node", "dist/main"]
     deploy:
       resources:
@@ -79,15 +67,8 @@ services:
       - NODE_ENV=production
       - ENABLE_API=false
       - ENABLE_CRON=false
-      - DATABASE_URL=${DATABASE_URL}
-      - DIRECT_URL=${DIRECT_URL}
-      - JWT_SECRET=${JWT_SECRET}
-      - SUPABASE_URL=${SUPABASE_URL}
-      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-      - FUNDX_API_URL=${FUNDX_API_URL}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
     command: ["node", "dist/main"]
     deploy:
       resources:
@@ -108,15 +89,8 @@ services:
       - NODE_ENV=production
       - ENABLE_API=false
       - ENABLE_CRON=true
-      - DATABASE_URL=${DATABASE_URL}
-      - DIRECT_URL=${DIRECT_URL}
-      - JWT_SECRET=${JWT_SECRET}
-      - SUPABASE_URL=${SUPABASE_URL}
-      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-      - FUNDX_API_URL=${FUNDX_API_URL}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
     command: ["node", "dist/main"]
     deploy:
       resources:
