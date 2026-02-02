@@ -15,15 +15,29 @@ export class WaitlistService {
   async joinWaitlist(dto: JoinWaitlistDto) {
     const email = dto.email.toLowerCase().trim();
 
+    // Kiểm tra email đã tồn tại chưa
+    const existing = await this.prisma.waitlistSubscriber.findUnique({
+      where: { email },
+    });
+
+    let name = dto.name;
+
+    // Nếu là đăng ký mới và không có name, tự động set "Player {số}" dựa trên tổng hiện tại
+    if (!existing && !name) {
+      const totalCount = await this.prisma.waitlistSubscriber.count();
+      const playerNumber = totalCount + 1;
+      name = `Player ${playerNumber}`;
+    }
+
     const subscriber = await this.prisma.waitlistSubscriber.upsert({
       where: { email },
       update: {
-        name: dto.name ?? undefined,
+        name: dto.name ?? undefined, // Chỉ update nếu user gửi name mới
         source: dto.source ?? undefined,
       },
       create: {
         email,
-        name: dto.name,
+        name,
         source: dto.source,
       },
     });
@@ -32,7 +46,7 @@ export class WaitlistService {
     try {
       await this.emailService.sendWaitlistWelcomeEmail({
         email,
-        name: dto.name,
+        name: subscriber.name || name,
         source: dto.source,
       });
     } catch (error) {
@@ -51,6 +65,14 @@ export class WaitlistService {
       status: subscriber.status,
       createdAt: subscriber.createdAt,
     };
+  }
+
+  /**
+   * Lấy thống kê waitlist: tổng số người đã đăng ký
+   */
+  async getWaitlistStats() {
+    const total = await this.prisma.waitlistSubscriber.count();
+    return { total };
   }
 }
 
