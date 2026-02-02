@@ -7,7 +7,7 @@ on:
 
 jobs:
   deploy:
-    name: Deploy to Production (overguild.com)
+    name: Deploy to Production (api.overguild.com)
     runs-on: ubuntu-latest
     environment: production
 
@@ -48,4 +48,4 @@ jobs:
             ./deploy.sh prod
 
             echo "✅ Production deployment finished."
-            echo "🌐 URL: https://overguild.com"
+            echo "🌐 URL: https://api.overguild.com"
