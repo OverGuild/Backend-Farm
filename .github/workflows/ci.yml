@@ -15,19 +15,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'pnpm'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Generate Prisma Client
         run: npx prisma generate
@@ -37,7 +32,7 @@ jobs:
       #   run: npm run lint
 
       - name: Build
-        run: pnpm build
+        run: npm run build
 
   # test:
   #   name: Run Tests

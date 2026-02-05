@@ -3,19 +3,15 @@
 # ============================================
 FROM node:22.11.0 AS base
 
-# Install pnpm
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-# Install pnpm independent of corepack to avoid signature issues
-RUN npm install -g pnpm@latest
+ENV NODE_ENV=development
 
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml ./
+COPY package*.json ./
 
 # Install dependencies (frozen lockfile for speed & consistency)
 FROM base AS deps
-RUN pnpm install --frozen-lockfile --prod
+RUN npm ci
 
 # ============================================
 # Stage 2: Builder
@@ -23,7 +19,7 @@ RUN pnpm install --frozen-lockfile --prod
 FROM base AS builder
 
 # Install all dependencies (including dev)
-RUN pnpm install --frozen-lockfile
+RUN npm ci
 
 # Copy source code
 COPY . .
@@ -34,8 +30,8 @@ RUN rm -f tsconfig.tsbuildinfo
 # Build the application
 RUN npm run build
 
-# Prune dev dependencies, keeping prod deps and generated artifacts
-RUN pnpm prune --prod
+# Prune dev dependencies, keeping prod deps
+RUN npm prune --production
 
 # ============================================
 # Stage 3: Production Runner
