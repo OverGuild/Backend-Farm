@@ -33,6 +33,7 @@ import { GameModule } from './game/game.module';
 import { BadgeModule } from './badge/badge.module';
 import { EmailModule } from './email/email.module';
 import { WaitlistModule } from './waitlist/waitlist.module';
+import { HoroscopeModule } from './horoscope/horoscope.module';
 
 @Module({
   imports: [
@@ -78,6 +79,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     RedemptionModule,
     GameModule,
     WaitlistModule,
+    HoroscopeModule,
     CacheModule.registerAsync({
       isGlobal: true,
       imports: [ConfigModule],
