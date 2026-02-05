@@ -38,7 +38,7 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
-          source: ".,!node_modules,!.git"
+          source: ".,!node_modules,!.git,!.env"
           target: "backend-farm-prod"
           rm: false
           strip_components: 0
@@ -60,4 +60,4 @@ jobs:
             ./deploy.sh prod
 
             echo "✅ Production deployment finished."
-            echo "🌐 URL: https://overguild.com"
+            echo "🌐 URL: https://api.overguild.com"
