@@ -36,11 +36,29 @@ import { WaitlistModule } from './waitlist/waitlist.module';
 import { HoroscopeModule } from './horoscope/horoscope.module';
 import { TarotModule } from './tarot/tarot.module';
 
+import * as Joi from 'joi';
+
 @Module({
   imports: [
     BadgeModule,
     EmailModule,
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: Joi.object({
+        NODE_ENV: Joi.string()
+          .valid('development', 'production', 'test', 'provision')
+          .default('development'),
+        PORT: Joi.number().default(3000),
+        DATABASE_URL: Joi.string().required(),
+        DIRECT_URL: Joi.string().required(),
+        JWT_SECRET: Joi.string().required(),
+        SUPABASE_URL: Joi.string().required(),
+        SUPABASE_SERVICE_ROLE_KEY: Joi.string().required(),
+        REDIS_HOST: Joi.string().default('localhost'),
+        REDIS_PORT: Joi.number().default(6379),
+        PERPLEXITY_API_KEY: Joi.string().optional(),
+      }),
+    }),
     // Conditionally load ScheduleModule (Cron)
     ...(process.env.ENABLE_CRON === "true" ? [ScheduleModule.forRoot()] : []),
     EventEmitterModule.forRoot(),
