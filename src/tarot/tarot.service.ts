@@ -35,6 +35,8 @@ Quy tắc:
     private readonly configService: ConfigService,
   ) {}
 
+  private static currentKeyIndex = 0;
+
   async interpret(userId: string, dto: DrawTarotDto) {
     const cost = this.SPREAD_COSTS[dto.spread] || 20;
 
@@ -50,21 +52,32 @@ Quy tắc:
       throw new BadRequestException(`Không đủ vàng (cần ${cost}). Số dư hiện tại: ${balance}`);
     }
 
-    // 2. Call Perplexity AI
-    const apiKey = this.configService.get<string>('PERPLEXITY_API_KEY');
+    // 2. Try Perplexity first if key exists
+    const perplexityKey = this.configService.get<string>('PERPLEXITY_API_KEY');
+    const geminiKeys = this.configService.get<string>('GEMINI_API_KEY');
+    
     const userProfile = await this.userService.getProfile(userId);
     const remainingGold = userProfile ? (userProfile as any).balanceGold : 0;
 
-    if (!apiKey) {
+    const prompt = this.buildPrompt(dto);
+    let interpretation: TarotInterpretation | null = null;
+
+    if (perplexityKey) {
+      interpretation = await this.callPerplexity(perplexityKey, prompt, dto);
+    }
+
+    // 3. Fallback to Gemini if Perplexity failed or key is missing
+    if (!interpretation && geminiKeys) {
+      interpretation = await this.callGemini(geminiKeys, prompt);
+    }
+
+    if (!interpretation) {
       return {
         interpretation: null,
-        error: 'Các lá bài đang im lặng. (Thiếu cấu hình API Key)',
+        error: 'Các lá bài đang im lặng. (Thiếu cấu hình API Key hoặc lỗi hệ thống)',
         remainingGold,
       };
     }
-
-    const prompt = this.buildPrompt(dto);
-    const interpretation = await this.callPerplexity(apiKey, prompt, dto);
 
     return {
       interpretation,
@@ -165,5 +178,57 @@ Trả về JSON theo format sau (CHỈ JSON, không có text khác):
       console.error('Perplexity API Error:', error.response?.data || error.message);
       return null;
     }
+  }
+
+  private async callGemini(apiKeys: string, prompt: string): Promise<TarotInterpretation | null> {
+    const keys = apiKeys.split(',').map(k => k.trim()).filter(k => k);
+    if (keys.length === 0) return null;
+
+    const models = ['gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'];
+
+    for (let i = 0; i < keys.length; i++) {
+      const keyIndex = (TarotService.currentKeyIndex + i) % keys.length;
+      const key = keys[keyIndex];
+
+      for (const model of models) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+          const response = await axios.post(
+            url,
+            {
+              contents: [{
+                role: 'user',
+                parts: [{ text: this.systemPrompt + '\n\n' + prompt }]
+              }],
+              generationConfig: {
+                temperature: 0.7,
+                maxOutputTokens: 8192,
+                responseMimeType: "application/json"
+              },
+            },
+            { headers: { 'Content-Type': 'application/json' } }
+          );
+
+          const candidate = response.data?.candidates?.[0];
+          if (candidate?.content?.parts?.[0]?.text) {
+            TarotService.currentKeyIndex = keyIndex;
+            let content = candidate.content.parts[0].text.trim();
+             // Clean markdown code blocks if present
+            if (content.startsWith('```json')) content = content.slice(7);
+            if (content.startsWith('```')) content = content.slice(3);
+            if (content.endsWith('```')) content = content.slice(0, -3);
+            return JSON.parse(content) as TarotInterpretation;
+          }
+        } catch (error) {
+           const status = error.response?.status;
+          // If 429 (Too Many Requests) or 403 (Quota Exceeded), break inner loop to try next key
+          if (status === 429 || status === 403) {
+            break; 
+          }
+           console.error(`Gemini API Error (${model}):`, error.response?.data?.error?.message || error.message);
+        }
+      }
+    }
+    return null;
   }
 }
