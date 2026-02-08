@@ -22,6 +22,7 @@ export enum GemShopItemKey {
   LAND_SLOT_3 = "LAND_SLOT_3",
   LAND_SLOT_4 = "LAND_SLOT_4",
   LAND_SLOT_5 = "LAND_SLOT_5",
+  LAND_SLOT_EXPANSION = "LAND_SLOT_EXPANSION",
 }
 
 // Cash Shop Items

@@ -57,4 +57,4 @@ export const STREAK_REWARDS: Record<number, DailyReward> = {
 
 export const MAX_STREAK_DAYS = 7;
 export const STREAK_EXPIRY_HOURS = 24; // Must check-in within 24 hours
-export const STREAK_RESET_HOURS = 48; // Streak resets if > 48 hours
+export const STREAK_RESET_HOURS = 72; // Streak resets if > 72 hours (allows 1 missed day)

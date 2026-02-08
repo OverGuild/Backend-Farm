@@ -44,7 +44,7 @@ export class PlantController {
   @ApiOperation({
     summary: "Plant a seed on a land plot",
     description:
-      "Plant a seed to start growing. Only requires seed in inventory. Seed types: ALGAE (13h total), MUSHROOM (82h total), TREE (792h total)",
+      "Plant a seed to start growing. Only requires seed in inventory. Seed types: ALGAE (5 days total), MUSHROOM (5 days total), TREE (27 days total)",
   })
   @ApiResponse({
     status: 200,
@@ -57,7 +57,7 @@ export class PlantController {
           stage: "DIGGING",
           plantedAt: "2025-12-03T10:00:00.000Z",
         },
-        message: "🌱 Successfully planted Tảo! Digging phase: 1 hours",
+        message: "🌱 Successfully planted Tảo! Digging phase: 48 hours",
         phase: "DIGGING",
         diggingTime: "1h",
         growingTime: "12h",

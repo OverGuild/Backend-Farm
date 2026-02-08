@@ -30,7 +30,7 @@ import { MoveToStorageDto } from "./dto/move-to-storage.dto";
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth("JWT-auth")
 export class InventoryController {
-  constructor(private readonly inventoryService: InventoryService) { }
+  constructor(private readonly inventoryService: InventoryService) {}
 
   @Get()
   @ApiOperation({
@@ -105,12 +105,12 @@ export class InventoryController {
   @CacheTTL(120) // 2 minutes
   async getInventory(
     @CurrentUser("sub") userId: string,
-    @Query() query: QueryInventoryDto
+    @Query() query: QueryInventoryDto,
   ) {
     return this.inventoryService.getInventory(
       userId,
       query.category,
-      query.search
+      query.search,
     );
   }
 
@@ -160,7 +160,7 @@ export class InventoryController {
   @ApiResponse({ status: 400, description: "Not enough items" })
   async removeItem(
     @CurrentUser("sub") userId: string,
-    @Body() dto: RemoveItemDto
+    @Body() dto: RemoveItemDto,
   ) {
     return this.inventoryService.removeItem(userId, dto);
   }
@@ -196,7 +196,7 @@ export class InventoryController {
   @ApiResponse({ status: 404, description: "Recipient not found" })
   async transferItem(
     @CurrentUser("sub") userId: string,
-    @Body() dto: TransferItemDto
+    @Body() dto: TransferItemDto,
   ) {
     return this.inventoryService.transferItem(userId, dto);
   }
@@ -221,12 +221,12 @@ export class InventoryController {
   async checkItem(
     @CurrentUser("sub") userId: string,
     @Param("itemType") itemType: string,
-    @Param("amount") amount: string
+    @Param("amount") amount: string,
   ) {
     const hasEnough = await this.inventoryService.hasItem(
       userId,
       itemType,
-      parseInt(amount)
+      parseInt(amount),
     );
     return {
       itemType,
@@ -273,7 +273,7 @@ export class InventoryController {
   })
   async moveToBackpack(
     @CurrentUser("sub") userId: string,
-    @Body() dto: MoveToBackpackDto
+    @Body() dto: MoveToBackpackDto,
   ) {
     return this.inventoryService.moveToBackpack(userId, dto);
   }
@@ -287,7 +287,7 @@ export class InventoryController {
   @ApiResponse({ status: 400, description: "Not enough items in backpack" })
   async moveToStorage(
     @CurrentUser("sub") userId: string,
-    @Body() dto: MoveToStorageDto
+    @Body() dto: MoveToStorageDto,
   ) {
     return this.inventoryService.moveToStorage(userId, dto);
   }

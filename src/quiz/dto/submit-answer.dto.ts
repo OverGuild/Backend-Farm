@@ -17,4 +17,3 @@ export class SubmitQuizDto {
   @ApiProperty({ type: [SubmitAnswerDto] })
   answers: SubmitAnswerDto[];
 }
-

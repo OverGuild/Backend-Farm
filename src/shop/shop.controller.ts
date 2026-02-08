@@ -1,4 +1,11 @@
-import { Body, Controller, Get, Post, UseGuards, UseInterceptors } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  UseGuards,
+  UseInterceptors,
+} from "@nestjs/common";
 import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
   ApiBearerAuth,
@@ -19,11 +26,14 @@ import { CreateShopItemDto } from "./dto/create-shop-item.dto";
 @UseGuards(JwtAuthGuard)
 @Controller("shop")
 export class ShopController {
-  constructor(private readonly shopService: ShopService) { }
+  constructor(private readonly shopService: ShopService) {}
 
   @Get("water/status")
   @ApiOperation({ summary: "Get status of free water claim" })
-  @ApiResponse({ status: 200, description: "Returns claim status including next claim time" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns claim status including next claim time",
+  })
   getFreeWaterStatus(@CurrentUser() user: any) {
     return this.shopService.getFreeWaterStatus(user.sub);
   }

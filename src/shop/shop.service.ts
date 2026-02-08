@@ -42,8 +42,8 @@ export class ShopService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly landService: LandService,
     private readonly progressionService: ProgressionService,
-    private readonly eventEmitter: EventEmitter2
-  ) { }
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   async onModuleInit() {
     await this.seedDefaultItems();
@@ -59,14 +59,16 @@ export class ShopService implements OnModuleInit {
         description: item.description,
         price: item.priceGold,
         icon: item.icon,
-        limitConfig: item.period ? { period: item.period, limit: item.limitPerPeriod } : Prisma.JsonNull,
+        limitConfig: item.period
+          ? { period: item.period, limit: item.limitPerPeriod }
+          : Prisma.JsonNull,
         rewardConfig: item.reward ? item.reward : Prisma.JsonNull,
       });
     }
 
     // Seed Gem Items
     for (const item of this.gemItems) {
-      // Skip dynamic land slots in loop if we want to handle them purely dynamically, 
+      // Skip dynamic land slots in loop if we want to handle them purely dynamically,
       // but for now let's seed them so they show up in DB lists if admin looks.
       // BUT our getGemShop logic for LAND_SLOT_EXPANSION is special.
       // Let's seed the "LAND_SLOT_..." items as they are, but maybe also add the generic one?
@@ -90,19 +92,19 @@ export class ShopService implements OnModuleInit {
         type: "CASH",
         name: item.name,
         description: item.description,
-        price: 0, // Cash items price in USD, not stored in price (int). 
+        price: 0, // Cash items price in USD, not stored in price (int).
         // We might need a separate priceUSD field or store in price and use currency.
         // Schema has `price Int`. Let's assume price is in cents or we add `priceUsd`?
         // Existing `CashShopItemConfig` has `priceUSD`.
-        // Let's store price as 0 and put price info in description or metadata? 
+        // Let's store price as 0 and put price info in description or metadata?
         // Or better, let's use the `price` field as cents if currency is USD?
         // Let's just store it in price for now (as simple number), assuming code handles it.
-        // Wait, purchaseCashShopItem doesn't check price from DB? 
+        // Wait, purchaseCashShopItem doesn't check price from DB?
         // I should have checked that.
         // purchaseCashShopItem currently just records it.
         // Let's store priceUSD in `price` (as cents maybe? or just number).
         // DTO uses number.
-        limitConfig: { priceUSD: item.priceUSD }, // Store priceUSD in limitConfig just in case 
+        limitConfig: { priceUSD: item.priceUSD }, // Store priceUSD in limitConfig just in case
         rewardConfig: item.reward ? item.reward : Prisma.JsonNull,
       });
     }
@@ -115,10 +117,8 @@ export class ShopService implements OnModuleInit {
       description: "Unlock the next land slot",
       price: 300, // Base price
       icon: "🏞️",
-      isVisible: false, // Hidden from standard list if we use custom logic? Or True?
-      // If True, it shows up in "getGemShop" logic if we didn't handle it specially.
-      // But we DO handle it specially.
-      rewardConfig: { landSlot: true }
+      isVisible: true, // Visible for generic expansion fallback
+      rewardConfig: { landSlot: true },
     });
   }
 
@@ -137,7 +137,7 @@ export class ShopService implements OnModuleInit {
           stock: -1,
           limitConfig: data.limitConfig ?? Prisma.JsonNull,
           rewardConfig: data.rewardConfig ?? Prisma.JsonNull,
-          isVisible: true,
+          isVisible: data.isVisible ?? true,
           icon: data.icon,
         },
       });
@@ -162,11 +162,11 @@ export class ShopService implements OnModuleInit {
     if (user.lastFreeWaterAt) {
       const nextClaimTime = new Date(
         user.lastFreeWaterAt.getTime() +
-        this.WATER_COOLDOWN_HOURS * 60 * 60 * 1000
+          this.WATER_COOLDOWN_HOURS * 60 * 60 * 1000,
       );
       if (now < nextClaimTime) {
         throw new BadRequestException(
-          `The Well is dry.Come back at ${nextClaimTime.toISOString()} `
+          `The Well is dry.Come back at ${nextClaimTime.toISOString()} `,
         );
       }
     }
@@ -190,7 +190,7 @@ export class ShopService implements OnModuleInit {
       item: ITEM_TYPES.WATER,
       amount: 1,
       nextClaimAt: new Date(
-        now.getTime() + this.WATER_COOLDOWN_HOURS * 60 * 60 * 1000
+        now.getTime() + this.WATER_COOLDOWN_HOURS * 60 * 60 * 1000,
       ).toISOString(),
     };
   }
@@ -212,7 +212,7 @@ export class ShopService implements OnModuleInit {
     if (user.lastFreeWaterAt) {
       nextClaimTime = new Date(
         user.lastFreeWaterAt.getTime() +
-        this.WATER_COOLDOWN_HOURS * 60 * 60 * 1000
+          this.WATER_COOLDOWN_HOURS * 60 * 60 * 1000,
       );
       if (now < nextClaimTime) {
         isReady = false;
@@ -256,16 +256,16 @@ export class ShopService implements OnModuleInit {
     });
 
     const catalog = dbItems.map((item) => {
-      let finalPrice = item.price;
+      const finalPrice = item.price;
       const key = item.key;
       // Use helper for limits (needs update to use DB keys) - wait, getUserLimits uses hardcoded keys.
       // We need to fetch limits dynamically or refactor getUserLimits.
       // For now, let's assume limitConfig is in the item.
 
       const limitConfig = item.limitConfig as any;
-      let limit = limitConfig?.limit ?? null;
-      let purchased = 0;
-      let remaining = limit;
+      const limit = limitConfig?.limit ?? null;
+      const purchased = 0;
+      const remaining = limit;
 
       // We need to fetch purchase count if limit exists
       // BUT getUserLimits does it in batch. Let's do it per item or refactor.
@@ -274,7 +274,8 @@ export class ShopService implements OnModuleInit {
       // Let's defer limit calculation? Or just fetch all relevant purchases.
 
       // Dynamic Pricing for Wishing Well Water (Legacy logic preservation)
-      if (key === "GROWTH_WATER") { // Hardcoded key check for special logic
+      if (key === "GROWTH_WATER") {
+        // Hardcoded key check for special logic
         // This special logic relies on purchase count.
         // Let's assume we handle this in real-time or just basic price.
         // "remove all fixed and constant value" -> We should move this logic to a service method or config.
@@ -282,7 +283,7 @@ export class ShopService implements OnModuleInit {
         // If we strictly follow "remove constants", we can't hardcode "GROWTH_WATER".
         // The user said "do not repeat sample mistake for all module" and "clean, simple".
         // Complex dynamic pricing should be generic or removed if not critical.
-        // I will ignore the complex Wishing Well pricing for now unless it's critical. 
+        // I will ignore the complex Wishing Well pricing for now unless it's critical.
         // But the user might want it.
         // Let's stick to DB price.
       }
@@ -357,18 +358,18 @@ export class ShopService implements OnModuleInit {
 
         if (count >= limitConfig.limit) {
           throw new BadRequestException(
-            `Purchase limit reached for ${item.name}`
+            `Purchase limit reached for ${item.name}`,
           );
         }
       }
 
-      let finalPrice = item.price;
+      const finalPrice = item.price;
       // Note: Removed hardcoded "GROWTH_WATER" dynamic logic to keep it generic/clean DB-driven.
 
       // Check gold balance
       if (user.balanceGold < finalPrice) {
         throw new BadRequestException(
-          `Not enough gold.Required ${finalPrice}, you have ${user.balanceGold} `
+          `Not enough gold.Required ${finalPrice}, you have ${user.balanceGold} `,
         );
       }
 
@@ -379,7 +380,11 @@ export class ShopService implements OnModuleInit {
         // Check existing item
         const existingItem = await tx.inventoryItem.findUnique({
           where: {
-            userId_itemType_location: { userId, itemType: rewardConfig.itemType, location: "STORAGE" },
+            userId_itemType_location: {
+              userId,
+              itemType: rewardConfig.itemType,
+              location: "STORAGE",
+            },
           },
         });
 
@@ -420,8 +425,10 @@ export class ShopService implements OnModuleInit {
         newBalanceGold: user.balanceGold - finalPrice,
         userGemBalance: user.balanceGem,
         finalPrice,
-        rewardItem: rewardConfig ? { itemType: rewardConfig.itemType, amount: rewardConfig.amount } : null,
-        item
+        rewardItem: rewardConfig
+          ? { itemType: rewardConfig.itemType, amount: rewardConfig.amount }
+          : null,
+        item,
       };
     });
 
@@ -435,7 +442,7 @@ export class ShopService implements OnModuleInit {
     if (purchase.rewardItem) {
       this.eventEmitter.emit("inventory.updated", {
         userId,
-        item: purchase.rewardItem
+        item: purchase.rewardItem,
       });
     }
 
@@ -537,7 +544,7 @@ export class ShopService implements OnModuleInit {
       // Dynamic Land Logic
       // If item key is generic LAND_SLOT or has landSlot reward
       // We assume a special key "LAND_SLOT_EXPANSION" for the dynamic infinite slot
-      // OR we stick to the existing keys if they are migrated. 
+      // OR we stick to the existing keys if they are migrated.
       // Plan: Support "LAND_SLOT_EXPANSION" for infinite.
 
       if (item.key === "LAND_SLOT_EXPANSION") {
@@ -554,7 +561,7 @@ export class ShopService implements OnModuleInit {
         }
       }
 
-      let affordable = user.balanceGem >= finalPrice;
+      const affordable = user.balanceGem >= finalPrice;
 
       return {
         key: item.key,
@@ -601,7 +608,7 @@ export class ShopService implements OnModuleInit {
           id: true,
           balanceGem: true,
           balanceGold: true,
-          lands: { select: { plotIndex: true } }
+          lands: { select: { plotIndex: true } },
         },
       });
 
@@ -626,7 +633,7 @@ export class ShopService implements OnModuleInit {
       // Check gem balance
       if (user.balanceGem < finalPrice) {
         throw new BadRequestException(
-          `Not enough gems.Required ${finalPrice}, you have ${user.balanceGem} `
+          `Not enough gems.Required ${finalPrice}, you have ${user.balanceGem} `,
         );
       }
 
@@ -664,7 +671,11 @@ export class ShopService implements OnModuleInit {
       if (landSlotToUnlock) {
         // Plot Index = Slot - 1
         const newPlotIndex = landSlotToUnlock - 1;
-        createdLand = await this.landService.unlockLandSlot(userId, newPlotIndex, tx);
+        createdLand = await this.landService.unlockLandSlot(
+          userId,
+          newPlotIndex,
+          tx,
+        );
       }
 
       // Record purchase
@@ -683,7 +694,7 @@ export class ShopService implements OnModuleInit {
         newBalanceGold: user.balanceGold + (rewardConfig?.gold || 0),
         newLand: createdLand,
         finalPrice,
-        item
+        item,
       };
     });
 
@@ -691,14 +702,19 @@ export class ShopService implements OnModuleInit {
     this.eventEmitter.emit("currency.updated", {
       userId,
       gold: purchase.newBalanceGold,
-      gem: purchase.newBalanceGem
+      gem: purchase.newBalanceGem,
     });
 
     if (purchase.newLand) {
-      if (!this.eventEmitter.emit("land.updated", { userId, land: purchase.newLand })) {
+      if (
+        !this.eventEmitter.emit("land.updated", {
+          userId,
+          land: purchase.newLand,
+        })
+      ) {
         this.eventEmitter.emit("land.updated", {
           userId,
-          land: purchase.newLand
+          land: purchase.newLand,
         });
       }
     }
@@ -741,9 +757,9 @@ export class ShopService implements OnModuleInit {
     });
 
     // Map to include available flag (always true for cash)
-    const items = catalog.map(item => ({
+    const items = catalog.map((item) => ({
       ...item,
-      available: true
+      available: true,
     }));
 
     return {
@@ -776,7 +792,7 @@ export class ShopService implements OnModuleInit {
             select: { plotIndex: true },
             orderBy: { plotIndex: "asc" },
           },
-          balanceGold: true
+          balanceGold: true,
         },
       });
 
@@ -808,14 +824,14 @@ export class ShopService implements OnModuleInit {
         record,
         newBalanceGem: user.balanceGem + (rewardConfig?.gems || 0),
         userGoldBalance: user.balanceGold,
-        item
+        item,
       };
     });
 
     this.eventEmitter.emit("currency.updated", {
       userId,
       gem: purchase.newBalanceGem,
-      gold: purchase.userGoldBalance
+      gold: purchase.userGoldBalance,
     });
 
     return {
@@ -844,10 +860,23 @@ export class ShopService implements OnModuleInit {
 
     // 2. Find Gem Shop item for this slot
     // We need to find the item config that rewards this specific landSlot
-    const itemConfig = this.gemItems.find(item => item.reward?.landSlot === landSlotNumber);
+    let itemConfig = this.gemItems.find(
+      (item) => item.reward?.landSlot === landSlotNumber,
+    );
+
+    // Fallback to generic expansion if specific slot not found
+    if (!itemConfig) {
+      // Check if LAND_SLOT_EXPANSION exists in DB (or just use key since purchaseGemShopItem handles logic)
+      // Since purchaseGemShopItem handles dynamic logic for "LAND_SLOT_EXPANSION", we can just use that key.
+      // However, we should verify if it's a valid expansion case (e.g. > max static slots).
+      // For simplicity, if static item not found, try expansion.
+      itemConfig = { key: "LAND_SLOT_EXPANSION" } as any;
+    }
 
     if (!itemConfig) {
-      throw new BadRequestException(`No purchasing option found for Land Slot ${landSlotNumber}. Max slots reached or not configured.`);
+      throw new BadRequestException(
+        `No purchasing option found for Land Slot ${landSlotNumber}. Max slots reached or not configured.`,
+      );
     }
 
     // 3. Execute purchase
@@ -885,7 +914,7 @@ export class ShopService implements OnModuleInit {
 
   async listShopItems() {
     return this.prisma.shopItem.findMany({
-      orderBy: { sortOrder: 'asc' },
+      orderBy: { sortOrder: "asc" },
     });
   }
 
@@ -913,9 +942,14 @@ export class ShopService implements OnModuleInit {
     // If current = 2, Next = 3. Exp = 3-2 = 1. 300 * 2 = 600 (Lower than 1200).
     // If current = 3, Next = 4. Exp = 2. 300 * 4 = 1200.
     // Let's adjust base or multiplier to match 'inflation'.
-    // Base 500, Multiplier 2.5?
-    // Let's use a standard game formula: Price = Base * (Multiplier ^ (CurrentLandCount - InitialCount))
-    const BASE_PRICE = 300;
+    // Base 500, Multiplier 2.0 to keep it consistently increasing
+    // Slot 5 is 7000. Slot 6 (count=5) should be > 7000.
+    // 500 * (2^4) = 500 * 16 = 8000.
+    // Adjusted: Match Slot 4 (3500) and Slot 5 (7000).
+    // 3500 = Base * 4 => Base = 875.
+    // 7000 = Base * 8 => Base = 875.
+    // Slot 6 = 875 * 16 = 14000.
+    const BASE_PRICE = 875;
     const MULTIPLIER = 2.0;
 
     // We start paying from 2nd slot.

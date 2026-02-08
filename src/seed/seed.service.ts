@@ -7,7 +7,7 @@ import { PrismaClient } from "@prisma/client";
 
 @Injectable()
 export class SeedService {
-  constructor(private readonly prisma: PrismaClient) { }
+  constructor(private readonly prisma: PrismaClient) {}
 
   /**
    * Get user seeds from inventory_items
@@ -67,7 +67,7 @@ export class SeedService {
       where: {
         userId,
         itemType,
-        amount: { gt: 0 }
+        amount: { gt: 0 },
       },
     });
 
@@ -98,13 +98,17 @@ export class SeedService {
     // Check if user has 5 ALGAE fruits
     const algaeFruit = await this.prisma.inventoryItem.findUnique({
       where: {
-        userId_itemType_location: { userId, itemType: "FRUIT_ALGAE", location: "STORAGE" },
+        userId_itemType_location: {
+          userId,
+          itemType: "FRUIT_ALGAE",
+          location: "STORAGE",
+        },
       },
     });
 
     if (!algaeFruit || algaeFruit.amount < 5) {
       throw new BadRequestException(
-        "You need 5 ALGAE fruits to craft MUSHROOM seed"
+        "You need 5 ALGAE fruits to craft MUSHROOM seed",
       );
     }
 

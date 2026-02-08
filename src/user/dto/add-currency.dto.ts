@@ -22,4 +22,3 @@ export class AddCurrencyDto {
   @IsInt()
   amount: number;
 }
-

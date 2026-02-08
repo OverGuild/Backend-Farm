@@ -1,9 +1,9 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { UserService } from '../user/user.service';
-import { DrawTarotDto, TarotTopic, TarotSpread } from './dto/draw-tarot.dto';
-import { CurrencyType } from '../user/dto/add-currency.dto';
-import axios from 'axios';
+import { Injectable, BadRequestException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { UserService } from "../user/user.service";
+import { DrawTarotDto, TarotTopic, TarotSpread } from "./dto/draw-tarot.dto";
+import { CurrencyType } from "../user/dto/add-currency.dto";
+import axios from "axios";
 
 export interface TarotInterpretation {
   cardInterpretations: Array<{ cardId: string; interpretation: string }>;
@@ -48,14 +48,16 @@ Quy tắc:
       });
     } catch (error) {
       const profile = await this.userService.getProfile(userId);
-      const balance = profile ? (profile as any).balanceGold : 'unknown';
-      throw new BadRequestException(`Không đủ vàng (cần ${cost}). Số dư hiện tại: ${balance}`);
+      const balance = profile ? (profile as any).balanceGold : "unknown";
+      throw new BadRequestException(
+        `Không đủ vàng (cần ${cost}). Số dư hiện tại: ${balance}`,
+      );
     }
 
     // 2. Try Perplexity first if key exists
-    const perplexityKey = this.configService.get<string>('PERPLEXITY_API_KEY');
-    const geminiKeys = this.configService.get<string>('GEMINI_API_KEY');
-    
+    const perplexityKey = this.configService.get<string>("PERPLEXITY_API_KEY");
+    const geminiKeys = this.configService.get<string>("GEMINI_API_KEY");
+
     const userProfile = await this.userService.getProfile(userId);
     const remainingGold = userProfile ? (userProfile as any).balanceGold : 0;
 
@@ -74,7 +76,8 @@ Quy tắc:
     if (!interpretation) {
       return {
         interpretation: null,
-        error: 'Các lá bài đang im lặng. (Thiếu cấu hình API Key hoặc lỗi hệ thống)',
+        error:
+          "Các lá bài đang im lặng. (Thiếu cấu hình API Key hoặc lỗi hệ thống)",
         remainingGold,
       };
     }
@@ -87,31 +90,31 @@ Quy tắc:
 
   private buildPrompt(dto: DrawTarotDto): string {
     const topicMap: Record<string, string> = {
-      [TarotTopic.LOVE]: 'Tình yêu',
-      [TarotTopic.CAREER]: 'Sự nghiệp',
-      [TarotTopic.FINANCE]: 'Tài chính',
-      [TarotTopic.HEALTH]: 'Sức khỏe',
-      [TarotTopic.FAMILY]: 'Gia đình',
-      [TarotTopic.GENERAL]: 'Tổng quát',
+      [TarotTopic.LOVE]: "Tình yêu",
+      [TarotTopic.CAREER]: "Sự nghiệp",
+      [TarotTopic.FINANCE]: "Tài chính",
+      [TarotTopic.HEALTH]: "Sức khỏe",
+      [TarotTopic.FAMILY]: "Gia đình",
+      [TarotTopic.GENERAL]: "Tổng quát",
     };
 
     const spreadMap: Record<string, string> = {
-      [TarotSpread.SINGLE]: 'Một Lá',
-      [TarotSpread.THREE_CARD]: 'Ba Lá (Quá khứ - Hiện tại - Tương lai)',
-      [TarotSpread.FIVE_CARD]: 'Năm Lá',
-      [TarotSpread.CELTIC_CROSS]: 'Celtic Cross (10 lá)',
+      [TarotSpread.SINGLE]: "Một Lá",
+      [TarotSpread.THREE_CARD]: "Ba Lá (Quá khứ - Hiện tại - Tương lai)",
+      [TarotSpread.FIVE_CARD]: "Năm Lá",
+      [TarotSpread.CELTIC_CROSS]: "Celtic Cross (10 lá)",
     };
 
     const cardsDescription = dto.drawnCards
       .map((card, index) => {
-        const orientation = card.orientation === 'upright' ? 'xuôi' : 'ngược';
+        const orientation = card.orientation === "upright" ? "xuôi" : "ngược";
         return `${index + 1}. ${card.cardName} (${orientation}) - Vị trí: ${card.positionName}\n   Ý nghĩa cơ bản: ${card.meaning}`;
       })
-      .join('\n');
+      .join("\n");
 
     const cardJsonTemplate = dto.drawnCards
       .map((card) => `{"cardId": "${card.cardId}", "interpretation": "..."}`)
-      .join(',\n        ');
+      .join(",\n        ");
 
     return `Hãy giải bài Tarot sau đây một cách chi tiết và sâu sắc.
 
@@ -144,12 +147,12 @@ Trả về JSON theo format sau (CHỈ JSON, không có text khác):
   ): Promise<TarotInterpretation | null> {
     try {
       const response = await axios.post(
-        'https://api.perplexity.ai/chat/completions',
+        "https://api.perplexity.ai/chat/completions",
         {
-          model: 'sonar',
+          model: "sonar",
           messages: [
-            { role: 'system', content: this.systemPrompt },
-            { role: 'user', content: prompt },
+            { role: "system", content: this.systemPrompt },
+            { role: "user", content: prompt },
           ],
           temperature: 0.7,
           max_tokens: 2000,
@@ -157,7 +160,7 @@ Trả về JSON theo format sau (CHỈ JSON, không có text khác):
         {
           headers: {
             Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
         },
       );
@@ -166,25 +169,34 @@ Trả về JSON theo format sau (CHỈ JSON, không có text khác):
       if (!content) return null;
 
       // Clean markdown code blocks
-      if (content.startsWith('```json')) content = content.slice(7);
-      if (content.startsWith('```')) content = content.slice(3);
-      if (content.endsWith('```')) content = content.slice(0, -3);
+      if (content.startsWith("```json")) content = content.slice(7);
+      if (content.startsWith("```")) content = content.slice(3);
+      if (content.endsWith("```")) content = content.slice(0, -3);
 
       // Remove citations [1], [2], etc.
-      content = content.replace(/\[\d+\]/g, '');
+      content = content.replace(/\[\d+\]/g, "");
 
       return JSON.parse(content.trim()) as TarotInterpretation;
     } catch (error) {
-      console.error('Perplexity API Error:', error.response?.data || error.message);
+      console.error(
+        "Perplexity API Error:",
+        error.response?.data || error.message,
+      );
       return null;
     }
   }
 
-  private async callGemini(apiKeys: string, prompt: string): Promise<TarotInterpretation | null> {
-    const keys = apiKeys.split(',').map(k => k.trim()).filter(k => k);
+  private async callGemini(
+    apiKeys: string,
+    prompt: string,
+  ): Promise<TarotInterpretation | null> {
+    const keys = apiKeys
+      .split(",")
+      .map((k) => k.trim())
+      .filter((k) => k);
     if (keys.length === 0) return null;
 
-    const models = ['gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'];
+    const models = ["gemini-2.5-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
 
     for (let i = 0; i < keys.length; i++) {
       const keyIndex = (TarotService.currentKeyIndex + i) % keys.length;
@@ -196,36 +208,41 @@ Trả về JSON theo format sau (CHỈ JSON, không có text khác):
           const response = await axios.post(
             url,
             {
-              contents: [{
-                role: 'user',
-                parts: [{ text: this.systemPrompt + '\n\n' + prompt }]
-              }],
+              contents: [
+                {
+                  role: "user",
+                  parts: [{ text: this.systemPrompt + "\n\n" + prompt }],
+                },
+              ],
               generationConfig: {
                 temperature: 0.7,
                 maxOutputTokens: 8192,
-                responseMimeType: "application/json"
+                responseMimeType: "application/json",
               },
             },
-            { headers: { 'Content-Type': 'application/json' } }
+            { headers: { "Content-Type": "application/json" } },
           );
 
           const candidate = response.data?.candidates?.[0];
           if (candidate?.content?.parts?.[0]?.text) {
             TarotService.currentKeyIndex = keyIndex;
             let content = candidate.content.parts[0].text.trim();
-             // Clean markdown code blocks if present
-            if (content.startsWith('```json')) content = content.slice(7);
-            if (content.startsWith('```')) content = content.slice(3);
-            if (content.endsWith('```')) content = content.slice(0, -3);
+            // Clean markdown code blocks if present
+            if (content.startsWith("```json")) content = content.slice(7);
+            if (content.startsWith("```")) content = content.slice(3);
+            if (content.endsWith("```")) content = content.slice(0, -3);
             return JSON.parse(content) as TarotInterpretation;
           }
         } catch (error) {
-           const status = error.response?.status;
+          const status = error.response?.status;
           // If 429 (Too Many Requests) or 403 (Quota Exceeded), break inner loop to try next key
           if (status === 429 || status === 403) {
-            break; 
+            break;
           }
-           console.error(`Gemini API Error (${model}):`, error.response?.data?.error?.message || error.message);
+          console.error(
+            `Gemini API Error (${model}):`,
+            error.response?.data?.error?.message || error.message,
+          );
         }
       }
     }

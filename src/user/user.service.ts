@@ -1,4 +1,9 @@
-import { Injectable, BadRequestException, NotFoundException, Inject } from "@nestjs/common";
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  Inject,
+} from "@nestjs/common";
 import { UserRepository } from "./user.repository";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { AddCurrencyDto, CurrencyType } from "./dto/add-currency.dto";
@@ -13,8 +18,8 @@ export class UserService {
     private readonly userRepo: UserRepository,
     private readonly eventEmitter: EventEmitter2,
     private readonly walletService: WalletService,
-    @Inject(CACHE_MANAGER) private cacheManager: Cache
-  ) { }
+    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+  ) {}
 
   async getProfile(userId: string) {
     const cacheKey = `user_profile:${userId}`;
@@ -82,7 +87,7 @@ export class UserService {
     // Prevent negative balance
     if (newBalance < 0) {
       throw new BadRequestException(
-        `Insufficient ${dto.currency}. Current: ${currentBalance}, Requested: ${dto.amount}`
+        `Insufficient ${dto.currency}. Current: ${currentBalance}, Requested: ${dto.amount}`,
       );
     }
 
@@ -94,7 +99,7 @@ export class UserService {
         id: true,
         balanceGold: true,
         balanceGem: true,
-      }
+      },
     );
 
     this.eventEmitter.emit("currency.updated", {
@@ -131,10 +136,12 @@ export class UserService {
     const decryptedMnemonic = this.walletService.decrypt(mnemonic);
     // Cast network string to valid set if needed, or rely on service validation
     // Accepted networks: 'EVM', 'SUI', 'APTOS', 'CARDANO'
-    const validNetworks = ['EVM', 'SUI', 'APTOS', 'CARDANO'];
+    const validNetworks = ["EVM", "SUI", "APTOS", "CARDANO"];
     const net = network.toUpperCase();
     if (!validNetworks.includes(net)) {
-      throw new BadRequestException(`Invalid network. Supported: ${validNetworks.join(', ')}`);
+      throw new BadRequestException(
+        `Invalid network. Supported: ${validNetworks.join(", ")}`,
+      );
     }
 
     return this.walletService.getPrivateKey(decryptedMnemonic, net as any);

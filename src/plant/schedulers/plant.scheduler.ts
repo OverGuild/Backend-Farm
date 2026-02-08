@@ -6,7 +6,7 @@ import { PlantQueueService } from "../queues/plant.queue.service";
 export class PlantScheduler {
   private readonly logger = new Logger(PlantScheduler.name);
 
-  constructor(private readonly plantQueueService: PlantQueueService) { }
+  constructor(private readonly plantQueueService: PlantQueueService) {}
 
   /**
    * Run every 5 minutes to update plant stages
@@ -23,7 +23,7 @@ export class PlantScheduler {
       this.logger.log(`Scheduled plant stage update job: ${jobId}`);
     } catch (error) {
       this.logger.error(
-        `Failed to schedule plant stage updates: ${error.message}`
+        `Failed to schedule plant stage updates: ${error.message}`,
       );
     }
   }

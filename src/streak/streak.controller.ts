@@ -15,12 +15,12 @@ import { PaginationDto } from "./dto/pagination.dto";
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth("JWT-auth")
 export class StreakController {
-  constructor(private readonly streakService: StreakService) { }
+  constructor(private readonly streakService: StreakService) {}
 
   @Post("checkin")
   @ApiOperation({ summary: "Perform daily check-in" })
   async checkin(
-    @CurrentUser("sub") userId: string
+    @CurrentUser("sub") userId: string,
   ): Promise<CheckinResponseDto> {
     return this.streakService.performCheckin(userId);
   }
@@ -28,7 +28,7 @@ export class StreakController {
   @Get("status")
   @ApiOperation({ summary: "Get current streak status" })
   async getStatus(
-    @CurrentUser("sub") userId: string
+    @CurrentUser("sub") userId: string,
   ): Promise<StreakStatusDto> {
     return this.streakService.getStreakStatus(userId);
   }
@@ -37,12 +37,12 @@ export class StreakController {
   @ApiOperation({ summary: "Get check-in history" })
   async getHistory(
     @CurrentUser("sub") userId: string,
-    @Query() pagination: PaginationDto
+    @Query() pagination: PaginationDto,
   ): Promise<CheckinHistoryDto> {
     return this.streakService.getCheckinHistory(
       userId,
       pagination.page,
-      pagination.limit
+      pagination.limit,
     );
   }
 }

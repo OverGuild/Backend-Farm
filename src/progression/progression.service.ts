@@ -61,7 +61,7 @@ export class ProgressionService {
     },
   ];
 
-  constructor(private readonly prisma: PrismaClient) { }
+  constructor(private readonly prisma: PrismaClient) {}
 
   private getLevelConfig(level: number): LevelConfig | undefined {
     return this.LEVEL_CONFIGS.find((cfg) => cfg.level === level);
@@ -96,7 +96,7 @@ export class ProgressionService {
     // Tìm next level config (level cao hơn đầu tiên)
     const nextLevelConfig =
       this.LEVEL_CONFIGS.find(
-        (cfg) => cfg.requiredXp > currentLevelConfig.requiredXp
+        (cfg) => cfg.requiredXp > currentLevelConfig.requiredXp,
       ) ?? maxConfig;
 
     const nextLevelXp = nextLevelConfig.requiredXp;

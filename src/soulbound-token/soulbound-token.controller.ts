@@ -15,7 +15,7 @@ import { IssueTokenDto } from "./dto/issue-token.dto";
 @Controller("soulbound-tokens")
 @UseGuards(JwtAuthGuard)
 export class SoulboundTokenController {
-  constructor(private readonly soulboundTokenService: SoulboundTokenService) { }
+  constructor(private readonly soulboundTokenService: SoulboundTokenService) {}
 
   @Get()
   @ApiOperation({

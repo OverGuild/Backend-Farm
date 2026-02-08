@@ -3,13 +3,17 @@ import { IsEnum, IsOptional, IsString, MaxLength } from "class-validator";
 import { PhygitalResourceType, PhygitalRewardKey } from "../phygital.constants";
 
 export class RedeemRewardDto {
-  @ApiProperty({ enum: PhygitalRewardKey, description: "Reward you want to redeem" })
+  @ApiProperty({
+    enum: PhygitalRewardKey,
+    description: "Reward you want to redeem",
+  })
   @IsEnum(PhygitalRewardKey)
   rewardKey: PhygitalRewardKey;
 
   @ApiProperty({
     enum: PhygitalResourceType,
-    description: "Resource type used to pay for the reward (TREE / MUSHROOM / SPORE)",
+    description:
+      "Resource type used to pay for the reward (TREE / MUSHROOM / SPORE)",
   })
   @IsEnum(PhygitalResourceType)
   paymentType: PhygitalResourceType;

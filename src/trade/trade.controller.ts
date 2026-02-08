@@ -38,7 +38,7 @@ export class TradeController {
   @ApiOperation({ summary: "Create trade request (click on player)" })
   async createTradeRequest(
     @CurrentUser() user: any,
-    @Body() dto: CreateTradeDto
+    @Body() dto: CreateTradeDto,
   ) {
     return this.tradeService.createTradeRequest(user.sub, dto.receiverId);
   }
@@ -47,7 +47,7 @@ export class TradeController {
   @ApiOperation({ summary: "Accept trade request" })
   async acceptTrade(
     @CurrentUser() user: any,
-    @Param("tradeId") tradeId: string
+    @Param("tradeId") tradeId: string,
   ) {
     return this.tradeService.acceptTradeRequest(user.sub, tradeId);
   }
@@ -56,7 +56,7 @@ export class TradeController {
   @ApiOperation({ summary: "Cancel/reject trade" })
   async cancelTrade(
     @CurrentUser() user: any,
-    @Param("tradeId") tradeId: string
+    @Param("tradeId") tradeId: string,
   ) {
     return this.tradeService.cancelTrade(user.sub, tradeId);
   }
@@ -66,7 +66,7 @@ export class TradeController {
   async addItem(
     @CurrentUser() user: any,
     @Param("tradeId") tradeId: string,
-    @Body() dto: AddTradeItemDto
+    @Body() dto: AddTradeItemDto,
   ) {
     return this.tradeService.addItemToTrade(user.sub, tradeId, dto);
   }
@@ -78,13 +78,13 @@ export class TradeController {
     @CurrentUser() user: any,
     @Param("tradeId") tradeId: string,
     @Param("itemType") itemType: string,
-    @Query("amount") amount: string
+    @Query("amount") amount: string,
   ) {
     return this.tradeService.removeItemFromTrade(
       user.sub,
       tradeId,
       itemType,
-      parseInt(amount)
+      parseInt(amount),
     );
   }
 
@@ -93,7 +93,7 @@ export class TradeController {
   async addCurrency(
     @CurrentUser() user: any,
     @Param("tradeId") tradeId: string,
-    @Body() dto: AddTradeCurrencyDto
+    @Body() dto: AddTradeCurrencyDto,
   ) {
     return this.tradeService.addCurrencyToTrade(user.sub, tradeId, dto);
   }
@@ -105,13 +105,13 @@ export class TradeController {
     @CurrentUser() user: any,
     @Param("tradeId") tradeId: string,
     @Param("currencyType") currencyType: CurrencyType,
-    @Query("amount") amount: string
+    @Query("amount") amount: string,
   ) {
     return this.tradeService.removeCurrencyFromTrade(
       user.sub,
       tradeId,
       currencyType,
-      parseInt(amount)
+      parseInt(amount),
     );
   }
 
@@ -119,7 +119,7 @@ export class TradeController {
   @ApiOperation({ summary: "Confirm trade (both must confirm to execute)" })
   async confirmTrade(
     @CurrentUser() user: any,
-    @Param("tradeId") tradeId: string
+    @Param("tradeId") tradeId: string,
   ) {
     return this.tradeService.confirmTrade(user.sub, tradeId);
   }
@@ -128,7 +128,7 @@ export class TradeController {
   @ApiOperation({ summary: "Remove confirmation" })
   async unconfirmTrade(
     @CurrentUser() user: any,
-    @Param("tradeId") tradeId: string
+    @Param("tradeId") tradeId: string,
   ) {
     return this.tradeService.unconfirmTrade(user.sub, tradeId);
   }
@@ -143,11 +143,11 @@ export class TradeController {
   @ApiOperation({ summary: "Get trade history" })
   async getTradeHistory(
     @CurrentUser() user: any,
-    @Query("limit") limit?: string
+    @Query("limit") limit?: string,
   ) {
     return this.tradeService.getTradeHistory(
       user.sub,
-      limit ? parseInt(limit) : 20
+      limit ? parseInt(limit) : 20,
     );
   }
 
@@ -163,7 +163,7 @@ export class TradeController {
   @ApiOperation({ summary: "Cancel listing" })
   async cancelListing(
     @CurrentUser() user: any,
-    @Param("listingId") listingId: string
+    @Param("listingId") listingId: string,
   ) {
     return this.tradeService.cancelListing(user.sub, listingId);
   }
@@ -174,12 +174,12 @@ export class TradeController {
   async buyListing(
     @CurrentUser() user: any,
     @Param("listingId") listingId: string,
-    @Query("payWithGem") payWithGem?: string
+    @Query("payWithGem") payWithGem?: string,
   ) {
     return this.tradeService.buyListing(
       user.sub,
       listingId,
-      payWithGem === "true"
+      payWithGem === "true",
     );
   }
 
@@ -189,7 +189,7 @@ export class TradeController {
   @ApiQuery({ name: "sellerId", required: false })
   async getListings(
     @Query("itemType") itemType?: string,
-    @Query("sellerId") sellerId?: string
+    @Query("sellerId") sellerId?: string,
   ) {
     return this.tradeService.getListings({ itemType, sellerId });
   }

@@ -1,25 +1,31 @@
-import { IsString, IsOptional, IsArray, ValidateNested, IsEnum } from 'class-validator';
-import { Type } from 'class-transformer';
+import {
+  IsString,
+  IsOptional,
+  IsArray,
+  ValidateNested,
+  IsEnum,
+} from "class-validator";
+import { Type } from "class-transformer";
 
 export enum TarotTopic {
-  LOVE = 'love',
-  CAREER = 'career',
-  FINANCE = 'finance',
-  HEALTH = 'health',
-  FAMILY = 'family',
-  GENERAL = 'general',
+  LOVE = "love",
+  CAREER = "career",
+  FINANCE = "finance",
+  HEALTH = "health",
+  FAMILY = "family",
+  GENERAL = "general",
 }
 
 export enum TarotSpread {
-  SINGLE = 'single',
-  THREE_CARD = 'three-card',
-  FIVE_CARD = 'five-card',
-  CELTIC_CROSS = 'celtic-cross',
+  SINGLE = "single",
+  THREE_CARD = "three-card",
+  FIVE_CARD = "five-card",
+  CELTIC_CROSS = "celtic-cross",
 }
 
 export enum CardOrientation {
-  UPRIGHT = 'upright',
-  REVERSED = 'reversed',
+  UPRIGHT = "upright",
+  REVERSED = "reversed",
 }
 
 export class DrawnCardDto {

@@ -13,7 +13,7 @@ import {
 export class PlantQueueService {
   private readonly logger = new Logger(PlantQueueService.name);
 
-  constructor(@InjectQueue(PLANT_QUEUE) private readonly plantQueue: Queue) { }
+  constructor(@InjectQueue(PLANT_QUEUE) private readonly plantQueue: Queue) {}
 
   async addPlantCreatedJob(data: PlantJobData) {
     const job = await this.plantQueue.add(
@@ -25,7 +25,7 @@ export class PlantQueueService {
           type: "exponential",
           delay: 2000,
         },
-      }
+      },
     );
 
     this.logger.log(`Added plant created job: ${job.id}`);
@@ -42,7 +42,7 @@ export class PlantQueueService {
           type: "exponential",
           delay: 2000,
         },
-      }
+      },
     );
 
     this.logger.log(`Added plant watered job: ${job.id}`);
@@ -59,7 +59,7 @@ export class PlantQueueService {
           type: "exponential",
           delay: 2000,
         },
-      }
+      },
     );
 
     this.logger.log(`Added plant interacted job: ${job.id}`);
@@ -76,7 +76,7 @@ export class PlantQueueService {
           type: "fixed",
           delay: 5000,
         },
-      }
+      },
     );
 
     this.logger.log(`Added update plant stages job: ${job.id}`);
@@ -93,7 +93,7 @@ export class PlantQueueService {
           type: "exponential",
           delay: 2000,
         },
-      }
+      },
     );
 
     this.logger.log(`Added update single plant stage job: ${job.id}`);
@@ -110,7 +110,7 @@ export class PlantQueueService {
           type: "exponential",
           delay: 2000,
         },
-      }
+      },
     );
 
     this.logger.log(`Added update soil quality job: ${job.id}`);
@@ -128,7 +128,7 @@ export class PlantQueueService {
           delay: 5000,
         },
         removeOnComplete: true,
-      }
+      },
     );
     this.logger.log(`Added hourly growth job: ${job.id}`);
     return job.id;

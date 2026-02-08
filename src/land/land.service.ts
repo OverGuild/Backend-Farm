@@ -19,8 +19,8 @@ export class LandService {
     private readonly landRepo: LandRepository,
     private readonly plantRepo: PlantRepository,
     private readonly userRepo: UserRepository,
-    private readonly eventEmitter: EventEmitter2
-  ) { }
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   /**
    * Get user's land by wallet address
@@ -102,7 +102,7 @@ export class LandService {
     const allowedTypes = ["ALGAE", "MUSHROOM", "TREE"];
     if (!allowedTypes.includes(dto.seedType)) {
       throw new BadRequestException(
-        `Invalid seed type. Must be one of: ${allowedTypes.join(", ")}`
+        `Invalid seed type. Must be one of: ${allowedTypes.join(", ")}`,
       );
     }
 
@@ -128,7 +128,7 @@ export class LandService {
       land: {
         ...land,
         plant: plant,
-      }
+      },
     });
 
     return {
@@ -185,27 +185,32 @@ export class LandService {
    * Centralized logic for land validation and creation
    */
   async unlockLandSlot(userId: string, slotIndex: number, tx?: any) {
-
     // Validate plotIndex is not negative
     if (slotIndex < 0) {
       throw new BadRequestException("Invalid plot index");
     }
 
     // Check if plot already exists using Repo
-    const existingPlot = await this.landRepo.findLandByPlotIndex(userId, slotIndex);
+    const existingPlot = await this.landRepo.findLandByPlotIndex(
+      userId,
+      slotIndex,
+    );
 
     if (existingPlot) {
-      throw new BadRequestException(
-        `Land plot ${slotIndex} already owned`
-      );
+      throw new BadRequestException(`Land plot ${slotIndex} already owned`);
     }
 
     // Verify sequential purchase (Recommended)
     // Ensure user has the previous plot (slotIndex - 1)
     if (slotIndex > 0) {
-      const prevPlot = await this.landRepo.findLandByPlotIndex(userId, slotIndex - 1);
+      const prevPlot = await this.landRepo.findLandByPlotIndex(
+        userId,
+        slotIndex - 1,
+      );
       if (!prevPlot) {
-        throw new BadRequestException(`You must unlock the previous land slot first (Slot ${slotIndex}).`);
+        throw new BadRequestException(
+          `You must unlock the previous land slot first (Slot ${slotIndex}).`,
+        );
       }
     }
 

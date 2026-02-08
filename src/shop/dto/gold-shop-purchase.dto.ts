@@ -11,5 +11,3 @@ export class GoldShopPurchaseDto {
   @IsEnum(GoldShopItemKey)
   itemKey: GoldShopItemKey;
 }
-
-

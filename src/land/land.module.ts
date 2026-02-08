@@ -12,4 +12,4 @@ import { PlantRepository } from "../plant/plant.repository";
   providers: [LandService, LandRepository, PlantRepository],
   exports: [LandService, LandRepository],
 })
-export class LandModule { }
+export class LandModule {}

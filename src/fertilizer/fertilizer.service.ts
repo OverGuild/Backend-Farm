@@ -42,7 +42,7 @@ export class FertilizerService {
     FERTILIZER_LEGENDARY: 100, // 100 fruits = 1 legendary fertilizer
   };
 
-  constructor(private readonly prisma: PrismaClient) { }
+  constructor(private readonly prisma: PrismaClient) {}
 
   /**
    * Get user's fertilizer inventory
@@ -84,7 +84,7 @@ export class FertilizerService {
   async applyFertilizer(
     userId: string,
     landId: string,
-    fertilizerType: string
+    fertilizerType: string,
   ) {
     // Validate land ownership
     const land = await this.prisma.land.findFirst({
@@ -98,7 +98,7 @@ export class FertilizerService {
 
     if (!land.plant) {
       throw new BadRequestException(
-        "No plant on this land. Plant a seed first!"
+        "No plant on this land. Plant a seed first!",
       );
     }
 
@@ -108,14 +108,18 @@ export class FertilizerService {
 
     if (land.plant.stage === "FRUIT") {
       throw new BadRequestException(
-        "Plant is ready to harvest! Apply fertilizer after harvesting."
+        "Plant is ready to harvest! Apply fertilizer after harvesting.",
       );
     }
 
     // Check fertilizer inventory
     const fertilizer = await this.prisma.inventoryItem.findUnique({
       where: {
-        userId_itemType_location: { userId, itemType: fertilizerType, location: "STORAGE" },
+        userId_itemType_location: {
+          userId,
+          itemType: fertilizerType,
+          location: "STORAGE",
+        },
       },
     });
 
@@ -171,7 +175,7 @@ export class FertilizerService {
 
     this.logger.log(
       `User ${userId} applied ${fertilizerType} to plant ${land.plant.id}. ` +
-      `Stage: ${land.plant.stage} → ${newStage}, Interactions: ${land.plant.interactions} → ${newInteractions}`,
+        `Stage: ${land.plant.stage} → ${newStage}, Interactions: ${land.plant.interactions} → ${newInteractions}`,
     );
 
     return {
@@ -202,13 +206,17 @@ export class FertilizerService {
     // Check fruit inventory
     const fruits = await this.prisma.inventoryItem.findUnique({
       where: {
-        userId_itemType_location: { userId, itemType: "FRUIT", location: "STORAGE" },
+        userId_itemType_location: {
+          userId,
+          itemType: "FRUIT",
+          location: "STORAGE",
+        },
       },
     });
 
     if (!fruits || fruits.amount < fruitAmount) {
       throw new BadRequestException(
-        `You don't have enough fruits. You have ${fruits?.amount || 0}, need ${fruitAmount}`
+        `You don't have enough fruits. You have ${fruits?.amount || 0}, need ${fruitAmount}`,
       );
     }
 
@@ -218,7 +226,7 @@ export class FertilizerService {
 
     // Try to create highest rarity first
     const sortedRates = Object.entries(this.COMPOST_RATES).sort(
-      (a, b) => b[1] - a[1]
+      (a, b) => b[1] - a[1],
     ); // Sort descending by fruit cost
 
     for (const [fertilizerType, fruitCost] of sortedRates) {
@@ -231,7 +239,7 @@ export class FertilizerService {
 
     if (rewards.length === 0) {
       throw new BadRequestException(
-        `Not enough fruits to create fertilizer. Minimum: ${Math.min(...Object.values(this.COMPOST_RATES))} fruits`
+        `Not enough fruits to create fertilizer. Minimum: ${Math.min(...Object.values(this.COMPOST_RATES))} fruits`,
       );
     }
 
@@ -245,7 +253,11 @@ export class FertilizerService {
     for (const reward of rewards) {
       const existingItem = await this.prisma.inventoryItem.findUnique({
         where: {
-          userId_itemType_location: { userId, itemType: reward.type, location: "STORAGE" },
+          userId_itemType_location: {
+            userId,
+            itemType: reward.type,
+            location: "STORAGE",
+          },
         },
       });
 
@@ -266,7 +278,7 @@ export class FertilizerService {
     }
 
     this.logger.log(
-      `User ${userId} composted ${fruitAmount} fruits, received: ${rewards.map((r) => `${r.amount}x ${r.type}`).join(", ")}`
+      `User ${userId} composted ${fruitAmount} fruits, received: ${rewards.map((r) => `${r.amount}x ${r.type}`).join(", ")}`,
     );
 
     return {

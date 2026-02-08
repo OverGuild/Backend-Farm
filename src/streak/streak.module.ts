@@ -13,4 +13,4 @@ import { MissionModule } from "../mission/mission.module";
   providers: [StreakService, StreakScheduler, PrismaClient],
   exports: [StreakService],
 })
-export class StreakModule { }
+export class StreakModule {}

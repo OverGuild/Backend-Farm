@@ -12,8 +12,8 @@ import { MessageType } from "./dto/send-message.dto";
 export class ChatService {
   constructor(
     private prisma: PrismaClient,
-    private friendService: FriendService
-  ) { }
+    private friendService: FriendService,
+  ) {}
 
   // Get or create direct conversation between two users
   async getOrCreateConversation(userId: string, participantId: string) {
@@ -32,7 +32,7 @@ export class ChatService {
     // Check if they are friends
     const areFriends = await this.friendService.areFriends(
       userId,
-      participantId
+      participantId,
     );
     if (!areFriends) {
       throw new ForbiddenException("You can only chat with friends");
@@ -50,7 +50,14 @@ export class ChatService {
       include: {
         members: {
           include: {
-            user: { select: { id: true, username: true, avatar: true, characterType: true } },
+            user: {
+              select: {
+                id: true,
+                username: true,
+                avatar: true,
+                characterType: true,
+              },
+            },
           },
         },
       },
@@ -71,7 +78,14 @@ export class ChatService {
       include: {
         members: {
           include: {
-            user: { select: { id: true, username: true, avatar: true, characterType: true } },
+            user: {
+              select: {
+                id: true,
+                username: true,
+                avatar: true,
+                characterType: true,
+              },
+            },
           },
         },
       },
@@ -89,7 +103,14 @@ export class ChatService {
       include: {
         members: {
           include: {
-            user: { select: { id: true, username: true, avatar: true, characterType: true } },
+            user: {
+              select: {
+                id: true,
+                username: true,
+                avatar: true,
+                characterType: true,
+              },
+            },
           },
         },
         messages: {
@@ -117,7 +138,7 @@ export class ChatService {
           unreadCount,
           lastMessage: conv.messages[0] || null,
         };
-      })
+      }),
     );
 
     return conversationsWithUnread;
@@ -128,7 +149,7 @@ export class ChatService {
     userId: string,
     conversationId: string,
     limit = 50,
-    before?: string
+    before?: string,
   ) {
     // Verify user is member of conversation
     const membership = await this.prisma.conversationMember.findUnique({
@@ -154,7 +175,14 @@ export class ChatService {
     const messages = await this.prisma.message.findMany({
       where,
       include: {
-        sender: { select: { id: true, username: true, avatar: true, characterType: true } },
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            avatar: true,
+            characterType: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
       take: limit,
@@ -168,7 +196,7 @@ export class ChatService {
     userId: string,
     conversationId: string,
     content: string,
-    type: MessageType = MessageType.TEXT
+    type: MessageType = MessageType.TEXT,
   ) {
     // Verify user is member of conversation
     const membership = await this.prisma.conversationMember.findUnique({
@@ -189,7 +217,14 @@ export class ChatService {
         type,
       },
       include: {
-        sender: { select: { id: true, username: true, avatar: true, characterType: true } },
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            avatar: true,
+            characterType: true,
+          },
+        },
       },
     });
 
@@ -231,7 +266,14 @@ export class ChatService {
       include: {
         members: {
           include: {
-            user: { select: { id: true, username: true, avatar: true, characterType: true } },
+            user: {
+              select: {
+                id: true,
+                username: true,
+                avatar: true,
+                characterType: true,
+              },
+            },
           },
         },
       },

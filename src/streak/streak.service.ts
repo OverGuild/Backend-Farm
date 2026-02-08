@@ -30,8 +30,8 @@ export class StreakService {
     private readonly prisma: PrismaClient,
     private readonly inventoryService: InventoryService,
     private readonly missionService: MissionService,
-    private readonly eventEmitter: EventEmitter2
-  ) { }
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   canCheckinNow(lastCheckinAt: Date | null, currentStreak: number): boolean {
     if (!lastCheckinAt) return true;
@@ -74,16 +74,28 @@ export class StreakService {
       SEED_COMMON: { name: "Hạt Giống Thường", rarity: "COMMON", icon: "🌱" },
       SEED_RARE: { name: "Hạt Giống Hiếm", rarity: "RARE", icon: "🌿" },
       SEED_EPIC: { name: "Hạt Giống Sử Thi", rarity: "EPIC", icon: "🌳" },
-      SEED_LEGENDARY: { name: "Hạt Giống Huyền Thoại", rarity: "LEGENDARY", icon: "🌲" },
+      SEED_LEGENDARY: {
+        name: "Hạt Giống Huyền Thoại",
+        rarity: "LEGENDARY",
+        icon: "🌲",
+      },
       SEED_ALGAE: { name: "Mầm Tảo", rarity: "COMMON", icon: "🌿" },
       SEED_MUSHROOM: { name: "Bào Tử Nấm", rarity: "RARE", icon: "🍄" },
       SEED_TREE: { name: "Hạt Cây", rarity: "EPIC", icon: "🌳" },
 
       // Fertilizers
-      FERTILIZER_COMMON: { name: "Phân Bón Thường", rarity: "COMMON", icon: "💩" },
+      FERTILIZER_COMMON: {
+        name: "Phân Bón Thường",
+        rarity: "COMMON",
+        icon: "💩",
+      },
       FERTILIZER_RARE: { name: "Phân Bón Hiếm", rarity: "RARE", icon: "✨" },
       FERTILIZER_EPIC: { name: "Phân Bón Sử Thi", rarity: "EPIC", icon: "💫" },
-      FERTILIZER_LEGENDARY: { name: "Phân Bón Huyền Thoại", rarity: "LEGENDARY", icon: "⭐" },
+      FERTILIZER_LEGENDARY: {
+        name: "Phân Bón Huyền Thoại",
+        rarity: "LEGENDARY",
+        icon: "⭐",
+      },
 
       // ✅ NEW: Vietnamese streak rewards
       BUG_GLOVE: { name: "Găng Tay Bắt Sâu", rarity: "COMMON", icon: "🧤" },
@@ -139,7 +151,7 @@ export class StreakService {
 
     const canCheckin = this.canCheckinNow(
       streak.lastCheckinAt,
-      streak.currentStreak
+      streak.currentStreak,
     );
     const nextCheckinAt = this.getNextCheckinTime(streak.lastCheckinAt);
 
@@ -166,7 +178,8 @@ export class StreakService {
   async distributeRewards(userId: string, rewards: RewardDto): Promise<void> {
     try {
       const result = await this.prisma.$transaction(async (tx) => {
-        let updatedUser: { balanceGold: number; balanceGem: number } | null = null;
+        let updatedUser: { balanceGold: number; balanceGem: number } | null =
+          null;
         if (rewards.gold > 0 || rewards.gem > 0) {
           updatedUser = await tx.user.update({
             where: { id: userId },
@@ -174,14 +187,18 @@ export class StreakService {
               balanceGold: { increment: rewards.gold },
               balanceGem: { increment: rewards.gem },
             },
-            select: { balanceGold: true, balanceGem: true }
+            select: { balanceGold: true, balanceGem: true },
           });
         }
 
         for (let i = 0; i < rewards.items.length; i++) {
           const item = rewards.items[i];
           // Use smart add (Backpack -> Storage)
-          await this.inventoryService.addRewardItem(userId, item.itemType, item.amount);
+          await this.inventoryService.addRewardItem(
+            userId,
+            item.itemType,
+            item.amount,
+          );
         }
 
         return updatedUser;
@@ -196,12 +213,12 @@ export class StreakService {
       }
 
       this.logger.log(
-        `Distributed rewards to user ${userId}: ${rewards.gold} gold, ${rewards.gem} gem, ${rewards.items.length} items`
+        `Distributed rewards to user ${userId}: ${rewards.gold} gold, ${rewards.gem} gem, ${rewards.items.length} items`,
       );
     } catch (error) {
       this.logger.error(
         `Failed to distribute rewards to user ${userId}`,
-        error
+        error,
       );
       throw new BadRequestException("Failed to distribute rewards");
     }
@@ -223,7 +240,7 @@ export class StreakService {
     if (streak && streak.lastCheckinAt) {
       const canCheckin = this.canCheckinNow(
         streak.lastCheckinAt,
-        streak.currentStreak
+        streak.currentStreak,
       );
 
       if (!canCheckin) {
@@ -268,7 +285,9 @@ export class StreakService {
       // ✅ FIXED: Complete cycle, reset to Day 1
       newStreak = 1; // Start new cycle from Day 1
       newTotalCycles += 1;
-      this.logger.log(`User ${userId} completed streak cycle ${newTotalCycles}!`);
+      this.logger.log(
+        `User ${userId} completed streak cycle ${newTotalCycles}!`,
+      );
     }
 
     const streakDay = newStreak;
@@ -300,7 +319,16 @@ export class StreakService {
     const nextCheckinAt = this.getNextCheckinTime(result.lastCheckinAt);
 
     // ✅ UPDATED: Vietnamese message with day name
-    const dayNames = ["", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"];
+    const dayNames = [
+      "",
+      "Thứ 2",
+      "Thứ 3",
+      "Thứ 4",
+      "Thứ 5",
+      "Thứ 6",
+      "Thứ 7",
+      "Chủ Nhật",
+    ];
     const dayName = dayNames[streakDay];
 
     // Trigger Mission Checkin
@@ -324,7 +352,7 @@ export class StreakService {
   async getCheckinHistory(
     userId: string,
     page: number = 1,
-    limit: number = 10
+    limit: number = 10,
   ): Promise<CheckinHistoryDto> {
     const skip = (page - 1) * limit;
 
@@ -359,7 +387,9 @@ export class StreakService {
 
   async resetExpiredStreaks(): Promise<number> {
     const expiryTime = new Date();
-    expiryTime.setHours(expiryTime.getHours() - STREAK_EXPIRY_HOURS);
+    // ✅ FIXED: Use RESET hours (72h) instead of EXPIRY hours (24h)
+    // EXPIRY (24h) is when you CAN check in. RESET (72h) is when you LOSE streak.
+    expiryTime.setHours(expiryTime.getHours() - STREAK_RESET_HOURS);
 
     try {
       const expiredStreaks = await this.prisma.dailyStreak.findMany({
@@ -389,7 +419,7 @@ export class StreakService {
         } catch (error) {
           this.logger.error(
             `Failed to reset streak for user ${streak.userId}`,
-            error
+            error,
           );
         }
       }

@@ -46,10 +46,15 @@ export class CreateQuestionDto {
 }
 
 export class CreateQuizDto {
-  @ApiProperty({ example: "cardano-basics", description: "Unique slug for the quiz" })
+  @ApiProperty({
+    example: "cardano-basics",
+    description: "Unique slug for the quiz",
+  })
   @IsString()
   @IsNotEmpty()
-  @Matches(/^[a-z0-9-]+$/, { message: "Slug must be lowercase letters, numbers, and hyphens only" })
+  @Matches(/^[a-z0-9-]+$/, {
+    message: "Slug must be lowercase letters, numbers, and hyphens only",
+  })
   slug: string;
 
   @ApiProperty({ example: "Cardano Blockchain Quiz" })
@@ -67,20 +72,20 @@ export class CreateQuizDto {
   @IsOptional()
   imageUrl?: string;
 
-  @ApiPropertyOptional({ 
-    example: "BLOCKCHAIN", 
+  @ApiPropertyOptional({
+    example: "BLOCKCHAIN",
     enum: ["GENERAL", "BLOCKCHAIN", "DEFI", "NFT", "GAMING"],
-    description: "Quiz category" 
+    description: "Quiz category",
   })
   @IsString()
   @IsIn(["GENERAL", "BLOCKCHAIN", "DEFI", "NFT", "GAMING"])
   @IsOptional()
   category?: string;
 
-  @ApiPropertyOptional({ 
-    example: "MEDIUM", 
+  @ApiPropertyOptional({
+    example: "MEDIUM",
     enum: ["EASY", "MEDIUM", "HARD"],
-    description: "Quiz difficulty" 
+    description: "Quiz difficulty",
   })
   @IsString()
   @IsIn(["EASY", "MEDIUM", "HARD"])
@@ -93,21 +98,27 @@ export class CreateQuizDto {
   @IsOptional()
   timePerQuestion?: number;
 
-  @ApiPropertyOptional({ example: 10, description: "XP reward per correct answer" })
+  @ApiPropertyOptional({
+    example: 10,
+    description: "XP reward per correct answer",
+  })
   @IsInt()
   @Min(0)
   @IsOptional()
   rewardXp?: number;
 
-  @ApiPropertyOptional({ example: 100, description: "Gold reward for perfect score" })
+  @ApiPropertyOptional({
+    example: 100,
+    description: "Gold reward for perfect score",
+  })
   @IsInt()
   @Min(0)
   @IsOptional()
   rewardGold?: number;
 
-  @ApiPropertyOptional({ 
-    example: "cardano-master", 
-    description: "Badge slug awarded for perfect score (5/5)" 
+  @ApiPropertyOptional({
+    example: "cardano-master",
+    description: "Badge slug awarded for perfect score (5/5)",
   })
   @IsString()
   @IsOptional()

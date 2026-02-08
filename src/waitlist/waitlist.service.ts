@@ -1,7 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { EmailService } from '../email/email.service';
-import { JoinWaitlistDto } from './dto/join-waitlist.dto';
+import { Injectable, Logger } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { EmailService } from "../email/email.service";
+import { JoinWaitlistDto } from "./dto/join-waitlist.dto";
 
 @Injectable()
 export class WaitlistService {
@@ -75,4 +75,3 @@ export class WaitlistService {
     return { total };
   }
 }
-

@@ -105,8 +105,8 @@ export class EventService {
   constructor(
     private readonly prisma: PrismaClient,
     @Inject(forwardRef(() => MissionService))
-    private readonly missionService: MissionService
-  ) { }
+    private readonly missionService: MissionService,
+  ) {}
 
   /**
    * Check if external FundX event is currently active (legacy helper)
@@ -132,7 +132,7 @@ export class EventService {
     });
 
     this.logger.log(
-      `Created local event "${event.name}" (${event.id}) by wallet ${creatorWallet.toLowerCase()}`
+      `Created local event "${event.name}" (${event.id}) by wallet ${creatorWallet.toLowerCase()}`,
     );
 
     return {
@@ -161,7 +161,7 @@ export class EventService {
     const now = new Date();
     if (now > event.endTime) {
       throw new BadRequestException(
-        `Event "${event.name}" has ended. Event ended at: ${event.endTime.toISOString()}`
+        `Event "${event.name}" has ended. Event ended at: ${event.endTime.toISOString()}`,
       );
     }
 
@@ -182,7 +182,7 @@ export class EventService {
 
     if (existingCheckIn) {
       throw new BadRequestException(
-        `You have already checked in to "${event.name}"`
+        `You have already checked in to "${event.name}"`,
       );
     }
 
@@ -199,16 +199,16 @@ export class EventService {
 
     const seedReward = existingSeedItem
       ? await this.prisma.inventoryItem.update({
-        where: { id: existingSeedItem.id },
-        data: { amount: { increment: 3 } },
-      })
+          where: { id: existingSeedItem.id },
+          data: { amount: { increment: 3 } },
+        })
       : await this.prisma.inventoryItem.create({
-        data: {
-          userId,
-          itemType: "SEED_ALGAE",
-          amount: 3,
-        },
-      });
+          data: {
+            userId,
+            itemType: "SEED_ALGAE",
+            amount: 3,
+          },
+        });
 
     // Mark check-in (to prevent duplicates)
     await this.prisma.inventoryItem.create({
@@ -220,7 +220,7 @@ export class EventService {
     });
 
     this.logger.log(
-      `User ${userId} checked in to "${event.name}" (${eventId}), received 3 seeds`
+      `User ${userId} checked in to "${event.name}" (${eventId}), received 3 seeds`,
     );
 
     // Track mission progress
@@ -261,7 +261,7 @@ export class EventService {
     const codeData = this.VALID_CODES.get(upperCode);
     if (!codeData) {
       throw new BadRequestException(
-        `Invalid check-in code. Please check with event organizer.`
+        `Invalid check-in code. Please check with event organizer.`,
       );
     }
 
@@ -269,7 +269,7 @@ export class EventService {
     const now = new Date();
     if (now > codeData.expiresAt) {
       throw new BadRequestException(
-        `This check-in code has expired on ${codeData.expiresAt.toISOString()}`
+        `This check-in code has expired on ${codeData.expiresAt.toISOString()}`,
       );
     }
 
@@ -283,7 +283,7 @@ export class EventService {
 
     if (existingCheckIn) {
       throw new BadRequestException(
-        `You have already checked in with this code. Each code can only be used once.`
+        `You have already checked in with this code. Each code can only be used once.`,
       );
     }
 
@@ -326,7 +326,7 @@ export class EventService {
     });
 
     this.logger.log(
-      `User ${userId} offline check-in with code ${upperCode} (${codeData.eventName}), got: ${reward.amount}x ${reward.itemType}`
+      `User ${userId} offline check-in with code ${upperCode} (${codeData.eventName}), got: ${reward.amount}x ${reward.itemType}`,
     );
 
     // Track mission progress
@@ -385,7 +385,7 @@ export class EventService {
       })),
       totalProbability: this.OFFLINE_REWARD_TABLE.reduce(
         (sum, item) => sum + item.probability,
-        0
+        0,
       ),
     };
   }
@@ -404,7 +404,7 @@ export class EventService {
     });
 
     // Get list of event IDs
-    const eventIds = events.map(e => e.id);
+    const eventIds = events.map((e) => e.id);
 
     // Find all check-in records for this user for these events
     // itemType format is `EVENT_CHECKIN_${eventId}`
@@ -412,7 +412,7 @@ export class EventService {
       where: {
         userId,
         itemType: {
-          in: eventIds.map(id => `EVENT_CHECKIN_${id}`),
+          in: eventIds.map((id) => `EVENT_CHECKIN_${id}`),
         },
       },
       select: {
@@ -423,7 +423,7 @@ export class EventService {
     // Create a set of checked-in event IDs for O(1) lookup
     // Extract eventId from itemType string: "EVENT_CHECKIN_uuid" -> "uuid"
     const checkedInEventIds = new Set(
-      checkIns.map(item => item.itemType.replace("EVENT_CHECKIN_", ""))
+      checkIns.map((item) => item.itemType.replace("EVENT_CHECKIN_", "")),
     );
 
     return events.map((event) => ({

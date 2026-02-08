@@ -40,8 +40,8 @@ export class MissionService {
     @Inject(forwardRef(() => SoulboundTokenService))
     private readonly soulboundTokenService: SoulboundTokenService,
     @Inject(forwardRef(() => InventoryService))
-    private readonly inventoryService: InventoryService
-  ) { }
+    private readonly inventoryService: InventoryService,
+  ) {}
 
   /**
    * Create a new Mission Config
@@ -106,7 +106,12 @@ export class MissionService {
       });
 
       // Special handling: if 'once' and completed/claimed => skip
-      if (existing && config.resetPeriod === 'once' && (existing.status === MissionStatus.COMPLETED || existing.status === MissionStatus.CLAIMED)) {
+      if (
+        existing &&
+        config.resetPeriod === "once" &&
+        (existing.status === MissionStatus.COMPLETED ||
+          existing.status === MissionStatus.CLAIMED)
+      ) {
         continue;
       }
 
@@ -143,25 +148,27 @@ export class MissionService {
     });
     const configMap = new Map(configs.map((c) => [c.code, c]));
 
-    return userMissions.map((mission) => {
-      const config = configMap.get(mission.missionType);
-      if (!config) return null;
+    return userMissions
+      .map((mission) => {
+        const config = configMap.get(mission.missionType);
+        if (!config) return null;
 
-      return {
-        id: mission.id,        // DB UUID
-        missionId: config.code,
-        type: config.type,
-        name: config.name,
-        description: config.description,
-        progress: mission.progress,
-        target: mission.target,
-        status: mission.status,
-        reward: config.reward,
-        resetPeriod: config.resetPeriod,
-        createdAt: mission.createdAt,
-        updatedAt: mission.updatedAt,
-      };
-    }).filter(Boolean);
+        return {
+          id: mission.id, // DB UUID
+          missionId: config.code,
+          type: config.type,
+          name: config.name,
+          description: config.description,
+          progress: mission.progress,
+          target: mission.target,
+          status: mission.status,
+          reward: config.reward,
+          resetPeriod: config.resetPeriod,
+          createdAt: mission.createdAt,
+          updatedAt: mission.updatedAt,
+        };
+      })
+      .filter(Boolean);
   }
 
   /**
@@ -182,18 +189,20 @@ export class MissionService {
     });
     const configMap = new Map(configs.map((c) => [c.code, c]));
 
-    return completedMissions.map((mission) => {
-      const config = configMap.get(mission.missionType);
-      if (!config) return null;
+    return completedMissions
+      .map((mission) => {
+        const config = configMap.get(mission.missionType);
+        if (!config) return null;
 
-      return {
-        ...mission,
-        name: config.name,
-        description: config.description,
-        reward: config.reward,
-        claimed: mission.status === MissionStatus.CLAIMED,
-      };
-    }).filter(Boolean);
+        return {
+          ...mission,
+          name: config.name,
+          description: config.description,
+          reward: config.reward,
+          claimed: mission.status === MissionStatus.CLAIMED,
+        };
+      })
+      .filter(Boolean);
   }
 
   /**
@@ -202,7 +211,7 @@ export class MissionService {
   async updateProgress(
     userId: string,
     missionCode: string,
-    increment: number = 1
+    increment: number = 1,
   ) {
     const mission = await this.prisma.mission.findFirst({
       where: {
@@ -241,8 +250,10 @@ export class MissionService {
     });
 
     if (!mission) throw new NotFoundException("Mission not found");
-    if (mission.userId !== userId) throw new BadRequestException("Ownership error");
-    if (mission.status !== MissionStatus.COMPLETED) throw new BadRequestException("Mission not completed");
+    if (mission.userId !== userId)
+      throw new BadRequestException("Ownership error");
+    if (mission.status !== MissionStatus.COMPLETED)
+      throw new BadRequestException("Mission not completed");
 
     // Dynamic config fetch
     const config = await this.prisma.missionConfig.findUnique({
@@ -267,7 +278,11 @@ export class MissionService {
       // 2. Items
       if (reward.items) {
         for (const item of reward.items) {
-          await this.inventoryService.addRewardItem(userId, item.type, item.amount);
+          await this.inventoryService.addRewardItem(
+            userId,
+            item.type,
+            item.amount,
+          );
         }
       }
 
@@ -292,8 +307,11 @@ export class MissionService {
    * Submit proof
    */
   async submitProof(userId: string, missionDbId: string, proof: string) {
-    const mission = await this.prisma.mission.findUnique({ where: { id: missionDbId } });
-    if (!mission || mission.userId !== userId) throw new NotFoundException("Mission not found");
+    const mission = await this.prisma.mission.findUnique({
+      where: { id: missionDbId },
+    });
+    if (!mission || mission.userId !== userId)
+      throw new NotFoundException("Mission not found");
 
     const updated = await this.prisma.mission.update({
       where: { id: missionDbId },

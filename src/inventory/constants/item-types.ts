@@ -116,14 +116,16 @@ export const ITEM_REGISTRY: Record<string, ItemMetadata> = {
     rarity: RARITY.RARE,
     category: "SEEDS",
     icon: "🍄",
-    description: "Mushroom spore. 10h dig + 72h grow = 82h total. Craft from 5 algae fruits.",
+    description:
+      "Mushroom spore. 10h dig + 72h grow = 82h total. Craft from 5 algae fruits.",
   },
   [ITEM_TYPES.SEED_TREE]: {
     name: "Tree Seed (NFT)",
     rarity: RARITY.LEGENDARY,
     category: "SEEDS",
     icon: "🌳",
-    description: "Rare NFT tree seed. 3 days dig + 27 days grow = 30 days total.",
+    description:
+      "Rare NFT tree seed. 3 days dig + 27 days grow = 30 days total.",
   },
 
   // Fruits
@@ -174,7 +176,8 @@ export const ITEM_REGISTRY: Record<string, ItemMetadata> = {
     rarity: RARITY.RARE,
     category: "EVENT_REWARDS",
     icon: "🎁",
-    description: "Mystery box from event check-in. Open to reveal random rewards!",
+    description:
+      "Mystery box from event check-in. Open to reveal random rewards!",
   },
 
   // Event Rewards

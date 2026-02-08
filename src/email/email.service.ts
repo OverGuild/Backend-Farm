@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { Resend } from "resend";
 
 export interface WaitlistEmailPayload {
   email: string;
@@ -15,12 +15,12 @@ export class EmailService {
   private readonly fromEmail: string | null;
 
   constructor(private readonly configService: ConfigService) {
-    const apiKey = this.configService.get<string>('RESEND_API_KEY');
-    const from = this.configService.get<string>('RESEND_FROM_EMAIL');
+    const apiKey = this.configService.get<string>("RESEND_API_KEY");
+    const from = this.configService.get<string>("RESEND_FROM_EMAIL");
 
     if (!apiKey || !from) {
       this.logger.warn(
-        '[EmailService] RESEND_API_KEY hoặc RESEND_FROM_EMAIL chưa được cấu hình – sẽ không gửi email thực tế.',
+        "[EmailService] RESEND_API_KEY hoặc RESEND_FROM_EMAIL chưa được cấu hình – sẽ không gửi email thực tế.",
       );
       this.resend = null;
       this.fromEmail = null;
@@ -65,20 +65,16 @@ export class EmailService {
    */
   async sendWaitlistWelcomeEmail(payload: WaitlistEmailPayload): Promise<void> {
     const { email, name, source } = payload;
-    const displayName = name || 'bạn';
+    const displayName = name || "bạn";
 
-    const subject = 'Chào mừng bạn vào waitlist!';
+    const subject = "Chào mừng bạn vào waitlist!";
 
     const html = `
       <div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #111827;">
         <h2 style="margin-bottom: 8px;">Chào ${displayName} 👋</h2>
         <p>Cảm ơn bạn đã đăng ký waitlist cho dự án của chúng tôi.</p>
 
-        ${
-          source
-            ? `<p><strong>Nguồn:</strong> ${source}</p>`
-            : ''
-        }
+        ${source ? `<p><strong>Nguồn:</strong> ${source}</p>` : ""}
 
         <p>Chúng tôi sẽ thông báo cho bạn ngay khi có các cập nhật quan trọng, beta test hoặc ưu đãi sớm.</p>
 
@@ -93,4 +89,3 @@ export class EmailService {
     });
   }
 }
-
