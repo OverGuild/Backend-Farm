@@ -1,19 +1,15 @@
-import { Controller, Get, Post, Body, UseGuards } from "@nestjs/common";
+import { Controller, Get, Post, Body } from "@nestjs/common";
 import {
   ApiTags,
-  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { SoulboundTokenService } from "./soulbound-token.service";
 import { IssueTokenDto } from "./dto/issue-token.dto";
 
 @ApiTags("Soulbound Tokens")
-@ApiBearerAuth("JWT-auth")
 @Controller("soulbound-tokens")
-@UseGuards(JwtAuthGuard)
 export class SoulboundTokenController {
   constructor(private readonly soulboundTokenService: SoulboundTokenService) {}
 

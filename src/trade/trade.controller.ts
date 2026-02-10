@@ -6,15 +6,12 @@ import {
   Body,
   Param,
   Query,
-  UseGuards,
 } from "@nestjs/common";
 import {
   ApiTags,
   ApiOperation,
-  ApiBearerAuth,
   ApiQuery,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { TradeService } from "./trade.service";
 import {
@@ -26,8 +23,6 @@ import {
 import { CurrencyType } from "./dto/add-trade-currency.dto";
 
 @ApiTags("Trade")
-@ApiBearerAuth("JWT-auth")
-@UseGuards(JwtAuthGuard)
 @Controller("trade")
 export class TradeController {
   constructor(private readonly tradeService: TradeService) {}

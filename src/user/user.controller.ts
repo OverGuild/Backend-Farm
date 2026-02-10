@@ -4,7 +4,6 @@ import {
   Get,
   Patch,
   Post,
-  UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
@@ -12,18 +11,14 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiBearerAuth,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { UserService } from "./user.service";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { AddCurrencyDto } from "./dto/add-currency.dto";
 
 @ApiTags("User")
-@ApiBearerAuth("JWT-auth")
 @Controller("user")
-@UseGuards(JwtAuthGuard)
 export class UserController {
   constructor(private readonly userService: UserService) {}
 

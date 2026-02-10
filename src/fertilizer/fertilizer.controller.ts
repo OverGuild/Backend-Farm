@@ -1,20 +1,16 @@
-import { Controller, Get, Post, Body, UseGuards } from "@nestjs/common";
+import { Controller, Get, Post, Body } from "@nestjs/common";
 import {
   ApiTags,
-  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { FertilizerService } from "./fertilizer.service";
 import { ApplyFertilizerDto } from "./dto/apply-fertilizer.dto";
 import { CompostDto } from "./dto/compost.dto";
 
 @ApiTags("Fertilizer")
-@ApiBearerAuth("JWT-auth")
 @Controller("fertilizer")
-@UseGuards(JwtAuthGuard)
 export class FertilizerController {
   constructor(private readonly fertilizerService: FertilizerService) {}
 

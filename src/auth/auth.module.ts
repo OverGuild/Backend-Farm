@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";
 import { PrismaClient } from "@prisma/client";
 import { AuthService } from "./auth.service";
@@ -18,12 +19,15 @@ import { WalletModule } from "../wallet/wallet.module";
   controllers: [AuthController],
   providers: [
     AuthService,
-    JwtAuthGuard,
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
     {
       provide: PrismaClient,
       useValue: new PrismaClient(),
     },
   ],
-  exports: [AuthService, JwtAuthGuard, JwtModule],
+  exports: [AuthService, JwtModule],
 })
 export class AuthModule {}

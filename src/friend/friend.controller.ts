@@ -6,22 +6,17 @@ import {
   Body,
   Param,
   Query,
-  UseGuards,
 } from "@nestjs/common";
 import {
   ApiTags,
   ApiOperation,
-  ApiBearerAuth,
   ApiQuery,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { FriendService } from "./friend.service";
 import { SendFriendRequestDto, SearchUsersDto } from "./dto";
 
 @ApiTags("Friend")
-@ApiBearerAuth("JWT-auth")
-@UseGuards(JwtAuthGuard)
 @Controller("friend")
 export class FriendController {
   constructor(private readonly friendService: FriendService) {}

@@ -4,24 +4,19 @@ import {
   Post,
   Param,
   Body,
-  UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
-  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { MissionService } from "./mission.service";
 
 @ApiTags("missions")
 @Controller("missions")
-@UseGuards(JwtAuthGuard)
-@ApiBearerAuth("JWT-auth")
 export class MissionController {
   constructor(private readonly missionService: MissionService) {}
 

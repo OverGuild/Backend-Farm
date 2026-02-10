@@ -3,17 +3,14 @@ import {
   Controller,
   Get,
   Post,
-  UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
-  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { ShopService } from "./shop.service";
 import { GoldShopPurchaseDto } from "./dto/gold-shop-purchase.dto";
@@ -22,8 +19,6 @@ import { CashShopPurchaseDto } from "./dto/cash-shop-purchase.dto";
 import { CreateShopItemDto } from "./dto/create-shop-item.dto";
 
 @ApiTags("Shop")
-@ApiBearerAuth("JWT-auth")
-@UseGuards(JwtAuthGuard)
 @Controller("shop")
 export class ShopController {
   constructor(private readonly shopService: ShopService) {}

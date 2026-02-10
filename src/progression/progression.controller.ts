@@ -1,18 +1,14 @@
-import { Controller, Get, Post, Body, UseGuards } from "@nestjs/common";
+import { Controller, Get, Post, Body } from "@nestjs/common";
 import {
   ApiTags,
-  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { ProgressionService } from "./progression.service";
 import { ClaimLevelDto } from "./dto/claim-level.dto";
 
 @ApiTags("Progression")
-@ApiBearerAuth("JWT-auth")
-@UseGuards(JwtAuthGuard)
 @Controller("progression")
 export class ProgressionController {
   constructor(private readonly progressionService: ProgressionService) {}

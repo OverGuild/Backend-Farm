@@ -48,6 +48,7 @@ async function bootstrap() {
       },
       "JWT-auth",
     )
+    .addSecurityRequirements({ "JWT-auth": [] })
     .addTag("Auth", "Authentication")
     .addTag("User", "User management")
     .addTag("Inventory", "Inventory management")
