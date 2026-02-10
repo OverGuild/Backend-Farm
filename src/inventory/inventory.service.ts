@@ -22,15 +22,15 @@ export class InventoryService {
 
   constructor(
     private readonly prisma: PrismaClient,
-    private readonly eventEmitter: EventEmitter2
-  ) { }
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   /**
    * Get user's complete inventory with filtering
    * ✅ OPTIMIZED: Category and search filters now efficiently handled at DB level or optimized via constants
    */
   async getInventory(userId: string, category?: ItemCategory, search?: string) {
-    let whereClause: any = { userId };
+    const whereClause: any = { userId };
 
     // Apply category filter
     if (category && category !== ItemCategory.ALL) {
@@ -40,7 +40,7 @@ export class InventoryService {
       if (search) {
         const searchUpper = search.toUpperCase();
         const filteredTypes = itemTypes.filter((type) =>
-          type.includes(searchUpper)
+          type.includes(searchUpper),
         );
         whereClause.itemType = { in: filteredTypes };
       } else {
@@ -66,8 +66,9 @@ export class InventoryService {
     const totalTypes = items.length;
 
     this.logger.log(
-      `User ${userId} inventory: ${totalTypes} types, ${totalItems} items (category: ${category || "ALL"
-      }, search: "${search || "none"}")`
+      `User ${userId} inventory: ${totalTypes} types, ${totalItems} items (category: ${
+        category || "ALL"
+      }, search: "${search || "none"}")`,
     );
 
     return {
@@ -128,7 +129,7 @@ export class InventoryService {
     // ❌ Block currency items - these should be on User model
     if (this.BLOCKED_CURRENCY_ITEMS.includes(dto.itemType.toUpperCase())) {
       throw new BadRequestException(
-        `${dto.itemType} is a currency and cannot be added to inventory. Use user.balanceGold/balanceGem instead.`
+        `${dto.itemType} is a currency and cannot be added to inventory. Use user.balanceGold/balanceGem instead.`,
       );
     }
 
@@ -140,7 +141,9 @@ export class InventoryService {
       const backpackItems = await this.prisma.inventoryItem.findMany({
         where: { userId, location: InventoryLocation.BACKPACK },
       });
-      const existingBackpackItem = backpackItems.find(i => i.itemType === dto.itemType);
+      const existingBackpackItem = backpackItems.find(
+        (i) => i.itemType === dto.itemType,
+      );
 
       if (!existingBackpackItem && backpackItems.length >= BACKPACK_CAPACITY) {
         throw new BadRequestException("Backpack is full!");
@@ -157,19 +160,21 @@ export class InventoryService {
 
     const item = existingItem
       ? await this.prisma.inventoryItem.update({
-        where: { id: existingItem.id },
-        data: { amount: { increment: dto.amount } },
-      })
+          where: { id: existingItem.id },
+          data: { amount: { increment: dto.amount } },
+        })
       : await this.prisma.inventoryItem.create({
-        data: {
-          userId,
-          itemType: dto.itemType,
-          amount: dto.amount,
-          location: targetLocation,
-        },
-      });
+          data: {
+            userId,
+            itemType: dto.itemType,
+            amount: dto.amount,
+            location: targetLocation,
+          },
+        });
 
-    this.logger.log(`Added ${dto.amount}x ${dto.itemType} to user ${userId} at ${targetLocation}`);
+    this.logger.log(
+      `Added ${dto.amount}x ${dto.itemType} to user ${userId} at ${targetLocation}`,
+    );
 
     const enrichedItem = this.enrichItemData(item);
     this.safeEmit("inventory.updated", {
@@ -189,15 +194,22 @@ export class InventoryService {
    */
   async addRewardItem(userId: string, itemType: string, amount: number) {
     if (this.BLOCKED_CURRENCY_ITEMS.includes(itemType.toUpperCase())) {
-      throw new BadRequestException("Currency items cannot be added to inventory");
+      throw new BadRequestException(
+        "Currency items cannot be added to inventory",
+      );
     }
 
     // ✅ Water and Tools always go to TOOLS location (Clean, SOLID)
-    if (itemType === "WATER" || itemType === "BUCKET" || itemType === "SHOVEL" || itemType === "BUG_GLOVE") {
+    if (
+      itemType === "WATER" ||
+      itemType === "BUCKET" ||
+      itemType === "SHOVEL" ||
+      itemType === "BUG_GLOVE"
+    ) {
       return this.addItem(userId, {
         itemType,
         amount,
-        location: InventoryLocation.TOOLS
+        location: InventoryLocation.TOOLS,
       });
     }
 
@@ -206,7 +218,9 @@ export class InventoryService {
       where: { userId, location: InventoryLocation.BACKPACK },
     });
 
-    const existingInBackpack = backpackItems.find(i => i.itemType === itemType);
+    const existingInBackpack = backpackItems.find(
+      (i) => i.itemType === itemType,
+    );
     let targetLocation = InventoryLocation.BACKPACK;
 
     if (!existingInBackpack && backpackItems.length >= BACKPACK_CAPACITY) {
@@ -218,25 +232,33 @@ export class InventoryService {
     return this.addItem(userId, {
       itemType,
       amount,
-      location: targetLocation
+      location: targetLocation,
     });
   }
 
   /**
    * Remove item from inventory
    */
-  async removeItem(userId: string, dto: RemoveItemDto, tx?: Prisma.TransactionClient) {
+  async removeItem(
+    userId: string,
+    dto: RemoveItemDto,
+    tx?: Prisma.TransactionClient,
+  ) {
     const prisma = tx || this.prisma;
     const targetLocation = dto.location || InventoryLocation.STORAGE;
     const item = await prisma.inventoryItem.findUnique({
       where: {
-        userId_itemType_location: { userId, itemType: dto.itemType, location: targetLocation },
+        userId_itemType_location: {
+          userId,
+          itemType: dto.itemType,
+          location: targetLocation,
+        },
       },
     });
 
     if (!item || item.amount < dto.amount) {
       throw new BadRequestException(
-        `Not enough ${dto.itemType}. You have ${item?.amount || 0}, need ${dto.amount}`
+        `Not enough ${dto.itemType}. You have ${item?.amount || 0}, need ${dto.amount}`,
       );
     }
 
@@ -254,7 +276,7 @@ export class InventoryService {
     }
 
     this.logger.log(
-      `Removed ${dto.amount}x ${dto.itemType} from user ${userId}`
+      `Removed ${dto.amount}x ${dto.itemType} from user ${userId}`,
     );
 
     if (updatedItem) {
@@ -308,13 +330,17 @@ export class InventoryService {
     // Check sender has enough items
     const senderItem = await this.prisma.inventoryItem.findUnique({
       where: {
-        userId_itemType_location: { userId: senderId, itemType: dto.itemType, location: InventoryLocation.STORAGE },
+        userId_itemType_location: {
+          userId: senderId,
+          itemType: dto.itemType,
+          location: InventoryLocation.STORAGE,
+        },
       },
     });
 
     if (!senderItem || senderItem.amount < dto.amount) {
       throw new BadRequestException(
-        `Not enough ${dto.itemType}. You have ${senderItem?.amount || 0}, need ${dto.amount}`
+        `Not enough ${dto.itemType}. You have ${senderItem?.amount || 0}, need ${dto.amount}`,
       );
     }
 
@@ -333,29 +359,33 @@ export class InventoryService {
       // Add to recipient
       const existingRecipientItem = await tx.inventoryItem.findUnique({
         where: {
-          userId_itemType_location: { userId: recipient.id, itemType: dto.itemType, location: InventoryLocation.STORAGE },
+          userId_itemType_location: {
+            userId: recipient.id,
+            itemType: dto.itemType,
+            location: InventoryLocation.STORAGE,
+          },
         },
       });
 
       const recipientItem = existingRecipientItem
         ? await tx.inventoryItem.update({
-          where: { id: existingRecipientItem.id },
-          data: { amount: { increment: dto.amount } },
-        })
+            where: { id: existingRecipientItem.id },
+            data: { amount: { increment: dto.amount } },
+          })
         : await tx.inventoryItem.create({
-          data: {
-            userId: recipient.id,
-            itemType: dto.itemType,
-            amount: dto.amount,
-            location: InventoryLocation.STORAGE,
-          },
-        });
+            data: {
+              userId: recipient.id,
+              itemType: dto.itemType,
+              amount: dto.amount,
+              location: InventoryLocation.STORAGE,
+            },
+          });
 
       return { recipientItem };
     });
 
     this.logger.log(
-      `User ${senderId} transferred ${dto.amount}x ${dto.itemType} to ${recipient.id} (${recipient.walletAddress})`
+      `User ${senderId} transferred ${dto.amount}x ${dto.itemType} to ${recipient.id} (${recipient.walletAddress})`,
     );
 
     this.eventEmitter.emit("inventory.updated", {
@@ -363,7 +393,10 @@ export class InventoryService {
       items: [
         senderItem.amount === dto.amount
           ? { ...this.enrichItemData(senderItem), amount: 0 }
-          : { ...this.enrichItemData(senderItem), amount: senderItem.amount - dto.amount }
+          : {
+              ...this.enrichItemData(senderItem),
+              amount: senderItem.amount - dto.amount,
+            },
       ],
     });
 
@@ -392,7 +425,7 @@ export class InventoryService {
   async hasItem(
     userId: string,
     itemType: string,
-    amount: number = 1
+    amount: number = 1,
   ): Promise<boolean> {
     const items = await this.prisma.inventoryItem.findMany({
       where: {
@@ -411,7 +444,7 @@ export class InventoryService {
   async hasItemAmount(
     userId: string,
     itemType: string,
-    amount: number = 1
+    amount: number = 1,
   ): Promise<boolean> {
     return this.hasItem(userId, itemType, amount);
   }
@@ -432,7 +465,7 @@ export class InventoryService {
     // Map old category names to new ones
     const categoryMap: Record<string, string[]> = {
       [ItemCategory.SEEDS]: Object.keys(ITEM_METADATA).filter((k) =>
-        k.startsWith("SEED_")
+        k.startsWith("SEED_"),
       ),
       [ItemCategory.FRUITS]: [
         "FRUIT",
@@ -441,15 +474,15 @@ export class InventoryService {
         "FRUIT_TREE",
       ],
       [ItemCategory.FERTILIZERS]: Object.keys(ITEM_METADATA).filter((k) =>
-        k.startsWith("FERTILIZER_")
+        k.startsWith("FERTILIZER_"),
       ),
       [ItemCategory.EVENT_REWARDS]: Object.keys(ITEM_METADATA).filter(
-        (k) => k.includes("EVENT") || k.includes("CHECKIN")
+        (k) => k.includes("EVENT") || k.includes("CHECKIN"),
       ),
       [ItemCategory.CONSUMABLES]: [
         "WATER",
         ...Object.keys(ITEM_METADATA).filter((k) =>
-          k.startsWith("FERTILIZER_")
+          k.startsWith("FERTILIZER_"),
         ),
       ],
     };
@@ -563,12 +596,12 @@ export class InventoryService {
     });
 
     const existingBackpackItem = backpackItems.find(
-      (item) => item.itemType === dto.itemType
+      (item) => item.itemType === dto.itemType,
     );
 
     if (!existingBackpackItem && backpackItems.length >= BACKPACK_CAPACITY) {
       throw new BadRequestException(
-        `Backpack is full (${BACKPACK_CAPACITY}/${BACKPACK_CAPACITY} slots)`
+        `Backpack is full (${BACKPACK_CAPACITY}/${BACKPACK_CAPACITY} slots)`,
       );
     }
 
@@ -583,7 +616,7 @@ export class InventoryService {
 
     if (!storageItem || storageItem.amount < dto.amount) {
       throw new BadRequestException(
-        `Not enough ${dto.itemType} in storage. You have ${storageItem?.amount || 0}, need ${dto.amount}`
+        `Not enough ${dto.itemType} in storage. You have ${storageItem?.amount || 0}, need ${dto.amount}`,
       );
     }
 
@@ -610,23 +643,23 @@ export class InventoryService {
 
       const backpackItem = existingBackpack
         ? await tx.inventoryItem.update({
-          where: { id: existingBackpack.id },
-          data: { amount: { increment: dto.amount } },
-        })
+            where: { id: existingBackpack.id },
+            data: { amount: { increment: dto.amount } },
+          })
         : await tx.inventoryItem.create({
-          data: {
-            userId,
-            itemType: dto.itemType,
-            amount: dto.amount,
-            location: InventoryLocation.BACKPACK,
-          },
-        });
+            data: {
+              userId,
+              itemType: dto.itemType,
+              amount: dto.amount,
+              location: InventoryLocation.BACKPACK,
+            },
+          });
 
       return { backpackItem };
     });
 
     this.logger.log(
-      `User ${userId} moved ${dto.amount}x ${dto.itemType} from storage to backpack`
+      `User ${userId} moved ${dto.amount}x ${dto.itemType} from storage to backpack`,
     );
 
     const enrichedBackpackItem = this.enrichItemData(result.backpackItem);
@@ -657,7 +690,7 @@ export class InventoryService {
 
     if (!backpackItem || backpackItem.amount < dto.amount) {
       throw new BadRequestException(
-        `Not enough ${dto.itemType} in backpack. You have ${backpackItem?.amount || 0}, need ${dto.amount}`
+        `Not enough ${dto.itemType} in backpack. You have ${backpackItem?.amount || 0}, need ${dto.amount}`,
       );
     }
 
@@ -684,23 +717,23 @@ export class InventoryService {
 
       const storageItem = existingStorage
         ? await tx.inventoryItem.update({
-          where: { id: existingStorage.id },
-          data: { amount: { increment: dto.amount } },
-        })
+            where: { id: existingStorage.id },
+            data: { amount: { increment: dto.amount } },
+          })
         : await tx.inventoryItem.create({
-          data: {
-            userId,
-            itemType: dto.itemType,
-            amount: dto.amount,
-            location: InventoryLocation.STORAGE,
-          },
-        });
+            data: {
+              userId,
+              itemType: dto.itemType,
+              amount: dto.amount,
+              location: InventoryLocation.STORAGE,
+            },
+          });
 
       return { storageItem };
     });
 
     this.logger.log(
-      `User ${userId} moved ${dto.amount}x ${dto.itemType} from backpack to storage`
+      `User ${userId} moved ${dto.amount}x ${dto.itemType} from backpack to storage`,
     );
 
     const enrichedStorageItem = this.enrichItemData(result.storageItem);

@@ -51,6 +51,7 @@
     "class-validator": "^0.14.1",
     "crypto-js": "^4.2.0",
     "ethers": "^6.15.0",
+    "joi": "^18.0.2",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.2.2",

@@ -6,8 +6,8 @@ import { AuthModule } from "../auth/auth.module";
 import { UserModule } from "../user/user.module";
 
 @Module({
-    imports: [AuthModule, UserModule],
-    providers: [LobbyService, LobbyGateway, PrismaClient],
-    exports: [LobbyService],
+  imports: [AuthModule, UserModule],
+  providers: [LobbyService, LobbyGateway, PrismaClient],
+  exports: [LobbyService],
 })
-export class LobbyModule { }
+export class LobbyModule {}

@@ -1,4 +1,11 @@
-import { Body, Controller, Get, Param, Post, UseInterceptors } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  UseInterceptors,
+} from "@nestjs/common";
 import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import { ApiTags, ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { LandService } from "./land.service";
@@ -7,7 +14,7 @@ import { AssignSeedDto } from "./dto/assign-seed.dto";
 @ApiTags("Land (Legacy)")
 @Controller("land")
 export class LandController {
-  constructor(private readonly landService: LandService) { }
+  constructor(private readonly landService: LandService) {}
 
   @Get(":wallet")
   @ApiOperation({

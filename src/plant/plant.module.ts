@@ -42,4 +42,4 @@ import { PlantScheduler } from "./schedulers/plant.scheduler";
   ],
   exports: [PlantService, PlantRepository, PlantQueueService],
 })
-export class PlantModule { }
+export class PlantModule {}

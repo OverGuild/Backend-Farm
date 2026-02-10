@@ -6,11 +6,11 @@ import { SeedModule } from "../seed/seed.module";
 import { SoulboundTokenModule } from "../soulbound-token/soulbound-token.module";
 
 @Module({
-    imports: [SeedModule, SoulboundTokenModule],
-    controllers: [RedemptionController],
-    providers: [
-        RedemptionService,
-        { provide: PrismaClient, useValue: new PrismaClient() }
-    ],
+  imports: [SeedModule, SoulboundTokenModule],
+  controllers: [RedemptionController],
+  providers: [
+    RedemptionService,
+    { provide: PrismaClient, useValue: new PrismaClient() },
+  ],
 })
-export class RedemptionModule { }
+export class RedemptionModule {}

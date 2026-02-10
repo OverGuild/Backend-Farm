@@ -32,7 +32,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   constructor(
     private chatService: ChatService,
-    private jwtService: JwtService
+    private jwtService: JwtService,
   ) {}
 
   async handleConnection(client: AuthenticatedSocket) {
@@ -60,7 +60,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.logger.log(`User ${userId} connected (socket: ${client.id})`);
     } catch (error: any) {
       this.logger.error(
-        `Authentication failed for ${client.id}: ${error.message}`
+        `Authentication failed for ${client.id}: ${error.message}`,
       );
       client.disconnect();
     }
@@ -76,7 +76,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         }
       }
       this.logger.log(
-        `User ${client.userId} disconnected (socket: ${client.id})`
+        `User ${client.userId} disconnected (socket: ${client.id})`,
       );
     }
   }
@@ -84,18 +84,18 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage("joinConversation")
   async handleJoinConversation(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { conversationId: string }
+    @MessageBody() data: { conversationId: string },
   ) {
     if (!client.userId) return { success: false, error: "Not authenticated" };
 
     try {
       await this.chatService.getConversation(
         client.userId,
-        data.conversationId
+        data.conversationId,
       );
       client.join(`conversation:${data.conversationId}`);
       this.logger.log(
-        `User ${client.userId} joined conversation ${data.conversationId}`
+        `User ${client.userId} joined conversation ${data.conversationId}`,
       );
       return { success: true };
     } catch (error: any) {
@@ -106,7 +106,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage("leaveConversation")
   handleLeaveConversation(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { conversationId: string }
+    @MessageBody() data: { conversationId: string },
   ) {
     client.leave(`conversation:${data.conversationId}`);
     return { success: true };
@@ -116,7 +116,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async handleSendMessage(
     @ConnectedSocket() client: AuthenticatedSocket,
     @MessageBody()
-    data: { conversationId: string; content: string; type?: MessageType }
+    data: { conversationId: string; content: string; type?: MessageType },
   ) {
     if (!client.userId) return { success: false, error: "Not authenticated" };
 
@@ -125,7 +125,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         client.userId,
         data.conversationId,
         data.content,
-        data.type || MessageType.TEXT
+        data.type || MessageType.TEXT,
       );
 
       this.server
@@ -133,7 +133,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         .emit("newMessage", message);
 
       const memberIds = await this.chatService.getConversationMemberIds(
-        data.conversationId
+        data.conversationId,
       );
       memberIds.forEach((memberId) => {
         if (memberId !== client.userId) {
@@ -153,7 +153,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage("typing")
   handleTyping(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { conversationId: string; isTyping: boolean }
+    @MessageBody() data: { conversationId: string; isTyping: boolean },
   ) {
     if (!client.userId) return;
 
@@ -167,7 +167,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage("markRead")
   async handleMarkRead(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { conversationId: string }
+    @MessageBody() data: { conversationId: string },
   ) {
     if (!client.userId) return { success: false, error: "Not authenticated" };
 

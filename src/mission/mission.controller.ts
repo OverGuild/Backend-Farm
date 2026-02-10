@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Param, Body, UseGuards, UseInterceptors } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Body,
+  UseGuards,
+  UseInterceptors,
+} from "@nestjs/common";
 import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
   ApiBearerAuth,
@@ -15,7 +23,7 @@ import { MissionService } from "./mission.service";
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth("JWT-auth")
 export class MissionController {
-  constructor(private readonly missionService: MissionService) { }
+  constructor(private readonly missionService: MissionService) {}
 
   @Get()
   @ApiOperation({ summary: "Get all missions for current user" })
@@ -38,8 +46,8 @@ export class MissionController {
             reputation: 10,
             items: [
               { type: "gold", amount: 100 },
-              { type: "gem", amount: 5 }
-            ]
+              { type: "gem", amount: 5 },
+            ],
           },
           resetPeriod: "weekly",
           createdAt: "2026-01-06T...",
@@ -80,8 +88,8 @@ export class MissionController {
           reputation: 10,
           items: [
             { type: "gold", amount: 100 },
-            { type: "gem", amount: 5 }
-          ]
+            { type: "gem", amount: 5 },
+          ],
         },
       },
     },

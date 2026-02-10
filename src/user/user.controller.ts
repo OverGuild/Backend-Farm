@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Patch, Post, UseGuards, UseInterceptors } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Patch,
+  Post,
+  UseGuards,
+  UseInterceptors,
+} from "@nestjs/common";
 import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
   ApiTags,
@@ -17,7 +25,7 @@ import { AddCurrencyDto } from "./dto/add-currency.dto";
 @Controller("user")
 @UseGuards(JwtAuthGuard)
 export class UserController {
-  constructor(private readonly userService: UserService) { }
+  constructor(private readonly userService: UserService) {}
 
   @Get("profile")
   @ApiOperation({ summary: "Get current user profile" })

@@ -14,7 +14,7 @@ import { Prisma } from "@prisma/client";
 export class QuizService {
   private readonly logger = new Logger(QuizService.name);
 
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Create a new quiz (Admin only)
@@ -26,7 +26,9 @@ export class QuizService {
     });
 
     if (existing) {
-      throw new ConflictException(`Quiz with slug "${dto.slug}" already exists`);
+      throw new ConflictException(
+        `Quiz with slug "${dto.slug}" already exists`,
+      );
     }
 
     // Create quiz with questions
@@ -126,10 +128,10 @@ export class QuizService {
           isCompleted,
           userStatus: attempt
             ? {
-              completed: isCompleted,
-              score: attempt.score,
-              badgeEarned: attempt.badgeEarned,
-            }
+                completed: isCompleted,
+                score: attempt.score,
+                badgeEarned: attempt.badgeEarned,
+              }
             : null,
         };
       }),
@@ -192,14 +194,14 @@ export class QuizService {
       hasAttempted: !!existingAttempt,
       attempt: existingAttempt
         ? {
-          status: existingAttempt.status,
-          score: existingAttempt.score,
-          correctAnswers: existingAttempt.correctAnswers,
-          totalQuestions: existingAttempt.totalQuestions,
-          xpEarned: existingAttempt.xpEarned,
-          goldEarned: existingAttempt.goldEarned,
-          badgeEarned: existingAttempt.badgeEarned,
-        }
+            status: existingAttempt.status,
+            score: existingAttempt.score,
+            correctAnswers: existingAttempt.correctAnswers,
+            totalQuestions: existingAttempt.totalQuestions,
+            xpEarned: existingAttempt.xpEarned,
+            goldEarned: existingAttempt.goldEarned,
+            badgeEarned: existingAttempt.badgeEarned,
+          }
         : null,
     };
   }
@@ -270,7 +272,9 @@ export class QuizService {
     });
 
     if (!attempt) {
-      throw new NotFoundException("Quiz attempt not found. Start the quiz first.");
+      throw new NotFoundException(
+        "Quiz attempt not found. Start the quiz first.",
+      );
     }
 
     if (attempt.status === "COMPLETED") {
@@ -390,7 +394,9 @@ export class QuizService {
             },
           });
           badgeEarned = quiz.rewardBadgeSlug;
-          this.logger.log(`Badge "${quiz.rewardBadgeSlug}" awarded to user ${userId}`);
+          this.logger.log(
+            `Badge "${quiz.rewardBadgeSlug}" awarded to user ${userId}`,
+          );
         }
       }
     }
@@ -421,7 +427,7 @@ export class QuizService {
     }
 
     this.logger.log(
-      `Quiz completed: ${attempt.id} - Score: ${score}%, XP: ${xpEarned}, Gold: ${goldEarned}, Badge: ${badgeEarned || "none"}`
+      `Quiz completed: ${attempt.id} - Score: ${score}%, XP: ${xpEarned}, Gold: ${goldEarned}, Badge: ${badgeEarned || "none"}`,
     );
 
     return {
@@ -438,8 +444,9 @@ export class QuizService {
       },
       answers: answerResults,
       message: isPerfect
-        ? `🎉 Perfect score! ${badgeEarned ? `You earned the "${badgeEarned}" badge!` : "Amazing!"
-        }`
+        ? `🎉 Perfect score! ${
+            badgeEarned ? `You earned the "${badgeEarned}" badge!` : "Amazing!"
+          }`
         : isPassed
           ? "🌟 Great job! You passed!"
           : "Keep learning and try again!",
@@ -490,9 +497,14 @@ export class QuizService {
       averageScore:
         attempts.length > 0
           ? Math.round(
-            attempts.filter((a) => a.status === "COMPLETED").reduce((sum, a) => sum + a.score, 0) /
-            Math.max(attempts.filter((a) => a.status === "COMPLETED").length, 1)
-          )
+              attempts
+                .filter((a) => a.status === "COMPLETED")
+                .reduce((sum, a) => sum + a.score, 0) /
+                Math.max(
+                  attempts.filter((a) => a.status === "COMPLETED").length,
+                  1,
+                ),
+            )
           : 0,
     };
   }

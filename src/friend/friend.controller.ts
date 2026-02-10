@@ -37,7 +37,7 @@ export class FriendController {
   @ApiOperation({ summary: "Send friend request" })
   async sendFriendRequest(
     @CurrentUser() user: any,
-    @Body() dto: SendFriendRequestDto
+    @Body() dto: SendFriendRequestDto,
   ) {
     return this.friendService.sendFriendRequest(user.sub, dto.receiverId);
   }
@@ -51,7 +51,7 @@ export class FriendController {
   })
   async getReceivedRequests(
     @CurrentUser() user: any,
-    @Query("status") status?: string
+    @Query("status") status?: string,
   ) {
     return this.friendService.getReceivedRequests(user.sub, status);
   }
@@ -65,7 +65,7 @@ export class FriendController {
   })
   async getSentRequests(
     @CurrentUser() user: any,
-    @Query("status") status?: string
+    @Query("status") status?: string,
   ) {
     return this.friendService.getSentRequests(user.sub, status);
   }
@@ -74,7 +74,7 @@ export class FriendController {
   @ApiOperation({ summary: "Accept friend request" })
   async acceptFriendRequest(
     @CurrentUser() user: any,
-    @Param("requestId") requestId: string
+    @Param("requestId") requestId: string,
   ) {
     return this.friendService.acceptFriendRequest(user.sub, requestId);
   }
@@ -83,7 +83,7 @@ export class FriendController {
   @ApiOperation({ summary: "Reject friend request" })
   async rejectFriendRequest(
     @CurrentUser() user: any,
-    @Param("requestId") requestId: string
+    @Param("requestId") requestId: string,
   ) {
     return this.friendService.rejectFriendRequest(user.sub, requestId);
   }
@@ -92,7 +92,7 @@ export class FriendController {
   @ApiOperation({ summary: "Cancel sent friend request" })
   async cancelFriendRequest(
     @CurrentUser() user: any,
-    @Param("requestId") requestId: string
+    @Param("requestId") requestId: string,
   ) {
     return this.friendService.cancelFriendRequest(user.sub, requestId);
   }
@@ -107,7 +107,7 @@ export class FriendController {
   @ApiOperation({ summary: "Remove friend" })
   async removeFriend(
     @CurrentUser() user: any,
-    @Param("friendId") friendId: string
+    @Param("friendId") friendId: string,
   ) {
     return this.friendService.removeFriend(user.sub, friendId);
   }

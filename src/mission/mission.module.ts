@@ -8,9 +8,13 @@ import { AuthModule } from "../auth/auth.module";
 import { InventoryModule } from "../inventory/inventory.module";
 
 @Module({
-  imports: [forwardRef(() => SoulboundTokenModule), AuthModule, forwardRef(() => InventoryModule)],
+  imports: [
+    forwardRef(() => SoulboundTokenModule),
+    AuthModule,
+    forwardRef(() => InventoryModule),
+  ],
   controllers: [MissionController],
   providers: [MissionService, PrismaClient, MissionGateway],
   exports: [MissionService],
 })
-export class MissionModule { }
+export class MissionModule {}

@@ -1,9 +1,9 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { UserService } from '../user/user.service';
-import { ConsultHoroscopeDto } from './dto/consult-horoscope.dto';
-import { CurrencyType } from '../user/dto/add-currency.dto';
-import axios from 'axios';
+import { Injectable, BadRequestException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { UserService } from "../user/user.service";
+import { ConsultHoroscopeDto } from "./dto/consult-horoscope.dto";
+import { CurrencyType } from "../user/dto/add-currency.dto";
+import axios from "axios";
 
 @Injectable()
 export class HoroscopeService {
@@ -27,22 +27,24 @@ export class HoroscopeService {
     } catch (error) {
       // Get current balance to show in error message
       const profile = await this.userService.getProfile(userId);
-      const balance = profile ? (profile as any).balanceGold : 'unknown';
-      throw new BadRequestException(`Not enough gold (50 required). Current balance: ${balance}`);
+      const balance = profile ? (profile as any).balanceGold : "unknown";
+      throw new BadRequestException(
+        `Not enough gold (50 required). Current balance: ${balance}`,
+      );
     }
 
     // 2. Call AI
-    const apiKey = this.configService.get<string>('GEMINI_API_KEY');
-    
+    const apiKey = this.configService.get<string>("GEMINI_API_KEY");
+
     // Get updated profile for balance
     const userProfile = await this.userService.getProfile(userId);
     const remainingGold = userProfile ? (userProfile as any).balanceGold : 0;
 
     if (!apiKey) {
-        return {
-            content: "The stars are silent today. (Missing API Key configuration)",
-            remainingGold
-        };
+      return {
+        content: "The stars are silent today. (Missing API Key configuration)",
+        remainingGold,
+      };
     }
 
     const prompt = this.buildPrompt(dto);
@@ -58,14 +60,14 @@ export class HoroscopeService {
 
   private buildPrompt(dto: ConsultHoroscopeDto): string {
     const topicMap: Record<string, string> = {
-      'daily': 'Tử vi hàng ngày',
-      'love': 'Tình duyên (Cung Phu Thê)',
-      'work': 'Công danh sự nghiệp (Cung Quan Lộc)',
-      'wealth': 'Tài lộc (Cung Tài Bạch)',
-      'health': 'Sức khỏe (Cung Tật Ách)'
+      daily: "Tử vi hàng ngày",
+      love: "Tình duyên (Cung Phu Thê)",
+      work: "Công danh sự nghiệp (Cung Quan Lộc)",
+      wealth: "Tài lộc (Cung Tài Bạch)",
+      health: "Sức khỏe (Cung Tật Ách)",
     };
     const topicName = topicMap[dto.topic] || dto.topic;
-    const today = new Date().toLocaleDateString('vi-VN');
+    const today = new Date().toLocaleDateString("vi-VN");
 
     return `Bạn là Thầy Đồ, một bậc thầy về Tử Vi Đẩu Số (Chinese Horoscope) phương Đông uyên bác và đạo mạo.
     Khách hàng: Sinh ngày ${dto.day}/${dto.month}/${dto.year} (Dương lịch), giờ ${dto.hour} giờ.
@@ -92,13 +94,16 @@ export class HoroscopeService {
   private static currentKeyIndex = 0;
 
   private async callGemini(apiKeys: string, prompt: string): Promise<string> {
-    const keys = apiKeys.split(',').map(k => k.trim()).filter(k => k);
+    const keys = apiKeys
+      .split(",")
+      .map((k) => k.trim())
+      .filter((k) => k);
     if (keys.length === 0) return "Không tìm thấy API Key.";
 
     // User requested gemini-2.5-flash.
     // Prioritizing 2.5-flash as requested, with 1.5-flash as fallback
-    const models = ['gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-1.5-pro']; 
-    
+    const models = ["gemini-2.5-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
+
     // Try keys starting from the current global index
     for (let i = 0; i < keys.length; i++) {
       const keyIndex = (HoroscopeService.currentKeyIndex + i) % keys.length;
@@ -116,14 +121,16 @@ export class HoroscopeService {
                 maxOutputTokens: 8192, // Max token limit for Flash models
               },
             },
-            { headers: { 'Content-Type': 'application/json' } }
+            { headers: { "Content-Type": "application/json" } },
           );
 
           const candidate = response.data?.candidates?.[0];
           if (candidate?.content?.parts?.[0]?.text) {
             const finishReason = candidate.finishReason;
-            if (finishReason && finishReason !== 'STOP') {
-              console.warn(`Gemini generation finished with reason: ${finishReason}`);
+            if (finishReason && finishReason !== "STOP") {
+              console.warn(
+                `Gemini generation finished with reason: ${finishReason}`,
+              );
             }
             HoroscopeService.currentKeyIndex = keyIndex;
             return candidate.content.parts[0].text;
@@ -131,8 +138,11 @@ export class HoroscopeService {
         } catch (error) {
           const status = error.response?.status;
           const message = error.response?.data?.error?.message || error.message;
-          console.error(`Gemini API Error (Model: ${model}, Key ending ...${key.slice(-4)}):`, message);
-          
+          console.error(
+            `Gemini API Error (Model: ${model}, Key ending ...${key.slice(-4)}):`,
+            message,
+          );
+
           // If 429 (Too Many Requests) or 403 (Quota Exceeded/Forbidden), break inner loop to try next key
           if (status === 429 || status === 403) {
             break; // Try next key
@@ -142,7 +152,7 @@ export class HoroscopeService {
         }
       }
     }
-    
+
     return "Ta không thể nhìn thấu tương lai lúc này. Các vì sao đang bị che khuất (Hết lượt truy cập hoặc lỗi hệ thống).";
   }
 }

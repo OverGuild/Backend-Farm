@@ -16,7 +16,7 @@ import { OfflineCheckInDto } from "./dto/offline-check-in.dto";
 @ApiTags("Events")
 @Controller("events")
 export class EventController {
-  constructor(private readonly eventService: EventService) { }
+  constructor(private readonly eventService: EventService) {}
 
   @Post()
   @UseGuards(JwtAuthGuard)
@@ -63,7 +63,10 @@ export class EventController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth("JWT-auth")
   @ApiOperation({ summary: "Get all active events with check-in status" })
-  @ApiResponse({ status: 200, description: "Returns list of active events with status" })
+  @ApiResponse({
+    status: 200,
+    description: "Returns list of active events with status",
+  })
   async getActiveEvents(@CurrentUser("sub") userId: string) {
     return this.eventService.getActiveEvents(userId);
   }

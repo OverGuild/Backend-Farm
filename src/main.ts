@@ -18,18 +18,18 @@ async function bootstrap() {
   // CORS
   app.enableCors({
     origin: [
-      'https://the-valley.xyz',
-      'https://www.the-valley.xyz',
-      'https://dev.the-valley.xyz',
-      'https://overguild.com',
-      'https://www.overguild.com',
-      'https://dev.overguild.com',
-      'http://localhost:3000',
-      'http://localhost:8080',
+      "https://the-valley.xyz",
+      "https://www.the-valley.xyz",
+      "https://dev.the-valley.xyz",
+      "https://overguild.com",
+      "https://www.overguild.com",
+      "https://dev.overguild.com",
+      "http://localhost:3000",
+      "http://localhost:8080",
     ],
     credentials: true,
-    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
+    methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Accept", "Authorization"],
   });
 
   // Swagger Documentation
@@ -76,7 +76,9 @@ async function bootstrap() {
   } else {
     // For Worker/Cron mode, we just need the app context
     await app.init();
-    console.log(`🤖 Application initialized in Worker/Cron mode (No HTTP Server)`);
+    console.log(
+      `🤖 Application initialized in Worker/Cron mode (No HTTP Server)`,
+    );
   }
 }
 void bootstrap();

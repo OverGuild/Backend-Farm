@@ -11,7 +11,10 @@ import {
   type UpdateSoilQualityJobData,
 } from "./plant.queue.constants";
 import { PlantEventType } from "../events/plant.events";
-import { PLANT_CONFIGS } from "../../common/constants/game-config.constant";
+import {
+  PLANT_CONFIGS,
+  PLANT_CONSTANTS,
+} from "../../common/constants/game-config.constant";
 
 @Processor(PLANT_QUEUE)
 export class PlantProcessor {
@@ -19,8 +22,8 @@ export class PlantProcessor {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly eventEmitter: EventEmitter2
-  ) { }
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   @Process(PlantJobType.PROCESS_PLANT_CREATED)
   async handlePlantCreated(job: Job<PlantJobData>) {
@@ -81,7 +84,7 @@ export class PlantProcessor {
       });
 
       this.logger.log(
-        `Plant ${job.data.plantId} watered, hydration: ${newHydration}`
+        `Plant ${job.data.plantId} watered, hydration: ${newHydration}`,
       );
       return {
         success: true,
@@ -96,67 +99,17 @@ export class PlantProcessor {
 
   @Process(PlantJobType.UPDATE_PLANT_STAGES)
   async handleUpdatePlantStages(job: Job<UpdatePlantStagesJobData>) {
-    this.logger.log("Processing plant stage updates...");
-
-    try {
-      const batchSize = job.data.batchSize || 100;
-      const now = new Date();
-
-      // Find plants in DIGGING stage that are ready to grow
-      const diggingPlants = await this.prisma.plant.findMany({
-        where: {
-          stage: "DIGGING",
-          diggingCompleted: false,
-        },
-        take: batchSize,
-      });
-
-      let updatedCount = 0;
-
-      for (const plant of diggingPlants) {
-        if (!plant.diggingStartedAt) continue;
-
-        const elapsedMs = now.getTime() - plant.diggingStartedAt.getTime();
-        const elapsedSeconds = Math.floor(elapsedMs / 1000);
-
-        if (elapsedSeconds >= plant.diggingDuration) {
-          // Transition to GROWING stage
-          await this.prisma.plant.update({
-            where: { id: plant.id },
-            data: {
-              stage: "GROWING",
-              diggingCompleted: true,
-              growingStartedAt: now,
-            },
-          });
-
-          // Emit stage updated event
-          this.eventEmitter.emit(PlantEventType.PLANT_STAGE_UPDATED, {
-            plantId: plant.id,
-            oldStage: "DIGGING",
-            newStage: "GROWING",
-            timestamp: now,
-          });
-
-          updatedCount++;
-        }
-      }
-
-      // Note: GROWING -> HARVESTABLE is now handled by PlantService based on Hydration (activeGrowthHours)
-      // We removed the time-based logic here to avoid conflict.
-
-      this.logger.log(`Updated ${updatedCount} plant stages (Digging -> Growing)`);
-      return { success: true, updatedCount };
-    } catch (error) {
-      this.logger.error(`Failed to update plant stages: ${error.message}`);
-      throw error;
-    }
+    this.logger.log("Processing plant stage updates... (DEPRECATED: Now handled by Hourly Growth)");
+    
+    // NOTE: This job is deprecated as we moved all stage transitions to handleHourlyGrowth
+    // to ensure stage progression is tied to active growth (hydration) rather than wall-clock time.
+    return { success: true, updatedCount: 0 };
   }
 
   @Process(PlantJobType.UPDATE_SINGLE_PLANT_STAGE)
   async handleUpdateSinglePlantStage(job: Job<PlantJobData>) {
     this.logger.log(
-      `Processing single plant stage update: ${job.data.plantId}`
+      `Processing single plant stage update: ${job.data.plantId}`,
     );
 
     try {
@@ -170,9 +123,12 @@ export class PlantProcessor {
 
       const now = new Date();
       let updated = false;
-      let oldStage = plant.stage;
+      const oldStage = plant.stage;
       let newStage = plant.stage;
 
+      // NOTE: This logic is DEPRECATED. Stage transitions are now handled by handleHourlyGrowth.
+      // We explicitly skip this legacy check to prevent premature jumps to GROWING.
+      /*
       if (
         plant.stage === "DIGGING" &&
         !plant.diggingCompleted &&
@@ -181,7 +137,11 @@ export class PlantProcessor {
         const elapsedMs = now.getTime() - plant.diggingStartedAt.getTime();
         const elapsedSeconds = Math.floor(elapsedMs / 1000);
 
-        if (elapsedSeconds >= plant.diggingDuration) {
+        // Fix: diggingDuration is in hours, convert to seconds
+        if (elapsedSeconds >= plant.diggingDuration * 3600) {
+          this.logger.log(
+             `Updating plant ${plant.id} to GROWING. Elapsed: ${elapsedSeconds}s, Required: ${plant.diggingDuration * 3600}s`
+          );
           await this.prisma.plant.update({
             where: { id: plant.id },
             data: {
@@ -194,6 +154,7 @@ export class PlantProcessor {
           updated = true;
         }
       }
+      */
 
       // Note: GROWING -> HARVESTABLE is handled by PlantService (Hydration)
       // We skip it here.
@@ -210,7 +171,7 @@ export class PlantProcessor {
       return { success: true, updated, oldStage, newStage };
     } catch (error) {
       this.logger.error(
-        `Failed to update single plant stage: ${error.message}`
+        `Failed to update single plant stage: ${error.message}`,
       );
       throw error;
     }
@@ -219,7 +180,7 @@ export class PlantProcessor {
   @Process(PlantJobType.UPDATE_SOIL_QUALITY)
   async handleUpdateSoilQuality(job: Job<UpdateSoilQualityJobData>) {
     this.logger.log(
-      `Processing soil quality update for land: ${job.data.landId}`
+      `Processing soil quality update for land: ${job.data.landId}`,
     );
 
     try {
@@ -240,14 +201,14 @@ export class PlantProcessor {
       if (job.data.changes.fertility !== undefined) {
         newSoil.fertility = Math.max(
           0,
-          Math.min(100, newSoil.fertility + job.data.changes.fertility)
+          Math.min(100, newSoil.fertility + job.data.changes.fertility),
         );
       }
 
       if (job.data.changes.hydration !== undefined) {
         newSoil.hydration = Math.max(
           0,
-          Math.min(100, newSoil.hydration + job.data.changes.hydration)
+          Math.min(100, newSoil.hydration + job.data.changes.hydration),
         );
       }
 
@@ -279,23 +240,41 @@ export class PlantProcessor {
       let updatedCount = 0;
 
       for (const plant of plants) {
-        let { waterBalance, activeGrowthHours, witheredAt, stage } = plant;
-        let updates: any = {};
+        let { waterBalance, activeGrowthHours, stage, plantedAt } = plant;
+        const updates: any = {};
         let stateChanged = false;
+        const nowMs = now.getTime();
+        const plantedMs = new Date(plantedAt).getTime();
 
+        // 1. Water Logic (Health Bar)
+        // Decrement water balance. If it hits 0, the plant dies.
         if (waterBalance > 0) {
           waterBalance -= 1;
-          activeGrowthHours += 1;
           updates.waterBalance = waterBalance;
-          updates.activeGrowthHours = activeGrowthHours;
           stateChanged = true;
+        }
 
-          if (witheredAt) {
-            updates.witheredAt = null;
-            witheredAt = null;
+        if (waterBalance <= 0 && stage !== "DEAD") {
+          updates.stage = "DEAD";
+          updates.fruitYield = 0;
+          stateChanged = true;
+          this.logger.log(`Plant ${plant.id} died due to lack of water.`);
+        }
+
+        // 2. Growth Logic (Wall-Clock Time)
+        // Growth is calculated from plantedAt time, maintained in real-time.
+        // Only calculate growth if plant is NOT dead (and didn't just die).
+        if (updates.stage !== "DEAD" && stage !== "DEAD" && stage !== "MATURE") {
+          // Calculate age in hours from planting time
+          const ageHours = Math.floor((nowMs - plantedMs) / (1000 * 60 * 60));
+
+          // Update activeGrowthHours to match wall-clock age (for frontend consistency)
+          if (activeGrowthHours !== ageHours) {
+            updates.activeGrowthHours = ageHours;
+            stateChanged = true;
           }
 
-          // Check for stage updates based on new hours
+          // Check for stage updates based on Wall-Clock Age
           const config = PLANT_CONFIGS[plant.type] || PLANT_CONFIGS.ALGAE;
           const sortedStages = Object.entries(config.stages)
             .map(([key, info]: [string, any]) => ({ key, ...info }))
@@ -303,7 +282,7 @@ export class PlantProcessor {
 
           let newStage = null;
           for (const stageInfo of sortedStages) {
-            if (activeGrowthHours >= stageInfo.duration) {
+            if (ageHours >= stageInfo.duration) {
               newStage = stageInfo.key;
               break;
             }
@@ -313,20 +292,7 @@ export class PlantProcessor {
           if (newStage && newStage !== stage) {
             updates.stage = newStage;
             if (newStage === "MATURE") updates.isHarvestable = true;
-          }
-        } else {
-          if (!witheredAt) {
-            updates.witheredAt = now;
-            witheredAt = now;
             stateChanged = true;
-          } else {
-            const deathTime = new Date(witheredAt.getTime() + 72 * 60 * 60 * 1000);
-            if (now > deathTime) {
-              updates.stage = "DEAD";
-              updates.fruitYield = 0;
-              stateChanged = true;
-              this.logger.log(`Plant ${plant.id} died due to lack of water.`);
-            }
           }
         }
 
@@ -338,11 +304,13 @@ export class PlantProcessor {
           updatedCount++;
           this.eventEmitter.emit("plant.updated", {
             userId: plant.land.userId,
-            plant: { ...plant, ...updates }
+            plant: { ...plant, ...updates },
           });
         }
       }
-      this.logger.log(`Processed hourly growth for ${plants.length} plants. Updated ${updatedCount}.`);
+      this.logger.log(
+        `Processed hourly growth for ${plants.length} plants. Updated ${updatedCount}.`,
+      );
       return { success: true, processed: plants.length, updated: updatedCount };
     } catch (error) {
       this.logger.error(`Failed to process hourly growth: ${error.message}`);

@@ -17,9 +17,8 @@ export class AuthService {
   constructor(
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaClient,
-    private readonly walletService: WalletService
-  ) { }
-
+    private readonly walletService: WalletService,
+  ) {}
 
   async register(dto: RegisterDto) {
     const { walletAddress, username, characterType } = dto;
@@ -32,7 +31,7 @@ export class AuthService {
 
     if (existingUser) {
       throw new ConflictException(
-        "User with this wallet address already exists"
+        "User with this wallet address already exists",
       );
     }
 

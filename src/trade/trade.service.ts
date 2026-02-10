@@ -19,7 +19,7 @@ const TRADE_EXPIRY_MINUTES = 10;
 export class TradeService {
   private readonly logger = new Logger(TradeService.name);
 
-  constructor(private prisma: PrismaClient) { }
+  constructor(private prisma: PrismaClient) {}
 
   // ==================== P2P TRADE (Ngọc Rồng style) ====================
 
@@ -54,7 +54,7 @@ export class TradeService {
 
     if (existingTrade) {
       throw new BadRequestException(
-        "Already have an active trade with this user"
+        "Already have an active trade with this user",
       );
     }
 
@@ -68,8 +68,22 @@ export class TradeService {
         expiresAt,
       },
       include: {
-        sender: { select: { id: true, username: true, avatar: true, characterType: true } },
-        receiver: { select: { id: true, username: true, avatar: true, characterType: true } },
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            avatar: true,
+            characterType: true,
+          },
+        },
+        receiver: {
+          select: {
+            id: true,
+            username: true,
+            avatar: true,
+            characterType: true,
+          },
+        },
       },
     });
 
@@ -156,7 +170,7 @@ export class TradeService {
 
     if (!inventoryItem || inventoryItem.amount < dto.amount) {
       throw new BadRequestException(
-        `Not enough ${dto.itemType}. You have ${inventoryItem?.amount || 0}`
+        `Not enough ${dto.itemType}. You have ${inventoryItem?.amount || 0}`,
       );
     }
 
@@ -169,7 +183,7 @@ export class TradeService {
     const totalInTrade = (existingItem?.amount || 0) + dto.amount;
     if (totalInTrade > inventoryItem.amount) {
       throw new BadRequestException(
-        `Cannot add ${dto.amount} more. Already trading ${existingItem?.amount || 0}, you have ${inventoryItem.amount}`
+        `Cannot add ${dto.amount} more. Already trading ${existingItem?.amount || 0}, you have ${inventoryItem.amount}`,
       );
     }
 
@@ -202,7 +216,7 @@ export class TradeService {
     userId: string,
     tradeId: string,
     itemType: string,
-    amount: number
+    amount: number,
   ) {
     const trade = await this.getTradeOrFail(tradeId);
     this.validateTradeActive(trade, userId);
@@ -235,7 +249,7 @@ export class TradeService {
   async addCurrencyToTrade(
     userId: string,
     tradeId: string,
-    dto: AddTradeCurrencyDto
+    dto: AddTradeCurrencyDto,
   ) {
     const trade = await this.getTradeOrFail(tradeId);
     this.validateTradeActive(trade, userId);
@@ -262,7 +276,7 @@ export class TradeService {
     const totalInTrade = (existingCurrency?.amount || 0) + dto.amount;
     if (totalInTrade > balance) {
       throw new BadRequestException(
-        `Not enough ${dto.currencyType}. You have ${balance}, trying to trade ${totalInTrade}`
+        `Not enough ${dto.currencyType}. You have ${balance}, trying to trade ${totalInTrade}`,
       );
     }
 
@@ -294,7 +308,7 @@ export class TradeService {
     userId: string,
     tradeId: string,
     currencyType: CurrencyType,
-    amount: number
+    amount: number,
   ) {
     const trade = await this.getTradeOrFail(tradeId);
     this.validateTradeActive(trade, userId);
@@ -400,13 +414,13 @@ export class TradeService {
 
     const senderItems = trade.items.filter((i) => i.ownerId === trade.senderId);
     const receiverItems = trade.items.filter(
-      (i) => i.ownerId === trade.receiverId
+      (i) => i.ownerId === trade.receiverId,
     );
     const senderCurrencies = trade.currencies.filter(
-      (c) => c.ownerId === trade.senderId
+      (c) => c.ownerId === trade.senderId,
     );
     const receiverCurrencies = trade.currencies.filter(
-      (c) => c.ownerId === trade.receiverId
+      (c) => c.ownerId === trade.receiverId,
     );
 
     await this.prisma.$transaction(async (tx) => {
@@ -417,7 +431,7 @@ export class TradeService {
           trade.senderId,
           trade.receiverId,
           item.itemType,
-          item.amount
+          item.amount,
         );
       }
 
@@ -428,7 +442,7 @@ export class TradeService {
           trade.receiverId,
           trade.senderId,
           item.itemType,
-          item.amount
+          item.amount,
         );
       }
 
@@ -439,7 +453,7 @@ export class TradeService {
           trade.senderId,
           trade.receiverId,
           currency.currencyType,
-          currency.amount
+          currency.amount,
         );
       }
 
@@ -450,7 +464,7 @@ export class TradeService {
           trade.receiverId,
           trade.senderId,
           currency.currencyType,
-          currency.amount
+          currency.amount,
         );
       }
 
@@ -516,7 +530,7 @@ export class TradeService {
 
     if (!inventoryItem || inventoryItem.amount < dto.amount) {
       throw new BadRequestException(
-        `Not enough ${dto.itemType}. You have ${inventoryItem?.amount || 0}`
+        `Not enough ${dto.itemType}. You have ${inventoryItem?.amount || 0}`,
       );
     }
 
@@ -542,7 +556,14 @@ export class TradeService {
         status: "ACTIVE",
       },
       include: {
-        seller: { select: { id: true, username: true, avatar: true, characterType: true } },
+        seller: {
+          select: {
+            id: true,
+            username: true,
+            avatar: true,
+            characterType: true,
+          },
+        },
       },
     });
 
@@ -591,7 +612,7 @@ export class TradeService {
   async buyListing(
     buyerId: string,
     listingId: string,
-    payWithGem: boolean = false
+    payWithGem: boolean = false,
   ) {
     const listing = await this.prisma.marketListing.findUnique({
       where: { id: listingId },
@@ -617,7 +638,7 @@ export class TradeService {
 
     if (!price) {
       throw new BadRequestException(
-        `This listing doesn't accept ${currencyType}`
+        `This listing doesn't accept ${currencyType}`,
       );
     }
 
@@ -633,7 +654,7 @@ export class TradeService {
     const balance = payWithGem ? buyer.balanceGem : buyer.balanceGold;
     if (balance < price) {
       throw new BadRequestException(
-        `Not enough ${currencyType}. Need ${price}, have ${balance}`
+        `Not enough ${currencyType}. Need ${price}, have ${balance}`,
       );
     }
 
@@ -658,7 +679,7 @@ export class TradeService {
         tx,
         buyerId,
         listing.itemType,
-        listing.amount
+        listing.amount,
       );
 
       // Update listing
@@ -704,7 +725,14 @@ export class TradeService {
     const listings = await this.prisma.marketListing.findMany({
       where,
       include: {
-        seller: { select: { id: true, username: true, avatar: true, characterType: true } },
+        seller: {
+          select: {
+            id: true,
+            username: true,
+            avatar: true,
+            characterType: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
       take: 50,
@@ -753,8 +781,12 @@ export class TradeService {
   // ==================== HELPERS ====================
 
   private tradeInclude = {
-    sender: { select: { id: true, username: true, avatar: true, characterType: true } },
-    receiver: { select: { id: true, username: true, avatar: true, characterType: true } },
+    sender: {
+      select: { id: true, username: true, avatar: true, characterType: true },
+    },
+    receiver: {
+      select: { id: true, username: true, avatar: true, characterType: true },
+    },
     items: true,
     currencies: true,
   };
@@ -784,13 +816,13 @@ export class TradeService {
 
     const senderItems = trade.items.filter((i) => i.ownerId === trade.senderId);
     const receiverItems = trade.items.filter(
-      (i) => i.ownerId === trade.receiverId
+      (i) => i.ownerId === trade.receiverId,
     );
     const senderCurrencies = trade.currencies.filter(
-      (c) => c.ownerId === trade.senderId
+      (c) => c.ownerId === trade.senderId,
     );
     const receiverCurrencies = trade.currencies.filter(
-      (c) => c.ownerId === trade.receiverId
+      (c) => c.ownerId === trade.receiverId,
     );
 
     return {
@@ -826,7 +858,7 @@ export class TradeService {
     fromId: string,
     toId: string,
     itemType: string,
-    amount: number
+    amount: number,
   ) {
     // Deduct from sender
     const senderItem = await tx.inventoryItem.findFirst({
@@ -851,7 +883,7 @@ export class TradeService {
     fromId: string,
     toId: string,
     currencyType: string,
-    amount: number
+    amount: number,
   ) {
     const field = currencyType === "GOLD" ? "balanceGold" : "balanceGem";
 
@@ -869,7 +901,7 @@ export class TradeService {
   private async addItemToInventory(
     userId: string,
     itemType: string,
-    amount: number
+    amount: number,
   ) {
     const existing = await this.prisma.inventoryItem.findFirst({
       where: { userId, itemType },
@@ -891,7 +923,7 @@ export class TradeService {
     tx: any,
     userId: string,
     itemType: string,
-    amount: number
+    amount: number,
   ) {
     const existing = await tx.inventoryItem.findFirst({
       where: { userId, itemType },

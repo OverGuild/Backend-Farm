@@ -8,12 +8,7 @@ import { AuthModule } from "../auth/auth.module";
 @Module({
   imports: [AuthModule],
   controllers: [QuizController],
-  providers: [
-    QuizService,
-    QuizGateway,
-  ],
+  providers: [QuizService, QuizGateway],
   exports: [QuizService],
 })
-export class QuizModule { }
-
-
+export class QuizModule {}

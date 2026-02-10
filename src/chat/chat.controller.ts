@@ -24,11 +24,11 @@ export class ChatController {
   @ApiOperation({ summary: "Get or create direct conversation" })
   async getOrCreateConversation(
     @CurrentUser() user: any,
-    @Body() dto: CreateConversationDto
+    @Body() dto: CreateConversationDto,
   ) {
     return this.chatService.getOrCreateConversation(
       user.sub,
-      dto.participantId
+      dto.participantId,
     );
   }
 
@@ -42,7 +42,7 @@ export class ChatController {
   @ApiOperation({ summary: "Get conversation details" })
   async getConversation(
     @CurrentUser() user: any,
-    @Param("conversationId") conversationId: string
+    @Param("conversationId") conversationId: string,
   ) {
     return this.chatService.getConversation(user.sub, conversationId);
   }
@@ -52,13 +52,13 @@ export class ChatController {
   async getMessages(
     @CurrentUser() user: any,
     @Param("conversationId") conversationId: string,
-    @Query() dto: GetMessagesDto
+    @Query() dto: GetMessagesDto,
   ) {
     return this.chatService.getMessages(
       user.sub,
       conversationId,
       dto.limit,
-      dto.before
+      dto.before,
     );
   }
 
@@ -69,7 +69,7 @@ export class ChatController {
       user.sub,
       dto.conversationId,
       dto.content,
-      dto.type
+      dto.type,
     );
   }
 
@@ -77,7 +77,7 @@ export class ChatController {
   @ApiOperation({ summary: "Mark conversation as read" })
   async markAsRead(
     @CurrentUser() user: any,
-    @Param("conversationId") conversationId: string
+    @Param("conversationId") conversationId: string,
   ) {
     return this.chatService.markAsRead(user.sub, conversationId);
   }

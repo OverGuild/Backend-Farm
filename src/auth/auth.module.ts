@@ -26,4 +26,4 @@ import { WalletModule } from "../wallet/wallet.module";
   ],
   exports: [AuthService, JwtAuthGuard, JwtModule],
 })
-export class AuthModule { }
+export class AuthModule {}

@@ -33,7 +33,8 @@ export class QuizController {
   @ApiBearerAuth("JWT-auth")
   @ApiOperation({
     summary: "[Admin] Create a new quiz",
-    description: "Create quiz with multiple choice questions. Optionally assign a badge for perfect score.",
+    description:
+      "Create quiz with multiple choice questions. Optionally assign a badge for perfect score.",
   })
   @ApiResponse({ status: 201, description: "Quiz created successfully" })
   @ApiResponse({ status: 409, description: "Quiz slug already exists" })
@@ -69,15 +70,13 @@ export class QuizController {
   @ApiBearerAuth("JWT-auth")
   @ApiOperation({
     summary: "Get quiz by slug",
-    description: "Returns quiz questions (without correct answers) and user's attempt status",
+    description:
+      "Returns quiz questions (without correct answers) and user's attempt status",
   })
   @ApiParam({ name: "slug", example: "cardano-basics" })
   @ApiResponse({ status: 200, description: "Returns quiz data" })
   @ApiResponse({ status: 404, description: "Quiz not found" })
-  async getQuizBySlug(
-    @Param("slug") slug: string,
-    @CurrentUser() user: any
-  ) {
+  async getQuizBySlug(@Param("slug") slug: string, @CurrentUser() user: any) {
     return this.quizService.getQuizBySlug(slug, user.sub);
   }
 
@@ -99,7 +98,8 @@ export class QuizController {
   @ApiBearerAuth("JWT-auth")
   @ApiOperation({
     summary: "Submit quiz answers",
-    description: "Submit all answers and get results with rewards. Perfect score (5/5) earns badge!",
+    description:
+      "Submit all answers and get results with rewards. Perfect score (5/5) earns badge!",
   })
   @ApiResponse({
     status: 200,
@@ -116,7 +116,7 @@ export class QuizController {
           badgeEarned: "cardano-master",
           isPerfect: true,
         },
-        message: "🎉 Perfect score! You earned the \"cardano-master\" badge!",
+        message: '🎉 Perfect score! You earned the "cardano-master" badge!',
       },
     },
   })
@@ -124,7 +124,7 @@ export class QuizController {
   async submitQuiz(
     @Param("quizId") quizId: string,
     @CurrentUser() user: any,
-    @Body() body: { answers: SubmitAnswerDto[] }
+    @Body() body: { answers: SubmitAnswerDto[] },
   ) {
     return this.quizService.submitQuiz(quizId, user.sub, body.answers);
   }
@@ -170,7 +170,7 @@ export class QuizController {
   @ApiResponse({ status: 200, description: "Returns top scores" })
   async getLeaderboard(
     @Param("quizId") quizId: string,
-    @Query("limit") limit?: number
+    @Query("limit") limit?: number,
   ) {
     return this.quizService.getQuizLeaderboard(quizId, limit || 10);
   }

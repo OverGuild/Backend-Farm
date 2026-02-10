@@ -1,8 +1,8 @@
-import { Module } from '@nestjs/common';
-import { PrismaModule } from '../prisma/prisma.module';
-import { EmailModule } from '../email/email.module';
-import { WaitlistService } from './waitlist.service';
-import { WaitlistController } from './waitlist.controller';
+import { Module } from "@nestjs/common";
+import { PrismaModule } from "../prisma/prisma.module";
+import { EmailModule } from "../email/email.module";
+import { WaitlistService } from "./waitlist.service";
+import { WaitlistController } from "./waitlist.controller";
 
 @Module({
   imports: [PrismaModule, EmailModule],
@@ -10,4 +10,3 @@ import { WaitlistController } from './waitlist.controller';
   providers: [WaitlistService],
 })
 export class WaitlistModule {}
-
