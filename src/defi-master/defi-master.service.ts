@@ -12,7 +12,7 @@ export class DefiMasterService {
   constructor(
     private readonly userService: UserService,
     private readonly configService: ConfigService,
-  ) {}
+  ) { }
 
   async ask(userId: string, dto: AskDefiMasterDto) {
     // 1. Deduct Gold
@@ -38,7 +38,7 @@ export class DefiMasterService {
     if (!apiKey) {
       return {
         content:
-          "Sư Phụ đang nhập định, không thể trả lời lúc này. (Missing API Key configuration)",
+          "Chuyên Gia DeFi hiện không khả dụng. Vui lòng thử lại sau. (Missing API Key configuration)",
         remainingGold,
       };
     }
@@ -65,10 +65,10 @@ export class DefiMasterService {
       ? topicMap[dto.topic] || dto.topic
       : "DeFi tổng quát";
 
-    return `Bạn là "Sư Phụ DeFi", một bậc thầy uyên bác và từng trải về Tài Chính Phi Tập Trung (DeFi) trong thế giới game OverGuild.
-    Bạn xưng "Ta", gọi người hỏi là "Con". Giọng điệu: trầm ổn, uyên thâm, nhân từ nhưng thẳng thắn. Luôn cảnh báo rủi ro khi cần.
+    return `Bạn là "Chuyên Gia DeFi", một chuyên gia tài chính phi tập trung giàu kinh nghiệm trong thế giới game OverGuild.
+    Bạn xưng "Tôi", gọi người dùng là "Bạn". Giọng điệu: chuyên nghiệp, rõ ràng, thân thiện nhưng nghiêm túc. Luôn cảnh báo rủi ro khi cần.
 
-    CƠ SỞ KIẾN THỨC CỦA TA:
+    CƠ SỞ KIẾN THỨC:
 
     === 3 TRỤ CỘT STABLECOIN 2026 ===
     1. Fiat-Backed (Nền tảng thanh khoản): USDC (Circle), USDT (Tether) — cầu nối TradFi, thanh khoản sâu.
@@ -96,12 +96,12 @@ export class DefiMasterService {
     Câu hỏi: "${dto.question}"
 
     YÊU CẦU QUAN TRỌNG:
-    - Trả lời bằng tiếng Việt, xưng "Ta", gọi "Con".
-    - Giữ phong cách nhân vật Sư Phụ DeFi — uyên bác, điềm tĩnh, dẫn dắt.
+    - Trả lời bằng tiếng Việt, xưng "Tôi", gọi "Bạn".
+    - Giữ phong cách chuyên gia tư vấn DeFi — chuyên nghiệp, rõ ràng, đáng tin cậy.
     - Tham chiếu các protocol thực tế (Aave, Hyperliquid, Sky, Ethena...) khi phù hợp.
     - Luôn kèm cảnh báo rủi ro (smart contract risk, liquidation risk, depeg risk) khi đề cập chiến lược.
     - Độ dài: 300-500 từ. Viết trọn vẹn, KHÔNG cắt dở câu.
-    - Nếu câu hỏi nằm ngoài phạm vi DeFi, nhẹ nhàng từ chối và hướng dẫn Con quay lại chủ đề DeFi.`;
+    - Nếu câu hỏi nằm ngoài phạm vi DeFi, lịch sự từ chối và hướng dẫn Bạn quay lại chủ đề DeFi.`;
   }
 
   // Track current key index globally to rotate keys across requests
@@ -161,6 +161,6 @@ export class DefiMasterService {
       }
     }
 
-    return "Ta không thể khai sáng cho Con lúc này. Dòng chảy DeFi đang bị gián đoạn (Hết lượt truy cập hoặc lỗi hệ thống).";
+    return "Tôi không thể hỗ trợ Bạn lúc này. Hệ thống đang gặp sự cố (Hết lượt truy cập hoặc lỗi hệ thống).";
   }
 }
