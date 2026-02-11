@@ -71,12 +71,33 @@ else
 fi
 
 # 3. Configure Nginx
+# 3. Configure Nginx
 echo -e "${COLOR}🔧 Configuring Nginx for $DOMAIN...${NC}"
-if [ -f /etc/nginx/sites-available/$NGINX_SITE_NAME ] && grep -q "ssl_certificate" /etc/nginx/sites-available/$NGINX_SITE_NAME; then
-    echo -e "${COLOR}✅ Nginx config with SSL already exists. Skipping overwrite.${NC}"
+
+# Always overwrite with fresh config from repo (Clean state)
+sudo cp $NGINX_CONF /etc/nginx/sites-available/$NGINX_SITE_NAME
+sudo ln -sf /etc/nginx/sites-available/$NGINX_SITE_NAME /etc/nginx/sites-enabled/
+
+# Cleanup conflicting default/rogue configs
+if [ -f /etc/nginx/sites-enabled/default ]; then
+    sudo rm -f /etc/nginx/sites-enabled/default
+fi
+
+# For Prod: Remove Certbot-generated config file 'api.overguild.com' if it exists and differs from our site name 'overguild'
+# This prevents the conflict where the rogue config points to the wrong port (3001)
+if [ "$NGINX_SITE_NAME" == "overguild" ] && [ -f /etc/nginx/sites-enabled/api.overguild.com ]; then
+     echo "Removing conflicting config: api.overguild.com"
+     sudo rm -f /etc/nginx/sites-enabled/api.overguild.com
+     sudo rm -f /etc/nginx/sites-available/api.overguild.com
+fi
+
+# Apply/Restore SSL if certs exist
+if sudo certbot certificates | grep -q "$DOMAIN"; then
+    echo -e "${COLOR}🔒 SSL Certs found. Applying to Nginx config...${NC}"
+    # This re-injects the SSL directives into the fresh HTTP config
+    sudo certbot --nginx -d $DOMAIN --non-interactive --redirect
 else
-    sudo cp $NGINX_CONF /etc/nginx/sites-available/$NGINX_SITE_NAME
-    echo -e "${COLOR}📝 Copied initial Nginx config (no SSL). Run certbot to enable SSL.${NC}"
+    echo -e "${COLOR}⚠️ No SSL certs found. Site will run on HTTP. Run certbot manually if needed.${NC}"
 fi
 sudo ln -sf /etc/nginx/sites-available/$NGINX_SITE_NAME /etc/nginx/sites-enabled/
 # Remove default if it exists (only on fresh install, careful not to delete other sites)
