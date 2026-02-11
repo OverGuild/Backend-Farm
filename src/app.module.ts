@@ -35,6 +35,7 @@ import { EmailModule } from "./email/email.module";
 import { WaitlistModule } from "./waitlist/waitlist.module";
 import { HoroscopeModule } from "./horoscope/horoscope.module";
 import { TarotModule } from "./tarot/tarot.module";
+import { DefiMasterModule } from "./defi-master/defi-master.module";
 
 import * as Joi from "joi";
 
@@ -101,6 +102,7 @@ import * as Joi from "joi";
     WaitlistModule,
     HoroscopeModule,
     TarotModule,
+    DefiMasterModule,
     CacheModule.registerAsync({
       isGlobal: true,
       imports: [ConfigModule],

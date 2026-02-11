@@ -5,24 +5,19 @@ import {
   Patch,
   Param,
   Body,
-  UseGuards,
   Delete,
 } from "@nestjs/common";
 import {
   ApiTags,
-  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { PlantService } from "./plant.service";
 import { PlantSeedDto, InteractPlantDto } from "./dto/plant.dto";
 
 @ApiTags("garden")
-@ApiBearerAuth("JWT-auth")
 @Controller()
-@UseGuards(JwtAuthGuard)
 export class PlantController {
   constructor(private readonly plantService: PlantService) {}
 

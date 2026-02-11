@@ -72,7 +72,12 @@ fi
 
 # 3. Configure Nginx
 echo -e "${COLOR}🔧 Configuring Nginx for $DOMAIN...${NC}"
-sudo cp $NGINX_CONF /etc/nginx/sites-available/$NGINX_SITE_NAME
+if [ -f /etc/nginx/sites-available/$NGINX_SITE_NAME ] && grep -q "ssl_certificate" /etc/nginx/sites-available/$NGINX_SITE_NAME; then
+    echo -e "${COLOR}✅ Nginx config with SSL already exists. Skipping overwrite.${NC}"
+else
+    sudo cp $NGINX_CONF /etc/nginx/sites-available/$NGINX_SITE_NAME
+    echo -e "${COLOR}📝 Copied initial Nginx config (no SSL). Run certbot to enable SSL.${NC}"
+fi
 sudo ln -sf /etc/nginx/sites-available/$NGINX_SITE_NAME /etc/nginx/sites-enabled/
 # Remove default if it exists (only on fresh install, careful not to delete other sites)
 if [ -f /etc/nginx/sites-enabled/default ]; then

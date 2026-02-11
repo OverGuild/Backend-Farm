@@ -1,12 +1,11 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post } from "@nestjs/common";
 import {
-  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
+import { Public } from "../auth/decorators/public.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CheckInDto } from "./dto/check-in.dto";
 import { CreateEventDto } from "./dto/create-event.dto";
 import { AdminCheckInDto } from "./dto/admin-check-in.dto";
@@ -19,8 +18,6 @@ export class EventController {
   constructor(private readonly eventService: EventService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
   @ApiOperation({
     summary: "Create a new event (organizer)",
     description:
@@ -49,8 +46,6 @@ export class EventController {
   }
 
   @Post("check-in")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
   @ApiOperation({ summary: "Check in to a nearby event and receive seeds" })
   @ApiResponse({ status: 200, description: "Successfully checked in" })
   @ApiResponse({ status: 404, description: "No nearby events found" })
@@ -60,8 +55,6 @@ export class EventController {
   }
 
   @Get("active")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
   @ApiOperation({ summary: "Get all active events with check-in status" })
   @ApiResponse({
     status: 200,
@@ -71,6 +64,7 @@ export class EventController {
     return this.eventService.getActiveEvents(userId);
   }
 
+  @Public()
   @Get(":eventId")
   @ApiOperation({ summary: "Get a single event by ID" })
   @ApiResponse({ status: 200, description: "Returns event detail" })
@@ -80,8 +74,6 @@ export class EventController {
   }
 
   @Post(":eventId/admin-check-in")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
   @ApiOperation({
     summary: "Admin check-in user by scanning QR",
     description:
@@ -108,8 +100,6 @@ export class EventController {
   }
 
   @Post("offline-check-in")
-  @ApiBearerAuth("JWT-auth")
-  @UseGuards(JwtAuthGuard)
   @ApiOperation({
     summary: "Offline check-in with code (no location required)",
     description:
@@ -147,6 +137,7 @@ export class EventController {
     return this.eventService.offlineCheckIn(userId, dto);
   }
 
+  @Public()
   @Get("offline-reward-rates")
   @ApiOperation({
     summary: "Get offline check-in reward drop rates",

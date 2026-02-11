@@ -5,20 +5,17 @@ import {
   Delete,
   Body,
   Query,
-  UseGuards,
   Param,
   UseInterceptors,
 } from "@nestjs/common";
 import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import {
-  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
   ApiQuery,
 } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { InventoryService } from "./inventory.service";
 import { QueryInventoryDto, ItemCategory } from "./dto/query-inventory.dto";
 import { AddItemDto, RemoveItemDto, TransferItemDto } from "./dto/add-item.dto";
@@ -27,8 +24,6 @@ import { MoveToStorageDto } from "./dto/move-to-storage.dto";
 
 @ApiTags("Inventory")
 @Controller("inventory")
-@UseGuards(JwtAuthGuard)
-@ApiBearerAuth("JWT-auth")
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 

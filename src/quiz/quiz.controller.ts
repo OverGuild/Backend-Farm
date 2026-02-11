@@ -5,17 +5,15 @@ import {
   Body,
   Param,
   Query,
-  UseGuards,
 } from "@nestjs/common";
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiBearerAuth,
   ApiQuery,
   ApiParam,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { Public } from "../auth/decorators/public.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { QuizService } from "./quiz.service";
 import { CreateQuizDto } from "./dto/create-quiz.dto";
@@ -29,8 +27,7 @@ export class QuizController {
   // ==================== ADMIN ENDPOINTS ====================
 
   @Post("admin/create")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
+
   @ApiOperation({
     summary: "[Admin] Create a new quiz",
     description:
@@ -43,8 +40,7 @@ export class QuizController {
   }
 
   @Get("admin/all")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
+
   @ApiOperation({ summary: "[Admin] Get all quizzes" })
   @ApiResponse({ status: 200, description: "Returns all quizzes" })
   async getAllQuizzes() {
@@ -54,8 +50,7 @@ export class QuizController {
   // ==================== USER ENDPOINTS ====================
 
   @Get("list")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
+
   @ApiOperation({
     summary: "Get all active quizzes",
     description: "Returns list of quizzes with user's completion status",
@@ -66,8 +61,7 @@ export class QuizController {
   }
 
   @Get("slug/:slug")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
+
   @ApiOperation({
     summary: "Get quiz by slug",
     description:
@@ -81,8 +75,7 @@ export class QuizController {
   }
 
   @Post(":quizId/start")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
+
   @ApiOperation({
     summary: "Start a quiz attempt",
     description: "Begin the quiz. Can only attempt once per quiz.",
@@ -94,8 +87,7 @@ export class QuizController {
   }
 
   @Post(":quizId/submit")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
+
   @ApiOperation({
     summary: "Submit quiz answers",
     description:
@@ -130,8 +122,7 @@ export class QuizController {
   }
 
   @Get("history")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
+
   @ApiOperation({ summary: "Get user's quiz history" })
   @ApiResponse({
     status: 200,
@@ -164,6 +155,7 @@ export class QuizController {
     return this.quizService.getQuizHistory(user.sub);
   }
 
+  @Public()
   @Get(":quizId/leaderboard")
   @ApiOperation({ summary: "Get quiz leaderboard" })
   @ApiQuery({ name: "limit", required: false, example: 10 })

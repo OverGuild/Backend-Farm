@@ -1,6 +1,5 @@
-import { Controller, Post, Get, Query, UseGuards } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { Controller, Post, Get, Query } from "@nestjs/common";
+import { ApiTags, ApiOperation } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { StreakService } from "./streak.service";
 import {
@@ -12,8 +11,6 @@ import { PaginationDto } from "./dto/pagination.dto";
 
 @ApiTags("Streak")
 @Controller("streak")
-@UseGuards(JwtAuthGuard)
-@ApiBearerAuth("JWT-auth")
 export class StreakController {
   constructor(private readonly streakService: StreakService) {}
 

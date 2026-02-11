@@ -1,14 +1,11 @@
-import { Controller, Get, Post, Body, UseGuards } from "@nestjs/common";
-import { ApiTags, ApiBearerAuth, ApiOperation } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { Controller, Get, Post, Body } from "@nestjs/common";
+import { ApiTags, ApiOperation } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { SeedService } from "./seed.service";
 import { AddSeedDto } from "./dto/add-seed.dto";
 
 @ApiTags("Seed")
-@ApiBearerAuth("JWT-auth")
 @Controller("seed")
-@UseGuards(JwtAuthGuard)
 export class SeedController {
   constructor(private readonly seedService: SeedService) {}
 

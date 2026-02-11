@@ -1,11 +1,9 @@
-import { Controller, Post, Body, UseGuards } from "@nestjs/common";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { Controller, Post, Body } from "@nestjs/common";
 import { TarotService } from "./tarot.service";
 import { DrawTarotDto } from "./dto/draw-tarot.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 
 @Controller("tarot")
-@UseGuards(JwtAuthGuard)
 export class TarotController {
   constructor(private readonly tarotService: TarotService) {}
 

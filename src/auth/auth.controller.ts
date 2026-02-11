@@ -1,9 +1,11 @@
 import { Body, Controller, Post, HttpCode, HttpStatus } from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiResponse } from "@nestjs/swagger";
+import { Public } from "./decorators/public.decorator";
 import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
 
+@Public()
 @ApiTags("Auth")
 @Controller("auth")
 export class AuthController {

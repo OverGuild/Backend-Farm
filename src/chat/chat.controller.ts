@@ -5,17 +5,13 @@ import {
   Body,
   Param,
   Query,
-  UseGuards,
 } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { ApiTags, ApiOperation } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { ChatService } from "./chat.service";
 import { CreateConversationDto, SendMessageDto, GetMessagesDto } from "./dto";
 
 @ApiTags("Chat")
-@ApiBearerAuth("JWT-auth")
-@UseGuards(JwtAuthGuard)
 @Controller("chat")
 export class ChatController {
   constructor(private readonly chatService: ChatService) {}

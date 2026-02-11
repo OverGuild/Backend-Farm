@@ -4,21 +4,21 @@ import {
   Body,
   Get,
   Param,
-  UseGuards,
   Request,
   Query,
 } from "@nestjs/common";
+import { ApiTags, ApiOperation } from "@nestjs/swagger";
+import { Public } from "../auth/decorators/public.decorator";
 import { GameService } from "./game.service";
 import { SaveScoreDto } from "./dto/save-score.dto";
 import { CreateGameDto } from "./dto/create-game.dto";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
-import { ApiBearerAuth, ApiTags, ApiOperation } from "@nestjs/swagger";
 
 @ApiTags("Game")
 @Controller("game")
 export class GameController {
   constructor(private readonly gameService: GameService) {}
 
+  @Public()
   @Get()
   @ApiOperation({ summary: "Get list of available games" })
   async getAllGames() {
@@ -26,21 +26,20 @@ export class GameController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
+
   @ApiOperation({ summary: "Create a new game" })
   async createGame(@Request() req, @Body() dto: CreateGameDto) {
     return this.gameService.createGame(req.user.sub, dto);
   }
 
   @Post("score")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
+
   @ApiOperation({ summary: "Save user score (only updates if higher)" })
   async saveScore(@Request() req, @Body() dto: SaveScoreDto) {
     return this.gameService.saveScore(req.user.sub, dto);
   }
 
+  @Public()
   @Get("leaderboard/:gameId")
   @ApiOperation({ summary: "Get leaderboard for a game" })
   async getLeaderboard(
@@ -51,8 +50,7 @@ export class GameController {
   }
 
   @Get("rank/:gameId")
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth("JWT-auth")
+
   @ApiOperation({ summary: "Get current user rank" })
   async getUserRank(@Request() req, @Param("gameId") gameId: string) {
     return this.gameService.getUserRank(req.user.sub, gameId);

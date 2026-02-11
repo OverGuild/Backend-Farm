@@ -1,18 +1,14 @@
-import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post } from "@nestjs/common";
 import {
-  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { PhygitalService } from "./phygital.service";
 import { RedeemRewardDto } from "./dto/redeem-reward.dto";
 
 @ApiTags("Phygital Exchange")
-@ApiBearerAuth("JWT-auth")
-@UseGuards(JwtAuthGuard)
 @Controller("phygital")
 export class PhygitalController {
   constructor(private readonly phygitalService: PhygitalService) {}
