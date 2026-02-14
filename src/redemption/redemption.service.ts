@@ -13,14 +13,14 @@ export class RedemptionService {
     private readonly prisma: PrismaClient,
     private readonly seedService: SeedService,
     private readonly badgeService: SoulboundTokenService,
-  ) {}
+  ) { }
 
   /**
    * Generate a new redemption code (Admin)
    */
   async createCode(dto: {
     code?: string;
-    type: "SEED" | "BADGE";
+    type: "SEED" | "BADGE" | "GOLD";
     reward: any;
     maxUses?: number;
     expiresAt?: Date;
@@ -67,37 +67,58 @@ export class RedemptionService {
       throw new BadRequestException("Code has been fully redeemed");
     }
 
-    // Check if user already claimed this specific code?
-    // Ideally we should track who claimed which code to prevent double dipping on multi-use codes
-    // But for simplicity and per requirements, we'll stick to the basic count check for now.
-    // However, for BADGE, the badge service prevents duplicate badges.
+    // Check if user already claimed this specific code using RedemptionLog
+    const existingLog = await this.prisma.redemptionLog.findUnique({
+      where: {
+        userId_redemptionCodeId: {
+          userId,
+          redemptionCodeId: redemption.id,
+        },
+      },
+    });
+
+    if (existingLog) {
+      throw new BadRequestException("You have already claimed this code");
+    }
 
     let result;
+    const reward = redemption.reward as any;
 
     if (redemption.type === "SEED") {
-      const reward = redemption.reward as any;
       result = await this.seedService.addSeed(
         userId,
         reward.type,
         reward.rarity || "COMMON",
       );
     } else if (redemption.type === "BADGE") {
-      const reward = redemption.reward as any;
-      // Identify badge name from ID or use direct name
-      // The badge service uses pre-defined configs, so we expect 'badgeType' in reward
       if (!reward.badgeType) {
         throw new BadRequestException("Invalid badge reward configuration");
       }
       result = await this.badgeService.issueBadge(userId, reward.badgeType);
+    } else if (redemption.type === "GOLD") {
+      const amount = reward.amount || 0;
+      result = await this.prisma.user.update({
+        where: { id: userId },
+        data: { balanceGold: { increment: amount } },
+      });
     } else {
       throw new BadRequestException("Unknown reward type");
     }
 
-    // Increment used count
-    await this.prisma.redemptionCode.update({
-      where: { id: redemption.id },
-      data: { usedCount: { increment: 1 } },
-    });
+    // Transaction to update usage count and create log
+    await this.prisma.$transaction([
+      this.prisma.redemptionCode.update({
+        where: { id: redemption.id },
+        data: { usedCount: { increment: 1 } },
+      }),
+      this.prisma.redemptionLog.create({
+        data: {
+          userId,
+          redemptionCodeId: redemption.id,
+          reward: redemption.reward as any,
+        },
+      }),
+    ]);
 
     return {
       success: true,

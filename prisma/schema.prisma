@@ -72,6 +72,7 @@ model User {
 
   gameScores   GameScore[]
   createdGames Game[]      @relation("CreatedGames")
+  redemptionLogs RedemptionLog[] // ✅ Track redemption history
 
   @@map("users")
 }
@@ -552,7 +553,25 @@ model RedemptionCode {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
+  redeemedBy RedemptionLog[] // ✅ Track users who redeemed this code
+
   @@map("redemption_codes")
+}
+
+model RedemptionLog {
+  id               String   @id @default(dbgenerated("gen_random_uuid()"))
+  userId           String   @map("user_id")
+  redemptionCodeId String   @map("redemption_code_id")
+  redeemedAt       DateTime @default(now()) @map("redeemed_at")
+  reward           Json // Snapshot of reward given
+  
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redemptionCode RedemptionCode @relation(fields: [redemptionCodeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, redemptionCodeId])
+  @@index([userId])
+  @@index([redemptionCodeId])
+  @@map("redemption_logs")
 }
 
 // ==================== SHOP SYSTEM ====================
