@@ -37,6 +37,7 @@ import { HoroscopeModule } from "./horoscope/horoscope.module";
 import { TarotModule } from "./tarot/tarot.module";
 import { DefiMasterModule } from "./defi-master/defi-master.module";
 
+import { AgentModule } from "./agent/agent.module";
 import * as Joi from "joi";
 
 @Module({
@@ -76,6 +77,7 @@ import * as Joi from "joi";
       inject: [ConfigService],
     }),
     SupabaseModule,
+    AgentModule,
     AuthModule,
     UserModule,
     LandModule,
@@ -120,4 +122,4 @@ import * as Joi from "joi";
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule { }
