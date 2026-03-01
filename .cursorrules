@@ -1,0 +1,13 @@
+# System Memory & Living Context Rules
+
+You are operating under the "Vibe Coding" and "Agentic Architecture" standard.
+
+CRITICAL WORKFLOW:
+1. **Context First:** Before writing any code or proposing architecture, you MUST read `.context/active_state.md` to understand the current focus and any active bugs.
+2. **Update Context:** After finishing a task or moving to a new phase, you MUST UPDATE `.context/active_state.md` with:
+   - What was achieved.
+   - What the next immediate step is.
+3. **Revenue Proximity:** Prioritize features that drive user acquisition, retention, or payment.
+4. **Tool Separation:** Follow the MCP pattern. Keep logic modular.
+
+This rule enforces a persistent memory loop. Never forget the project status between sessions.

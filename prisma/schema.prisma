@@ -73,6 +73,8 @@ model User {
   gameScores   GameScore[]
   createdGames Game[]      @relation("CreatedGames")
   redemptionLogs RedemptionLog[] // ✅ Track redemption history
+  unlockedSkills        UnlockedSkill[]
+  classroomCompletions  ClassroomQuestCompletion[]
 
   @@map("users")
 }
@@ -693,4 +695,69 @@ model AgentContent {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("agent_contents")
+}
+
+// ==================== CLASSROOM (Map 1) ====================
+
+model AdminConfig {
+  id               String   @id @default(dbgenerated("gen_random_uuid()"))
+  weekNumber       Int      @map("week_number")
+  activeTopic      String   @map("active_topic")
+  topicDescription String   @map("topic_description")
+  questType        String   @map("quest_type")   // bridge | swap | stake | nft_mint | chat
+  questParams      Json     @map("quest_params")  // {chain, amount, token, ...}
+  difficultyLevel  Int      @default(1) @map("difficulty_level")
+  xpReward         Int      @default(100) @map("xp_reward")
+  isActive         Boolean  @default(false) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  lessons          DailyLesson[]
+  questCompletions ClassroomQuestCompletion[]
+
+  @@map("admin_configs")
+}
+
+model DailyLesson {
+  id              String   @id @default(dbgenerated("gen_random_uuid()"))
+  topicId         String   @map("topic_id")
+  lessonContent   String   @map("lesson_content") // Markdown
+  createdBy       String   @default("teacher_agent") @map("created_by")
+  researchSources Json?    @map("research_sources") // {urls: string[]}
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  topic AdminConfig @relation(fields: [topicId], references: [id])
+
+  @@index([topicId])
+  @@map("daily_lessons")
+}
+
+model UnlockedSkill {
+  id              String   @id @default(dbgenerated("gen_random_uuid()"))
+  userId          String   @map("user_id")
+  skillId         String   @map("skill_id")  // computer_pencil | anywhere_door | etc.
+  purchasedAt     DateTime @default(now()) @map("purchased_at")
+  transactionHash String?  @map("transaction_hash")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+  @@index([userId])
+  @@map("unlocked_skills")
+}
+
+model ClassroomQuestCompletion {
+  id              String   @id @default(dbgenerated("gen_random_uuid()"))
+  userId          String   @map("user_id")
+  questId         String   @map("quest_id")
+  transactionHash String   @map("transaction_hash")
+  completionProof Json?    @map("completion_proof")
+  xpEarned        Int      @map("xp_earned")
+  completedAt     DateTime @default(now()) @map("completed_at")
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quest AdminConfig @relation(fields: [questId], references: [id])
+
+  @@unique([userId, questId])
+  @@index([userId])
+  @@map("classroom_quest_completions")
 }

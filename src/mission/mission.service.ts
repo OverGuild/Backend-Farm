@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
 import { SoulboundTokenService } from "../soulbound-token/soulbound-token.service";
+import { ContractsClient } from "../blockchain/contracts.client";
 
 export enum MissionStatus {
   ACTIVE = "active",
@@ -41,6 +42,7 @@ export class MissionService {
     private readonly soulboundTokenService: SoulboundTokenService,
     @Inject(forwardRef(() => InventoryService))
     private readonly inventoryService: InventoryService,
+    private readonly contractsClient: ContractsClient,
   ) {}
 
   /**
@@ -299,6 +301,18 @@ export class MissionService {
     });
 
     this.logger.log(`User ${userId} claimed mission ${config.code}`);
+
+    // Non-blocking: record quest completion on-chain
+    this.prisma.user
+      .findUnique({ where: { id: userId }, select: { walletAddressEvm: true } })
+      .then((user) => {
+        if (user?.walletAddressEvm) {
+          this.contractsClient
+            .recordQuestCompletion(user.walletAddressEvm, `${userId}:${config.code}`)
+            .catch(() => {});
+        }
+      })
+      .catch(() => {});
 
     return { success: true, missionId: config.code, rewards: reward };
   }

@@ -67,3 +67,48 @@ scripts/*
 test_game_ws.ts
 src/scripts/generate-qr.ts
 src/scripts/setup-meetup-7-missions.ts
+
+# Agentic Context
+.context/secrets.md
+.env
+*.pem
+id_rsa
+*.sqlite
+*.sqlite3
+*.db
+
+# Scraped Data / Cache
+/user_data/
+/scraped_data/
+
+# TypeScript Build Info Cache
+*.tsbuildinfo
+
+# Alternative build outputs
+/out
+
+# System Files
+Thumbs.db
+
+# Credentials & Sensitive Data
+*.cert
+*.cer
+*.crt
+*.key
+*.p12
+*.pfx
+*.keystore
+*.pkpass
+credentials.json
+client_secret.json
+token.json
+auth.json
+*.npmrc
+
+# Local Config Overrides
+*.local
+docker-compose.override.yml
+contracts/out/*
+contracts/cache/*
+contracts/broadcast/*
+.context/*

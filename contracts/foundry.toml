@@ -1,0 +1,9 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib", "dependencies"]
+solc = "0.8.24"
+
+[dependencies]
+forge-std = { version = "1", git = "https://github.com/foundry-rs/forge-std" }
+openzeppelin-contracts = { version = "5.0.2", git = "https://github.com/OpenZeppelin/openzeppelin-contracts" }

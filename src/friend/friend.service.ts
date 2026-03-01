@@ -5,10 +5,14 @@ import {
   ConflictException,
 } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
+import { ContractsClient } from "../blockchain/contracts.client";
 
 @Injectable()
 export class FriendService {
-  constructor(private prisma: PrismaClient) {}
+  constructor(
+    private prisma: PrismaClient,
+    private readonly contractsClient: ContractsClient,
+  ) {}
 
   // Search users by username
   async searchUsers(userId: string, query?: string) {
@@ -216,6 +220,23 @@ export class FriendService {
         },
       }),
     ]);
+
+    // Non-blocking: mint ORIGIN_CAT (id=1) to both parties on-chain
+    this.prisma.user
+      .findMany({
+        where: { id: { in: [request.senderId, request.receiverId] } },
+        select: { id: true, walletAddressEvm: true },
+      })
+      .then((users) => {
+        const sender = users.find((u) => u.id === request.senderId);
+        const receiver = users.find((u) => u.id === request.receiverId);
+        if (sender?.walletAddressEvm && receiver?.walletAddressEvm) {
+          this.contractsClient
+            .mintFriendCard(sender.walletAddressEvm, receiver.walletAddressEvm, 1)
+            .catch(() => {});
+        }
+      })
+      .catch(() => {});
 
     return {
       message: "Friend request accepted",

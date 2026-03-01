@@ -1,0 +1,11 @@
+[[dependencies]]
+name = "forge-std"
+version = "1"
+git = "https://github.com/foundry-rs/forge-std"
+rev = "96abd708f045daa0d40827b27fb06fb3021b2d8c"
+
+[[dependencies]]
+name = "openzeppelin-contracts"
+version = "5.0.2"
+git = "https://github.com/OpenZeppelin/openzeppelin-contracts"
+rev = "ca6f5fab7cf2bf71d6301dc2153abe993cef42f9"

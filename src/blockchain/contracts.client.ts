@@ -1,0 +1,56 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { ethers } from "ethers";
+import { CYBERCAT_ENGINE_ABI, FRIEND_CARDS_ABI } from "./abis";
+import { NETWORK_CONFIGS, NetworkName } from "./network-configs";
+
+@Injectable()
+export class ContractsClient {
+  private readonly logger = new Logger(ContractsClient.name);
+  private readonly engine: ethers.Contract | null = null;
+  private readonly friendCards: ethers.Contract | null = null;
+
+  constructor(private readonly config: ConfigService) {
+    const network = config.get<string>("BLOCKCHAIN_NETWORK") as NetworkName | undefined;
+    const privateKey = config.get<string>("BLOCKCHAIN_PRIVATE_KEY");
+
+    if (!network || !privateKey || !NETWORK_CONFIGS[network]) {
+      this.logger.warn("Blockchain env vars not set — ContractsClient disabled");
+      return;
+    }
+
+    const { rpcUrl, contracts } = NETWORK_CONFIGS[network];
+    const provider = new ethers.JsonRpcProvider(rpcUrl);
+    const signer = new ethers.Wallet(privateKey, provider);
+    this.engine = new ethers.Contract(contracts.cyberCatEngine, CYBERCAT_ENGINE_ABI, signer);
+    this.friendCards = new ethers.Contract(contracts.friendCards, FRIEND_CARDS_ABI, signer);
+
+    this.logger.log(`ContractsClient initialized on ${network} (chain ${NETWORK_CONFIGS[network].chainId})`);
+  }
+
+  async recordQuestCompletion(userAddress: string, txHash: string): Promise<string | null> {
+    if (!this.engine) return null;
+    try {
+      const tx = await this.engine.recordQuestCompletion(userAddress, ethers.id(txHash));
+      await tx.wait();
+      this.logger.log(`recordQuestCompletion tx: ${tx.hash}`);
+      return tx.hash;
+    } catch (e) {
+      this.logger.error(`recordQuestCompletion failed: ${e.message}`);
+      return null;
+    }
+  }
+
+  async mintFriendCard(addr1: string, addr2: string, cardId: number): Promise<string | null> {
+    if (!this.friendCards) return null;
+    try {
+      const tx = await this.friendCards.mintFriendCard(addr1, addr2, cardId);
+      await tx.wait();
+      this.logger.log(`mintFriendCard tx: ${tx.hash}`);
+      return tx.hash;
+    } catch (e) {
+      this.logger.error(`mintFriendCard failed: ${e.message}`);
+      return null;
+    }
+  }
+}
