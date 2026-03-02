@@ -11,3 +11,8 @@ export const FRIEND_CARDS_ABI = [
   "function hasCard(address user, uint256 cardId) external view returns (bool)",
   "event FriendCardMinted(address indexed to1, address indexed to2, uint256 cardId)",
 ] as const;
+
+export const ANYWHERE_DOOR_RECEIVER_ABI = [
+  "function getLatestReport(address user) external view returns (tuple(address userAddress, uint256 sourceChain, uint256 destChain, address token, uint256 amount, string bridgeProvider, uint256 estimatedOutput, bytes txData, address txTo, uint256 timestamp))",
+  "event BridgeReportReceived(address indexed userAddress, uint256 sourceChain, uint256 destChain, string bridgeProvider, uint256 estimatedOutput)",
+] as const;

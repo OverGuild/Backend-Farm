@@ -1,0 +1,8 @@
+# Cyber-Cat Anywhere Door — CRE Project Configuration
+
+name: cyber-cat-anywhere-door
+version: "1.0.0"
+
+rpcs:
+  ethereum-testnet-sepolia-arbitrum-1: "https://sepolia-rollup.arbitrum.io/rpc"
+  ethereum-testnet-sepolia-base-1: "https://sepolia.base.org"

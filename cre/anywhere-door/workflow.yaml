@@ -1,0 +1,35 @@
+# ==========================================================================
+# CRE WORKFLOW SETTINGS FILE
+# ==========================================================================
+
+# ==========================================================================
+staging-settings:
+  user-workflow:
+    workflow-name: "anywhere-door-staging"
+  workflow-artifacts:
+    workflow-path: "./main.ts"
+    config-path: "./config.staging.json"
+    secrets-path: ""
+  rpcs:
+    - chain-name: "ethereum-mainnet"
+      url: "https://ethereum-rpc.publicnode.com"
+    - chain-name: "ethereum-testnet-sepolia-arbitrum-1"
+      url: "https://sepolia-rollup.arbitrum.io/rpc"
+    - chain-name: "ethereum-testnet-sepolia-base-1"
+      url: "https://sepolia.base.org"
+
+# ==========================================================================
+production-settings:
+  user-workflow:
+    workflow-name: "anywhere-door-production"
+  workflow-artifacts:
+    workflow-path: "./main.ts"
+    config-path: "./config.production.json"
+    secrets-path: ""
+  rpcs:
+    - chain-name: "ethereum-mainnet"
+      url: "https://ethereum-rpc.publicnode.com"
+    - chain-name: "ethereum-testnet-sepolia-arbitrum-1"
+      url: "https://sepolia-rollup.arbitrum.io/rpc"
+    - chain-name: "ethereum-testnet-sepolia-base-1"
+      url: "https://sepolia.base.org"
