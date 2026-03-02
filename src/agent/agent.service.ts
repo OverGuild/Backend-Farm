@@ -18,11 +18,13 @@ export class AgentService {
                     agentId: dto.agentId,
                     title: dto.title,
                     content: dto.content,
+                    category: dto.category,
                 },
                 create: {
                     agentId: dto.agentId,
                     title: dto.title,
                     content: dto.content,
+                    category: dto.category,
                     reference: dto.reference,
                 },
             });
@@ -32,8 +34,16 @@ export class AgentService {
                     agentId: dto.agentId,
                     title: dto.title,
                     content: dto.content,
+                    category: dto.category,
                 },
             });
         }
+    }
+
+    async getContent(category?: string) {
+        return this.prisma.agentContent.findMany({
+            where: category ? { category } : undefined,
+            orderBy: { createdAt: 'desc' },
+        });
     }
 }

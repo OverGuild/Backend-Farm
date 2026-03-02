@@ -16,6 +16,13 @@ export class UpsertContentDto {
     @IsString()
     title?: string;
 
+    @ApiPropertyOptional({
+        description: 'Category for filtering content',
+    })
+    @IsOptional()
+    @IsString()
+    category?: string;
+
     @ApiProperty({
         description: 'The main markdown content body',
     })

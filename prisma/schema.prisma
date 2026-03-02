@@ -690,6 +690,7 @@ model AgentContent {
   agentId   String?  @map("agent_id")
   title     String?
   content   String
+  category  String?
   reference String?  @unique // For upserting/updating specific content
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

@@ -1,4 +1,4 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AgentService } from './agent.service';
 import { UpsertContentDto } from './dto/upsert-content.dto';
@@ -16,6 +16,18 @@ export class AgentController {
     @ApiResponse({ status: 200, description: 'Content successfully upserted.' })
     async upsertContent(@Body() dto: UpsertContentDto) {
         const result = await this.agentService.upsertContent(dto);
+        return {
+            success: true,
+            data: result,
+        };
+    }
+
+    @Public()
+    @Get('content')
+    @ApiOperation({ summary: 'Get AI agent content, optionally filtered by category' })
+    @ApiResponse({ status: 200, description: 'Content successfully retrieved.' })
+    async getContent(@Query('category') category?: string) {
+        const result = await this.agentService.getContent(category);
         return {
             success: true,
             data: result,
