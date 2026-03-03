@@ -8,4 +8,5 @@ set -euo pipefail
 forge script script/Deploy.s.sol \
   --rpc-url https://rpc.cc3-testnet.creditcoin.network \
   --chain-id 102031 \
-  --broadcast
+  --broadcast \
+  --skip-simulation

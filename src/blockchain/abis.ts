@@ -16,3 +16,8 @@ export const ANYWHERE_DOOR_RECEIVER_ABI = [
   "function getLatestReport(address user) external view returns (tuple(address userAddress, uint256 sourceChain, uint256 destChain, address token, uint256 amount, string bridgeProvider, uint256 estimatedOutput, bytes txData, address txTo, uint256 timestamp))",
   "event BridgeReportReceived(address indexed userAddress, uint256 sourceChain, uint256 destChain, string bridgeProvider, uint256 estimatedOutput)",
 ] as const;
+
+export const REPUTATION_USC_ABI = [
+  "function getScore(address user) external view returns (uint256)",
+  "function getReputation(address user) external view returns (tuple(uint256 totalVolume, uint256 liquidityProvided, uint256 borrowsPaid, uint256 nftsOwned, uint256 nftsSold, uint256 nftFloorValue, uint256 totalStaked, uint256 stakingDuration, uint256 reputationScore))",
+] as const;
