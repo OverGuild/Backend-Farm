@@ -6,6 +6,7 @@ import "../src/FriendCards.sol";
 import "../src/CyberCatEngine.sol";
 import "../src/SkillMarketplace.sol";
 import "../src/QuestPaymaster.sol";
+import "../src/CyberCatReputationUSC.sol";
 
 contract Deploy is Script {
     function run() external {
@@ -25,6 +26,9 @@ contract Deploy is Script {
 
         QuestPaymaster paymaster = new QuestPaymaster();
         console.log("QuestPaymaster:    ", address(paymaster));
+
+        CyberCatReputationUSC usc = new CyberCatReputationUSC();
+        console.log("CyberCatReputationUSC:", address(usc));
 
         // Grant BACKEND_ROLE on engine and paymaster to the backend signer
         engine.grantRole(engine.BACKEND_ROLE(), backendAddress);

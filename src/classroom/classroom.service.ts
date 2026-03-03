@@ -1,22 +1,22 @@
 import {
   Injectable,
+  Inject,
   Logger,
   BadRequestException,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import type { Cache } from 'cache-manager';
 import { ethers } from 'ethers';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { ContractsClient } from '../blockchain/contracts.client';
+import { AiTeacherClient } from './ai-teacher.client';
 import { NETWORK_CONFIGS, NetworkName } from '../blockchain/network-configs';
 import { ChatDto, CompleteQuestDto, CreateAdminConfigDto } from './dto';
-
-const TEACHER_SYSTEM_PROMPT = `You are the Cyber-Cat Teacher, an AI education agent specialized in Web3, blockchain, DeFi, and crypto. You explain concepts clearly and engagingly, adapting to the learner's level. Keep answers focused and educational.`;
-
-const MENTOR_SYSTEM_PROMPT = `You are the Cyber-Cat Mentor, an expert Web3 builder and developer. You help users build smart contracts, dApps, and blockchain projects with practical, production-ready guidance.`;
 
 @Injectable()
 export class ClassroomService {
@@ -26,6 +26,8 @@ export class ClassroomService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly contractsClient: ContractsClient,
+    private readonly aiTeacherClient: AiTeacherClient,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
 
   async chat(userId: string, dto: ChatDto) {
@@ -46,37 +48,20 @@ export class ClassroomService {
       }
     }
 
-    const apiKey = this.config.get<string>('GEMINI_API_KEY');
-    if (!apiKey) {
-      return { type: 'message', content: 'AI service is unavailable (missing API key).' };
+    // Fetch user wallet for USC score lookup
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+
+    // USC reputation score (Redis-cached 5 min, non-blocking on failure)
+    const cacheKey = `usc_score:${user.walletAddress}`;
+    let reputationScore: number | undefined = await this.cacheManager.get<number>(cacheKey);
+    if (reputationScore === undefined) {
+      reputationScore = await this.contractsClient.getReputationScore(user.walletAddress);
+      await this.cacheManager.set(cacheKey, reputationScore, 300_000);
     }
 
-    // Get today's lesson as context
-    const latestLesson = await this.prisma.dailyLesson.findFirst({
-      orderBy: { createdAt: 'desc' },
-    });
-    const lessonContext = latestLesson
-      ? `\n\nToday's lesson topic: ${latestLesson.lessonContent.slice(0, 500)}`
-      : '';
-
-    const systemPrompt = isBuildRequest
-      ? MENTOR_SYSTEM_PROMPT + lessonContext
-      : TEACHER_SYSTEM_PROMPT + lessonContext;
-
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({
-      model: 'gemini-2.5-flash',
-      systemInstruction: systemPrompt,
-    });
-
-    const history = dto.messages.slice(0, -1).map((m) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }],
-    }));
-
-    const chat = model.startChat({ history });
-    const result = await chat.sendMessage(lastMsg);
-    return { type: 'message', content: result.response.text() };
+    // Delegate to external AI teacher
+    const agentId = isBuildRequest ? 'mentor' : 'teacher';
+    return this.aiTeacherClient.chat({ agentId, message: lastMsg, reputationScore });
   }
 
   async getLesson() {

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ethers } from "ethers";
-import { CYBERCAT_ENGINE_ABI, FRIEND_CARDS_ABI, ANYWHERE_DOOR_RECEIVER_ABI } from "./abis";
+import { CYBERCAT_ENGINE_ABI, FRIEND_CARDS_ABI, ANYWHERE_DOOR_RECEIVER_ABI, REPUTATION_USC_ABI } from "./abis";
 import { NETWORK_CONFIGS, NetworkName } from "./network-configs";
 
 @Injectable()
@@ -10,6 +10,7 @@ export class ContractsClient {
   private readonly engine: ethers.Contract | null = null;
   private readonly friendCards: ethers.Contract | null = null;
   private readonly anywhereDoorReceiver: ethers.Contract | null = null;
+  private readonly reputationUSC: ethers.Contract | null = null;
 
   constructor(private readonly config: ConfigService) {
     const network = config.get<string>("BLOCKCHAIN_NETWORK") as NetworkName | undefined;
@@ -30,6 +31,11 @@ export class ContractsClient {
       this.anywhereDoorReceiver = new ethers.Contract(
         contracts.anywhereDoorReceiver, ANYWHERE_DOOR_RECEIVER_ABI, provider,
       );
+    }
+
+    const uscAddress = config.get<string>('USC_CONTRACT_ADDRESS');
+    if (uscAddress) {
+      this.reputationUSC = new ethers.Contract(uscAddress, REPUTATION_USC_ABI, provider);
     }
 
     this.logger.log(`ContractsClient initialized on ${network} (chain ${NETWORK_CONFIGS[network].chainId})`);
@@ -69,6 +75,16 @@ export class ContractsClient {
     } catch (e) {
       this.logger.error(`getLatestBridgeReport failed: ${e.message}`);
       return null;
+    }
+  }
+
+  async getReputationScore(walletAddress: string): Promise<number> {
+    if (!this.reputationUSC) return 0;
+    try {
+      const score: bigint = await this.reputationUSC.getScore(walletAddress);
+      return Number(score);
+    } catch {
+      return 0;
     }
   }
 }
