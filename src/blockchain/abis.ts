@@ -9,7 +9,12 @@ export const CYBERCAT_ENGINE_ABI = [
 export const FRIEND_CARDS_ABI = [
   "function mintFriendCard(address to1, address to2, uint256 cardId) external",
   "function hasCard(address user, uint256 cardId) external view returns (bool)",
+  "function mintCat(uint256 catType) external",
+  "function hasClaimed(address user) external view returns (bool)",
+  "function getCatType(address user) external view returns (uint256)",
+  "function getCardBalances(address user) external view returns (uint256[7])",
   "event FriendCardMinted(address indexed to1, address indexed to2, uint256 cardId)",
+  "event CatMinted(address indexed user, uint256 catType)",
 ] as const;
 
 export const ANYWHERE_DOOR_RECEIVER_ABI = [

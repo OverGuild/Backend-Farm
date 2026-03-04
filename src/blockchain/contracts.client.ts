@@ -78,6 +78,16 @@ export class ContractsClient {
     }
   }
 
+  async getCardBalances(walletAddress: string): Promise<number[]> {
+    if (!this.friendCards) return Array(7).fill(0);
+    try {
+      const balances: bigint[] = await this.friendCards.getCardBalances(walletAddress);
+      return balances.map(Number);
+    } catch {
+      return Array(7).fill(0);
+    }
+  }
+
   async getReputationScore(walletAddress: string): Promise<number> {
     if (!this.reputationUSC) return 0;
     try {

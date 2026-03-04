@@ -75,6 +75,7 @@ model User {
   redemptionLogs RedemptionLog[] // ✅ Track redemption history
   unlockedSkills        UnlockedSkill[]
   classroomCompletions  ClassroomQuestCompletion[]
+  cyberCat              CyberCat?
 
   @@map("users")
 }
@@ -696,6 +697,26 @@ model AgentContent {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("agent_contents")
+}
+
+// ==================== CYBER CAT ====================
+
+model CyberCat {
+  id            String    @id @default(dbgenerated("gen_random_uuid()"))
+  userId        String    @unique @map("user_id")
+  user          User      @relation(fields: [userId], references: [id])
+  catType       Int       @map("cat_type")
+  name          String?
+  level         Int       @default(1)
+  xp            Int       @default(0)
+  mood          String    @default("happy")
+  skills        String[]
+  lastFedAt     DateTime? @map("last_fed_at")
+  equippedItems String[]  @map("equipped_items")
+  stats         Json      @default("{\"speed\":1,\"power\":1,\"luck\":1}")
+  claimedAt     DateTime  @default(now()) @map("claimed_at")
+
+  @@map("cyber_cats")
 }
 
 // ==================== CLASSROOM (Map 1) ====================

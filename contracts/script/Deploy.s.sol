@@ -34,8 +34,7 @@ contract Deploy is Script {
         engine.grantRole(engine.BACKEND_ROLE(), backendAddress);
         paymaster.grantRole(paymaster.BACKEND_ROLE(), backendAddress);
 
-        // Transfer FriendCards ownership to backend address (NestJS signer calls mintFriendCard)
-        friendCards.transferOwnership(backendAddress);
+        // No ownership/role needed on FriendCards — mintFriendCard is permissionless
 
         vm.stopBroadcast();
     }

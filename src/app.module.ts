@@ -40,6 +40,8 @@ import { BlockchainModule } from "./blockchain/blockchain.module";
 import { ClassroomModule } from "./classroom/classroom.module";
 import { AnywhereDoorModule } from "./anywhere-door/anywhere-door.module";
 import { AgentModule } from "./agent/agent.module";
+import { CatModule } from "./cat/cat.module";
+import { FriendCardsModule } from "./friend-cards/friend-cards.module";
 import * as Joi from "joi";
 
 @Module({
@@ -114,6 +116,8 @@ import * as Joi from "joi";
     BlockchainModule,
     ClassroomModule,
     AnywhereDoorModule,
+    CatModule,
+    FriendCardsModule,
     CacheModule.registerAsync({
       isGlobal: true,
       imports: [ConfigModule],
