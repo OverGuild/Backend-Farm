@@ -118,6 +118,8 @@ export class AuthService {
     const { walletAddress } = dto;
     const wallet = walletAddress.toLowerCase();
 
+    this.logger.log(`Login attempt for wallet: ${wallet}`);
+
     // Find existing user
     const user = await this.prisma.user.findUnique({
       where: { walletAddress: wallet },
@@ -131,11 +133,16 @@ export class AuthService {
     });
 
     if (!user) {
+      this.logger.warn(`User not found: ${wallet}`);
       throw new NotFoundException("User not found. Please register first.");
     }
 
     const payload = { sub: user.id, walletAddress: user.walletAddress };
     const accessToken = await this.jwtService.signAsync(payload);
+
+    this.logger.log(
+      `Login successful for user: ${user.id}, returning accessToken`,
+    );
 
     return {
       accessToken,

@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Patch,
-  Post,
-  Req,
-  UseGuards,
-} from "@nestjs/common";
+import { Body, Controller, Get, Patch, Post, UseGuards } from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -14,6 +6,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { CatService } from "./cat.service";
 import { ClaimCatDto, UpdateCatDto } from "./dto";
 
@@ -50,8 +43,8 @@ export class CatController {
     },
   })
   @ApiResponse({ status: 409, description: "CyberCat already claimed" })
-  claim(@Req() req, @Body() dto: ClaimCatDto) {
-    return this.catService.claim(req.user.id, dto);
+  claim(@CurrentUser() user: { sub: string }, @Body() dto: ClaimCatDto) {
+    return this.catService.claim(user.sub, dto);
   }
 
   @Get()
@@ -84,8 +77,8 @@ export class CatController {
     status: 404,
     description: "No CyberCat found — claim one first",
   })
-  get(@Req() req) {
-    return this.catService.get(req.user.id, req.user.walletAddressEvm ?? null);
+  get(@CurrentUser() user: { sub: string; walletAddressEvm?: string }) {
+    return this.catService.get(user.sub, user.walletAddressEvm ?? null);
   }
 
   @Patch()
@@ -99,7 +92,7 @@ export class CatController {
     description: "Cyber Cat updated successfully",
   })
   @ApiResponse({ status: 404, description: "No CyberCat found" })
-  update(@Req() req, @Body() dto: UpdateCatDto) {
-    return this.catService.update(req.user.id, dto);
+  update(@CurrentUser() user: { sub: string }, @Body() dto: UpdateCatDto) {
+    return this.catService.update(user.sub, dto);
   }
 }
