@@ -28,7 +28,7 @@ export type Config = {
 
 // ─── Types ───────────────────────────────────────────────────────────
 
-interface BridgeRequest {
+export interface BridgeRequest {
   sourceChain: string;
   destChain: string;
   token: string;
@@ -36,7 +36,7 @@ interface BridgeRequest {
   userAddress: string;
 }
 
-interface RouteResult {
+export interface RouteResult {
   bridgeProvider: string;
   estimatedOutput: string;
   estimatedGasUsd: number;
@@ -57,11 +57,11 @@ const LIFI_API_URL = "https://li.quest/v1/quote";
 
 // ─── Validation ──────────────────────────────────────────────────────
 
-function validateAddress(address: string): boolean {
+export function validateAddress(address: string): boolean {
   return /^0x[a-fA-F0-9]{40}$/.test(address);
 }
 
-function validateRequest(req: BridgeRequest): void {
+export function validateRequest(req: BridgeRequest): void {
   if (!validateAddress(req.userAddress)) throw new Error(`Invalid user address: ${req.userAddress}`);
   if (!validateAddress(req.token)) throw new Error(`Invalid token address: ${req.token}`);
   if (!ALLOWED_CHAIN_IDS.includes(req.sourceChain)) throw new Error(`Unsupported source chain: ${req.sourceChain}`);
@@ -70,7 +70,7 @@ function validateRequest(req: BridgeRequest): void {
   if (BigInt(req.amount) <= 0n) throw new Error("Amount must be positive");
 }
 
-function validateRoute(route: RouteResult, maxGas: number, maxSlip: number): void {
+export function validateRoute(route: RouteResult, maxGas: number, maxSlip: number): void {
   if (route.estimatedGasUsd > maxGas) throw new Error(`Gas $${route.estimatedGasUsd} exceeds max $${maxGas}`);
   if (route.slippagePercent > maxSlip) throw new Error(`Slippage ${route.slippagePercent}% exceeds max ${maxSlip}%`);
   if (!validateAddress(route.txTo)) throw new Error(`Invalid route target: ${route.txTo}`);
@@ -78,7 +78,7 @@ function validateRoute(route: RouteResult, maxGas: number, maxSlip: number): voi
 
 // ─── Report Encoding ────────────────────────────────────────────────
 
-function encodeReport(req: BridgeRequest, route: RouteResult): Hex {
+export function encodeReport(req: BridgeRequest, route: RouteResult): Hex {
   return encodeAbiParameters(
     parseAbiParameters(
       "address userAddress, uint256 sourceChain, uint256 destChain, address token, uint256 amount, string bridgeProvider, uint256 estimatedOutput, bytes txData, address txTo"
