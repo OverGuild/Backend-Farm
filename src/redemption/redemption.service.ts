@@ -13,7 +13,7 @@ export class RedemptionService {
     private readonly prisma: PrismaClient,
     private readonly seedService: SeedService,
     private readonly badgeService: SoulboundTokenService,
-  ) { }
+  ) {}
 
   /**
    * Generate a new redemption code (Admin)

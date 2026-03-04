@@ -308,7 +308,10 @@ export class MissionService {
       .then((user) => {
         if (user?.walletAddressEvm) {
           this.contractsClient
-            .recordQuestCompletion(user.walletAddressEvm, `${userId}:${config.code}`)
+            .recordQuestCompletion(
+              user.walletAddressEvm,
+              `${userId}:${config.code}`,
+            )
             .catch(() => {});
         }
       })

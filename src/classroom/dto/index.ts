@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Type } from "class-transformer";
 import {
   IsArray,
   IsIn,
@@ -7,11 +7,11 @@ import {
   IsObject,
   IsString,
   ValidateNested,
-} from 'class-validator';
+} from "class-validator";
 
 class ChatMessage {
-  @IsIn(['user', 'assistant'])
-  role: 'user' | 'assistant';
+  @IsIn(["user", "assistant"])
+  role: "user" | "assistant";
 
   @IsString()
   @IsNotEmpty()

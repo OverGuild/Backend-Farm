@@ -64,7 +64,9 @@ import * as Joi from "joi";
         REDIS_PORT: Joi.number().default(6379),
         PERPLEXITY_API_KEY: Joi.string().optional(),
         GEMINI_API_KEY: Joi.string().optional(),
-        BLOCKCHAIN_NETWORK: Joi.string().valid('arbitrum-sepolia', 'creditcoin-testnet').optional(),
+        BLOCKCHAIN_NETWORK: Joi.string()
+          .valid("arbitrum-sepolia", "creditcoin-testnet")
+          .optional(),
         BLOCKCHAIN_PRIVATE_KEY: Joi.string().optional(),
         CRE_WORKFLOW_ENDPOINT: Joi.string().optional(),
       }),
@@ -135,4 +137,4 @@ import * as Joi from "joi";
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

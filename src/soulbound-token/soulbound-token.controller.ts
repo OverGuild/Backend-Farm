@@ -1,9 +1,5 @@
 import { Controller, Get, Post, Body } from "@nestjs/common";
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-} from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { SoulboundTokenService } from "./soulbound-token.service";
 import { IssueTokenDto } from "./dto/issue-token.dto";

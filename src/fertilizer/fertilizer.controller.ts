@@ -1,9 +1,5 @@
 import { Controller, Get, Post, Body } from "@nestjs/common";
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-} from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { FertilizerService } from "./fertilizer.service";
 import { ApplyFertilizerDto } from "./dto/apply-fertilizer.dto";

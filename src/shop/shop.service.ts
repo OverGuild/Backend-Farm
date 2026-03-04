@@ -50,7 +50,10 @@ export class ShopService implements OnModuleInit {
     try {
       await this.seedDefaultItems();
     } catch (error) {
-      console.error('[ShopService] Failed to seed default items:', error.message);
+      console.error(
+        "[ShopService] Failed to seed default items:",
+        error.message,
+      );
     }
   }
 

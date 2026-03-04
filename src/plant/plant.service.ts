@@ -295,7 +295,7 @@ export class PlantService {
       const waterBalance = plant.waterBalance;
       const isDead = plant.stage === "DEAD";
       const hoursToDeath = Math.max(0, waterBalance);
-      
+
       // We no longer use "Withering" buffer. 0 Water = Dead.
       const isWithering = false;
 
@@ -337,9 +337,7 @@ export class PlantService {
         hydration: {
           status: isDead ? "DEAD" : "HEALTHY",
           waterBalance: plant.waterBalance,
-          message: isDead
-            ? "☠️ Plant died."
-            : `💧 Hydrated.`,
+          message: isDead ? "☠️ Plant died." : `💧 Hydrated.`,
           isDead,
           isWithering,
           hoursToDeath: isDead ? 0 : hoursToDeath,

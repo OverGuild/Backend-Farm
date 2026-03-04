@@ -232,7 +232,11 @@ export class FriendService {
         const receiver = users.find((u) => u.id === request.receiverId);
         if (sender?.walletAddressEvm && receiver?.walletAddressEvm) {
           this.contractsClient
-            .mintFriendCard(sender.walletAddressEvm, receiver.walletAddressEvm, 1)
+            .mintFriendCard(
+              sender.walletAddressEvm,
+              receiver.walletAddressEvm,
+              1,
+            )
             .catch(() => {});
         }
       })
