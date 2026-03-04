@@ -1,9 +1,5 @@
 import { Body, Controller, Get, Post } from "@nestjs/common";
-import {
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from "@nestjs/swagger";
+import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { PhygitalService } from "./phygital.service";
 import { RedeemRewardDto } from "./dto/redeem-reward.dto";

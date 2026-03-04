@@ -1,11 +1,4 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Param,
-  Query,
-} from "@nestjs/common";
+import { Controller, Get, Post, Body, Param, Query } from "@nestjs/common";
 import {
   ApiTags,
   ApiOperation,
@@ -27,7 +20,6 @@ export class QuizController {
   // ==================== ADMIN ENDPOINTS ====================
 
   @Post("admin/create")
-
   @ApiOperation({
     summary: "[Admin] Create a new quiz",
     description:
@@ -40,7 +32,6 @@ export class QuizController {
   }
 
   @Get("admin/all")
-
   @ApiOperation({ summary: "[Admin] Get all quizzes" })
   @ApiResponse({ status: 200, description: "Returns all quizzes" })
   async getAllQuizzes() {
@@ -50,7 +41,6 @@ export class QuizController {
   // ==================== USER ENDPOINTS ====================
 
   @Get("list")
-
   @ApiOperation({
     summary: "Get all active quizzes",
     description: "Returns list of quizzes with user's completion status",
@@ -61,7 +51,6 @@ export class QuizController {
   }
 
   @Get("slug/:slug")
-
   @ApiOperation({
     summary: "Get quiz by slug",
     description:
@@ -75,7 +64,6 @@ export class QuizController {
   }
 
   @Post(":quizId/start")
-
   @ApiOperation({
     summary: "Start a quiz attempt",
     description: "Begin the quiz. Can only attempt once per quiz.",
@@ -87,7 +75,6 @@ export class QuizController {
   }
 
   @Post(":quizId/submit")
-
   @ApiOperation({
     summary: "Submit quiz answers",
     description:
@@ -122,7 +109,6 @@ export class QuizController {
   }
 
   @Get("history")
-
   @ApiOperation({ summary: "Get user's quiz history" })
   @ApiResponse({
     status: 200,

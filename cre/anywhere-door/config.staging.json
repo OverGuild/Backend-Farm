@@ -1,0 +1,6 @@
+{
+  "maxGasUsd": 50,
+  "maxSlippagePercent": 3,
+  "receiverAddress": "0xE113928371eE978C5535702ef07690e12F83277C",
+  "receiverChainSelector": "arbitrum-sepolia"
+}

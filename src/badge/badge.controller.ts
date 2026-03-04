@@ -6,11 +6,7 @@ import {
   Param,
   UnauthorizedException,
 } from "@nestjs/common";
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-} from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { BadgeService } from "./badge.service";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { CreateBadgeDto } from "./dto/create-badge.dto";
@@ -23,7 +19,6 @@ export class BadgeController {
   constructor(private readonly badgeService: BadgeService) {}
 
   @Get()
-
   @ApiOperation({ summary: "Get all badges with user status" })
   async getBadges(@CurrentUser("sub") userId: string) {
     return this.badgeService.getBadges(userId);
@@ -40,7 +35,6 @@ export class BadgeController {
   }
 
   @Post(":id/claim")
-
   @ApiOperation({ summary: "Submit proof to claim a badge" })
   async submitProof(
     @CurrentUser("sub") userId: string,
@@ -51,7 +45,6 @@ export class BadgeController {
   }
 
   @Post("verify")
-
   @ApiOperation({ summary: "Verify user proof (Admin only)" })
   async verifyBadge(@Body() body: VerifyBadgeDto) {
     return this.badgeService.verifyProof(

@@ -99,8 +99,10 @@ export class PlantProcessor {
 
   @Process(PlantJobType.UPDATE_PLANT_STAGES)
   async handleUpdatePlantStages(job: Job<UpdatePlantStagesJobData>) {
-    this.logger.log("Processing plant stage updates... (DEPRECATED: Now handled by Hourly Growth)");
-    
+    this.logger.log(
+      "Processing plant stage updates... (DEPRECATED: Now handled by Hourly Growth)",
+    );
+
     // NOTE: This job is deprecated as we moved all stage transitions to handleHourlyGrowth
     // to ensure stage progression is tied to active growth (hydration) rather than wall-clock time.
     return { success: true, updatedCount: 0 };
@@ -122,9 +124,9 @@ export class PlantProcessor {
       }
 
       const now = new Date();
-      let updated = false;
+      const updated = false;
       const oldStage = plant.stage;
-      let newStage = plant.stage;
+      const newStage = plant.stage;
 
       // NOTE: This logic is DEPRECATED. Stage transitions are now handled by handleHourlyGrowth.
       // We explicitly skip this legacy check to prevent premature jumps to GROWING.
@@ -264,7 +266,11 @@ export class PlantProcessor {
         // 2. Growth Logic (Wall-Clock Time)
         // Growth is calculated from plantedAt time, maintained in real-time.
         // Only calculate growth if plant is NOT dead (and didn't just die).
-        if (updates.stage !== "DEAD" && stage !== "DEAD" && stage !== "MATURE") {
+        if (
+          updates.stage !== "DEAD" &&
+          stage !== "DEAD" &&
+          stage !== "MATURE"
+        ) {
           // Calculate age in hours from planting time
           const ageHours = Math.floor((nowMs - plantedMs) / (1000 * 60 * 60));
 

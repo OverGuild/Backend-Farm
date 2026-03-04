@@ -12,7 +12,7 @@ export class DefiMasterService {
   constructor(
     private readonly userService: UserService,
     private readonly configService: ConfigService,
-  ) { }
+  ) {}
 
   async ask(userId: string, dto: AskDefiMasterDto) {
     // 1. Deduct Gold

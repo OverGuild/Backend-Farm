@@ -1,0 +1,14 @@
+
+// ==================== AI AGENT ====================
+
+model AgentContent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()"))
+  agentId   String?  @map("agent_id")
+  title     String?
+  content   String
+  reference String?  @unique // For upserting/updating specific content
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("agent_contents")
+}

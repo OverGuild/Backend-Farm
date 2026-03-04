@@ -39,6 +39,7 @@ export class ShopService implements OnModuleInit {
   constructor(
     @Inject(forwardRef(() => InventoryService))
     private readonly inventoryService: InventoryService,
+    @Inject(PrismaService)
     private readonly prisma: PrismaService,
     private readonly landService: LandService,
     private readonly progressionService: ProgressionService,
@@ -46,7 +47,14 @@ export class ShopService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    await this.seedDefaultItems();
+    try {
+      await this.seedDefaultItems();
+    } catch (error) {
+      console.error(
+        "[ShopService] Failed to seed default items:",
+        error.message,
+      );
+    }
   }
 
   private async seedDefaultItems() {

@@ -26,14 +26,12 @@ export class GameController {
   }
 
   @Post()
-
   @ApiOperation({ summary: "Create a new game" })
   async createGame(@Request() req, @Body() dto: CreateGameDto) {
     return this.gameService.createGame(req.user.sub, dto);
   }
 
   @Post("score")
-
   @ApiOperation({ summary: "Save user score (only updates if higher)" })
   async saveScore(@Request() req, @Body() dto: SaveScoreDto) {
     return this.gameService.saveScore(req.user.sub, dto);
@@ -50,7 +48,6 @@ export class GameController {
   }
 
   @Get("rank/:gameId")
-
   @ApiOperation({ summary: "Get current user rank" })
   async getUserRank(@Request() req, @Param("gameId") gameId: string) {
     return this.gameService.getUserRank(req.user.sub, gameId);

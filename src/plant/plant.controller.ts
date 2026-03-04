@@ -7,11 +7,7 @@ import {
   Body,
   Delete,
 } from "@nestjs/common";
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-} from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { PlantService } from "./plant.service";
 import { PlantSeedDto, InteractPlantDto } from "./dto/plant.dto";

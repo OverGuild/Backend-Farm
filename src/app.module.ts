@@ -36,7 +36,12 @@ import { WaitlistModule } from "./waitlist/waitlist.module";
 import { HoroscopeModule } from "./horoscope/horoscope.module";
 import { TarotModule } from "./tarot/tarot.module";
 import { DefiMasterModule } from "./defi-master/defi-master.module";
-
+import { BlockchainModule } from "./blockchain/blockchain.module";
+import { ClassroomModule } from "./classroom/classroom.module";
+import { AnywhereDoorModule } from "./anywhere-door/anywhere-door.module";
+import { AgentModule } from "./agent/agent.module";
+import { CatModule } from "./cat/cat.module";
+import { FriendCardsModule } from "./friend-cards/friend-cards.module";
 import * as Joi from "joi";
 
 @Module({
@@ -58,6 +63,12 @@ import * as Joi from "joi";
         REDIS_HOST: Joi.string().default("localhost"),
         REDIS_PORT: Joi.number().default(6379),
         PERPLEXITY_API_KEY: Joi.string().optional(),
+        GEMINI_API_KEY: Joi.string().optional(),
+        BLOCKCHAIN_NETWORK: Joi.string()
+          .valid("arbitrum-sepolia", "creditcoin-testnet")
+          .optional(),
+        BLOCKCHAIN_PRIVATE_KEY: Joi.string().optional(),
+        CRE_WORKFLOW_ENDPOINT: Joi.string().optional(),
       }),
     }),
     // Conditionally load ScheduleModule (Cron)
@@ -76,6 +87,7 @@ import * as Joi from "joi";
       inject: [ConfigService],
     }),
     SupabaseModule,
+    AgentModule,
     AuthModule,
     UserModule,
     LandModule,
@@ -103,6 +115,11 @@ import * as Joi from "joi";
     HoroscopeModule,
     TarotModule,
     DefiMasterModule,
+    BlockchainModule,
+    ClassroomModule,
+    AnywhereDoorModule,
+    CatModule,
+    FriendCardsModule,
     CacheModule.registerAsync({
       isGlobal: true,
       imports: [ConfigModule],

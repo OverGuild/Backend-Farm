@@ -7,11 +7,7 @@ import {
   Param,
   Query,
 } from "@nestjs/common";
-import {
-  ApiTags,
-  ApiOperation,
-  ApiQuery,
-} from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiQuery } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { TradeService } from "./trade.service";
 import {
