@@ -8,6 +8,7 @@
   <img src="https://img.shields.io/badge/NestJS-E0234E?style=for-the-badge&logo=nestjs&logoColor=white" />
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
   <img src="https://img.shields.io/badge/Chainlink-375BD2?style=for-the-badge&logo=chainlink&logoColor=white" />
+  <img src="https://img.shields.io/badge/Creditcoin-4CAF50?style=for-the-badge&logo=ethereum&logoColor=white" />
   <img src="https://img.shields.io/badge/Solidity-363636?style=for-the-badge&logo=solidity&logoColor=white" />
   <img src="https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white" />
   <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white" />
@@ -309,10 +310,17 @@ REDIS_PASSWORD=""
 # ─── AI Services ─────────────────────────────────────────────────
 GEMINI_API_KEY="your-gemini-api-key"
 PERPLEXITY_API_KEY="your-perplexity-key"    # optional
+AI_TEACHER_SERVICE_URL="https://agent.overguild.com/api/chat"
 
 # ─── Blockchain ──────────────────────────────────────────────────
-BLOCKCHAIN_NETWORK="arbitrum-sepolia"
+# Use 'creditcoin-testnet' for USC/academy features
+# Use 'arbitrum-sepolia' for cross-chain bridge features
+BLOCKCHAIN_NETWORK="creditcoin-testnet"
 BLOCKCHAIN_PRIVATE_KEY="your-deployer-private-key"
+
+# ─── CreditCoin USC ──────────────────────────────────────────────
+# Address of deployed CyberCatReputationUSC on Creditcoin Testnet
+USC_CONTRACT_ADDRESS="<deployed address>"
 
 # ─── FundX Integration ───────────────────────────────────────────
 FUNDX_API_URL="https://backend-fundx.onrender.com"
@@ -404,7 +412,7 @@ cre workflow simulate ./cre/anywhere-door --target staging-settings
 
 ## ⛓️ Smart Contracts
 
-Built with **Foundry**. Deployed on **Arbitrum Sepolia** and **Creditcoin Testnet**.
+Built with **Foundry**. Deployed on both **Creditcoin Testnet** (primary academy chain) and **Arbitrum Sepolia** (CRE bridge chain).
 
 ```bash
 # Build contracts
@@ -413,18 +421,21 @@ forge build
 # Run contract tests
 forge test
 
-# Deploy (update script/Deploy.s.sol first)
-forge script script/Deploy.s.sol --rpc-url <RPC_URL> --broadcast
+# Deploy all contracts to a network
+forge script contracts/script/Deploy.s.sol \
+  --rpc-url <RPC_URL> \
+  --broadcast \
+  --private-key $PRIVATE_KEY
 ```
 
-| Contract | What It Does |
-|----------|-------------|
-| `FriendCards.sol` | Soulbound ERC-1155. 7 CyberCat types. Friend relationship proof on-chain. |
-| `CyberCatEngine.sol` | XP tracking & on-chain leveling. Triggered by backend on quest completion. |
-| `SkillMarketplace.sol` | On-chain skill trading layer |
-| `QuestPaymaster.sol` | Quest payment and reward rails |
-| `CyberCatReputationUSC.sol` | Academic/skill reputation score (Creditcoin Testnet) |
-| `AnywhereDoorReceiver.sol` | Receives Chainlink DON-signed cross-chain bridge reports |
+| Contract | File | What It Does |
+|----------|------|--------------|
+| `FriendCards.sol` | `contracts/src/FriendCards.sol` | Soulbound ERC-1155. 7 CyberCat archetypes. FriendCard minted on friendship acceptance. |
+| `CyberCatEngine.sol` | `contracts/src/CyberCatEngine.sol` | XP tracking & on-chain leveling. `BACKEND_ROLE` required to call `recordQuestCompletion`. |
+| `SkillMarketplace.sol` | `contracts/src/SkillMarketplace.sol` | On-chain skill trading layer |
+| `QuestPaymaster.sol` | `contracts/src/QuestPaymaster.sol` | Quest payment and reward rails |
+| `CyberCatReputationUSC.sol` | `contracts/src/CyberCatReputationUSC.sol` | **USC reputation on Creditcoin Testnet.** Uses native Merkle verifier precompile. Score 0–1000. |
+| `AnywhereDoorReceiver.sol` | `contracts/src/AnywhereDoorReceiver.sol` | Receives Chainlink DON-signed bridge reports on Arbitrum Sepolia |
 
 ---
 
@@ -481,25 +492,185 @@ POST /tarot/read                  # AI tarot reading
 
 ## 🔗 Deployed Contracts
 
-### Creditcoin Testnet (Chain 102031)
+### 🟣 Creditcoin Testnet (Chain ID: 102031)
 
-| Contract | Address |
-|----------|---------|
-| FriendCards | `0xbbA5349A0Ff2bDFb5ecDA3FC341dE48462106444` |
-| CyberCatEngine | `0x4B9BB9d553faEA260f8d69CB7F9Dd7503b0D8c3b` |
-| SkillMarketplace | `0x816ce40dfB131d111F855260F681b2F465575620` |
-| QuestPaymaster | `0x4F912a0dEaa24a67831bd933c8aA26b6ED272608` |
+> Primary academy chain. All learner identity, reputation, and quest contracts live here.
+> **RPC:** `https://rpc.cc3-testnet.creditcoin.network`
+> **Explorer:** [https://creditcoin-testnet.blockscout.com](https://creditcoin-testnet.blockscout.com)
 
-### Arbitrum Sepolia (Chain 421614)
+| Contract | Address | Explorer Link |
+|----------|---------|---------------|
+| **FriendCards** (ERC-1155 Soulbound / ERC-8004 Identity) | `0xbbA5349A0Ff2bDFb5ecDA3FC341dE48462106444` | [View ↗](https://creditcoin-testnet.blockscout.com/address/0xbbA5349A0Ff2bDFb5ecDA3FC341dE48462106444) |
+| **CyberCatEngine** (XP + Leveling) | `0x4B9BB9d553faEA260f8d69CB7F9Dd7503b0D8c3b` | [View ↗](https://creditcoin-testnet.blockscout.com/address/0x4B9BB9d553faEA260f8d69CB7F9Dd7503b0D8c3b) |
+| **SkillMarketplace** | `0x816ce40dfB131d111F855260F681b2F465575620` | [View ↗](https://creditcoin-testnet.blockscout.com/address/0x816ce40dfB131d111F855260F681b2F465575620) |
+| **QuestPaymaster** | `0x4F912a0dEaa24a67831bd933c8aA26b6ED272608` | [View ↗](https://creditcoin-testnet.blockscout.com/address/0x4F912a0dEaa24a67831bd933c8aA26b6ED272608) |
+| **CyberCatReputationUSC** ⭐ USC | *(set USC_CONTRACT_ADDRESS after deploy)* | Deploy via `contracts/script/Deploy.s.sol` |
 
-| Contract | Address |
-|----------|---------|
-| FriendCards | `0xF94bEBfC920990E284c28039A5359301578c6640` |
-| CyberCatEngine | `0x4748FEB6Fb3335476154df7da978A48769509eF1` |
-| AnywhereDoorReceiver | `0xE113928371eE978C5535702ef07690e12F83277C` |
-| MockUSDC | `0x754C83162976222A70Fc258CAf941aa892F225A9` |
+> ⭐ See the **[USC Integration section below](#-creditcoin-usc-integration-proof)** for full on-chain proof and code paths.
+
+### 🔵 Arbitrum Sepolia (Chain ID: 421614)
+
+> Cross-chain bridge and Chainlink CRE target chain.
+> **RPC:** `https://sepolia-rollup.arbitrum.io/rpc`
+> **Explorer:** [https://sepolia.arbiscan.io](https://sepolia.arbiscan.io)
+
+| Contract | Address | Explorer Link |
+|----------|---------|---------------|
+| **FriendCards** (ERC-1155 Soulbound) | `0xF94bEBfC920990E284c28039A5359301578c6640` | [View ↗](https://sepolia.arbiscan.io/address/0xF94bEBfC920990E284c28039A5359301578c6640) |
+| **CyberCatEngine** (XP + Leveling) | `0x4748FEB6Fb3335476154df7da978A48769509eF1` | [View ↗](https://sepolia.arbiscan.io/address/0x4748FEB6Fb3335476154df7da978A48769509eF1) |
+| **SkillMarketplace** | `0xDb6cB85689e8397f419b9287d9F2DFd695944fCC` | [View ↗](https://sepolia.arbiscan.io/address/0xDb6cB85689e8397f419b9287d9F2DFd695944fCC) |
+| **QuestPaymaster** | `0x6EC34b8287DC04b5f90c79DcCDD46A4Ea2C2813d` | [View ↗](https://sepolia.arbiscan.io/address/0x6EC34b8287DC04b5f90c79DcCDD46A4Ea2C2813d) |
+| **AnywhereDoorReceiver** (Chainlink CRE) | `0xE113928371eE978C5535702ef07690e12F83277C` | [View ↗](https://sepolia.arbiscan.io/address/0xE113928371eE978C5535702ef07690e12F83277C) |
+| **MockUSDC** (Test token) | `0x754C83162976222A70Fc258CAf941aa892F225A9` | [View ↗](https://sepolia.arbiscan.io/address/0x754C83162976222A70Fc258CAf941aa892F225A9) |
 
 ---
+
+## 🌐 Multi-Chain Architecture
+
+The Valley operates across two complementary chains, each with a distinct role:
+
+```
+┌─────────────────────────────┐         ┌───────────────────────────────┐
+│   CREDITCOIN TESTNET        │         │   ARBITRUM SEPOLIA             │
+│   Chain ID: 102031          │         │   Chain ID: 421614             │
+│                             │         │                                │
+│  ✅ FriendCards (ERC-1155)  │         │  ✅ FriendCards (ERC-1155)    │
+│  ✅ CyberCatEngine (XP)     │         │  ✅ CyberCatEngine (XP)       │
+│  ✅ SkillMarketplace        │         │  ✅ SkillMarketplace           │
+│  ✅ QuestPaymaster          │         │  ✅ QuestPaymaster             │
+│  ⭐ CyberCatReputationUSC   │         │  🌉 AnywhereDoorReceiver       │
+│     (Creditcoin-native      │         │     (Chainlink DON target)     │
+│      Merkle verifier)       │         │  🧪 MockUSDC (bridge test)     │
+└─────────────────────────────┘         └───────────────────────────────┘
+           │                                           │
+           └─────────── NestJS Backend ───────────────┘
+                    (BLOCKCHAIN_NETWORK env var
+                     switches the active chain)
+```
+
+**Switching chains** is a single env var change:
+```env
+# Use Creditcoin for academy/reputation features
+BLOCKCHAIN_NETWORK=creditcoin-testnet
+
+# Use Arbitrum for cross-chain bridge features
+BLOCKCHAIN_NETWORK=arbitrum-sepolia
+```
+
+All RPC URLs and contract addresses are managed in:
+```
+src/blockchain/network-configs.ts
+```
+
+---
+
+## ⭐ Creditcoin USC Integration Proof
+
+> **USC (Universal Score Contract)** is The Valley's on-chain learner reputation system, built natively for the Creditcoin blockchain using its unique `INativeQueryVerifier` precompile.
+
+### 📄 Contract: `CyberCatReputationUSC.sol`
+
+**File:** [`contracts/src/CyberCatReputationUSC.sol`](contracts/src/CyberCatReputationUSC.sol)
+
+Key architectural feature — the contract calls Creditcoin's **native precompile verifier** to validate Merkle proofs of on-chain activity (swaps, staking, NFT trades, loan repayments) before updating a user's reputation:
+
+```solidity
+// Creditcoin-native precompile — exists only on Creditcoin chain
+address public constant VERIFIER = 0x0000000000000000000000000000000000000FD2;
+
+interface INativeQueryVerifier {
+    struct MerkleProofEntry { bytes32 digest; bool isLeft; }
+    function verifyMerkleProof(
+        bytes32 merkleRoot,
+        MerkleProofEntry[] calldata siblings,
+        bytes32 lowerEndpointDigest
+    ) external view returns (bool);
+}
+```
+
+This means **reputation cannot be spoofed** — every score update requires a valid Merkle proof of a real on-chain event, verified by Creditcoin's consensus layer.
+
+### 📊 Reputation Score Formula (0–1000)
+
+```solidity
+function _computeScore(ReputationProfile storage p) internal view returns (uint256) {
+    // DeFi component (max 400)
+    defi += p.totalVolume / 1e20;       // +1 per $100 swap volume
+    defi += p.liquidityProvided / 1e19; // +1 per $10 LP
+    defi += p.borrowsPaid * 10;         // +10 per loan repaid
+
+    // NFT component (max 300)
+    nft += p.nftsOwned * 5;
+    nft += p.nftsSold * 10;
+    nft += p.nftFloorValue / 1e18;      // +1 per ETH floor value
+
+    // Staking component (max 300)
+    staking += p.totalStaked / 1e19;   // +1 per $10 staked
+    staking += p.stakingDuration;      // +1 per week staked
+}
+```
+
+Supported event types for proof submission: `SWAP`, `LP_ADD`, `LOAN_REPAY`, `NFT_BUY`, `NFT_SELL`, `STAKE`.
+
+### 🔌 Backend Integration Path
+
+The full data flow from on-chain USC score into the AI Classroom:
+
+```
+CyberCatReputationUSC.sol (Creditcoin)
+  └── getScore(walletAddress) → uint256
+         │
+         ▼
+src/blockchain/abis.ts
+  └── REPUTATION_USC_ABI = ["function getScore(address) view returns (uint256)"]
+         │
+         ▼
+src/blockchain/contracts.client.ts
+  └── ContractsClient.getReputationScore(walletAddress)
+      // Reads USC_CONTRACT_ADDRESS env var
+      // Uses ethers.JsonRpcProvider on Creditcoin RPC
+         │
+         ▼
+src/classroom/classroom.service.ts  → ClassroomService.chat()
+  └── 1. Fetch user.walletAddress from DB
+      2. Check Redis cache key: usc_score:{walletAddress} (5min TTL)
+      3. On miss → contractsClient.getReputationScore(wallet)
+      4. Pass reputationScore to aiTeacherClient.chat({ agentId, message, reputationScore })
+      5. AI Teacher gates advanced mentor sessions by score threshold
+```
+
+**Key files:**
+
+| File | Role |
+|------|------|
+| `contracts/src/CyberCatReputationUSC.sol` | On-chain USC contract (Creditcoin-native verifier) |
+| `contracts/script/Deploy.s.sol` | Deploy script (line 30: `new CyberCatReputationUSC()`) |
+| `src/blockchain/abis.ts` | `REPUTATION_USC_ABI` — ABI fragment for `getScore()` + `getReputation()` |
+| `src/blockchain/network-configs.ts` | `creditcoin-testnet` RPC + deployed addresses |
+| `src/blockchain/contracts.client.ts` | `getReputationScore()` — reads score via ethers.js |
+| `src/classroom/classroom.service.ts` | Consumes USC score, caches in Redis, gates AI mentor |
+
+**Environment variable required:**
+```env
+USC_CONTRACT_ADDRESS=<deployed CyberCatReputationUSC address on Creditcoin>
+BLOCKCHAIN_NETWORK=creditcoin-testnet
+```
+
+### 🤖 ERC-8004 Identity on Creditcoin
+
+The `FriendCards.sol` contract (also deployed on Creditcoin Testnet at `0xbbA5349A0Ff2bDFb5ecDA3FC341dE48462106444`) serves as the **ERC-8004 identity layer** for both human users and registered AI agents:
+
+- Each user (or AI agent) calls `mintCat(catType)` — one per wallet, permanently soulbound
+- `hasClaimed[msg.sender] = true` prevents any re-registration
+- `getCatType(address)` lets any contract or agent query the archetype of any wallet
+- `getCardBalances(address)` returns the full social graph of ERC-1155 card holdings
+
+This makes the Creditcoin deployment of `FriendCards.sol` the **on-chain registry of who's who** in The Valley — both humans and autonomous agents registered via the DeFi Master NPC.
+
+```
+Creditcoin Testnet Explorer:
+https://creditcoin-testnet.blockscout.com/address/0xbbA5349A0Ff2bDFb5ecDA3FC341dE48462106444
+```
 
 ## 🗂️ Project Structure
 
