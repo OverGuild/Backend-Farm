@@ -1,9 +1,12 @@
-import { Controller, Post, Get, Body, Param } from "@nestjs/common";
-import { ApiTags, ApiOperation } from "@nestjs/swagger";
+import { Controller, Post, Get, Body, Param, UseGuards } from "@nestjs/common";
+import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { AnywhereDoorService } from "./anywhere-door.service";
 import { TriggerBridgeDto } from "./dto";
 
 @ApiTags("anywhere-door")
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller("anywhere-door")
 export class AnywhereDoorController {
   constructor(private readonly anywhereDoorService: AnywhereDoorService) {}
