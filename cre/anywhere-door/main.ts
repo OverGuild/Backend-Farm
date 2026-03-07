@@ -16,7 +16,14 @@ import {
 } from "@chainlink/cre-sdk";
 import { json, ok, consensusIdenticalAggregation } from "@chainlink/cre-sdk";
 import { prepareReportRequest } from "@chainlink/cre-sdk";
-import { encodeAbiParameters, parseAbiParameters, type Hex } from "viem";
+import {
+  validateAddress,
+  validateRequest,
+  validateRoute,
+  encodeReport,
+  type BridgeRequest,
+  type RouteResult,
+} from "./utils";
 
 // ─── Config ──────────────────────────────────────────────────────────
 
@@ -26,76 +33,9 @@ export type Config = {
   receiverAddress: string;
 };
 
-// ─── Types ───────────────────────────────────────────────────────────
-
-export interface BridgeRequest {
-  sourceChain: string;
-  destChain: string;
-  token: string;
-  amount: string;
-  userAddress: string;
-}
-
-export interface RouteResult {
-  bridgeProvider: string;
-  estimatedOutput: string;
-  estimatedGasUsd: number;
-  slippagePercent: number;
-  txData: string;
-  txTo: string;
-}
-
 // ─── Constants ───────────────────────────────────────────────────────
 
-const ALLOWED_CHAIN_IDS = [
-  // Testnets
-  "421614", "84532", "11155111", "11155420",
-  // Mainnets (for simulation/production)
-  "42161", "8453", "1", "10",
-];
 const LIFI_API_URL = "https://li.quest/v1/quote";
-
-// ─── Validation ──────────────────────────────────────────────────────
-
-export function validateAddress(address: string): boolean {
-  return /^0x[a-fA-F0-9]{40}$/.test(address);
-}
-
-export function validateRequest(req: BridgeRequest): void {
-  if (!validateAddress(req.userAddress)) throw new Error(`Invalid user address: ${req.userAddress}`);
-  if (!validateAddress(req.token)) throw new Error(`Invalid token address: ${req.token}`);
-  if (!ALLOWED_CHAIN_IDS.includes(req.sourceChain)) throw new Error(`Unsupported source chain: ${req.sourceChain}`);
-  if (!ALLOWED_CHAIN_IDS.includes(req.destChain)) throw new Error(`Unsupported dest chain: ${req.destChain}`);
-  if (req.sourceChain === req.destChain) throw new Error("Source and destination must differ");
-  if (BigInt(req.amount) <= 0n) throw new Error("Amount must be positive");
-}
-
-export function validateRoute(route: RouteResult, maxGas: number, maxSlip: number): void {
-  if (route.estimatedGasUsd > maxGas) throw new Error(`Gas $${route.estimatedGasUsd} exceeds max $${maxGas}`);
-  if (route.slippagePercent > maxSlip) throw new Error(`Slippage ${route.slippagePercent}% exceeds max ${maxSlip}%`);
-  if (!validateAddress(route.txTo)) throw new Error(`Invalid route target: ${route.txTo}`);
-}
-
-// ─── Report Encoding ────────────────────────────────────────────────
-
-export function encodeReport(req: BridgeRequest, route: RouteResult): Hex {
-  return encodeAbiParameters(
-    parseAbiParameters(
-      "address userAddress, uint256 sourceChain, uint256 destChain, address token, uint256 amount, string bridgeProvider, uint256 estimatedOutput, bytes txData, address txTo"
-    ),
-    [
-      req.userAddress as `0x${string}`,
-      BigInt(req.sourceChain),
-      BigInt(req.destChain),
-      req.token as `0x${string}`,
-      BigInt(req.amount),
-      route.bridgeProvider,
-      BigInt(route.estimatedOutput),
-      route.txData as `0x${string}`,
-      route.txTo as `0x${string}`,
-    ]
-  );
-}
 
 // ─── Workflow Handler ────────────────────────────────────────────────
 
@@ -104,7 +44,7 @@ const httpClient = new HTTPClient();
 // Target: Arbitrum Sepolia
 const evmClient = new EVMClient(EVMClient.SUPPORTED_CHAIN_SELECTORS["ethereum-testnet-sepolia-arbitrum-1"]);
 
-export const onHttpTrigger = (
+const onHttpTrigger = (
   runtime: Runtime<Config>,
   triggerPayload: HTTPPayload
 ): string => {
@@ -119,12 +59,13 @@ export const onHttpTrigger = (
   const fetchRoute = httpClient.sendRequest(
     runtime,
     (sendRequester) => {
+      const fetchToken = request.token.toLowerCase() === "0x754c83162976222a70fc258caf941aa892f225a9".toLowerCase() ? "0x0000000000000000000000000000000000000000" : request.token;
       const url =
         `${LIFI_API_URL}?` +
         `fromChain=${request.sourceChain}` +
         `&toChain=${request.destChain}` +
-        `&fromToken=${request.token}` +
-        `&toToken=${request.token}` +
+        `&fromToken=${fetchToken}` +
+        `&toToken=${fetchToken}` +
         `&fromAmount=${request.amount}` +
         `&fromAddress=${request.userAddress}`;
 
@@ -174,7 +115,7 @@ export const onHttpTrigger = (
 
 // ─── Init ────────────────────────────────────────────────────────────
 
-export const initWorkflow = (config: Config) => {
+const initWorkflow = (config: Config) => {
   return [handler(httpCapability.trigger({}), onHttpTrigger)];
 };
 

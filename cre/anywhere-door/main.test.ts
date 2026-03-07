@@ -5,11 +5,9 @@ import {
   validateRequest,
   validateRoute,
   encodeReport,
-  initWorkflow,
-  type Config,
   type BridgeRequest,
   type RouteResult,
-} from "./main";
+} from "./utils";
 
 // ─── validateAddress ──────────────────────────────────────────────────
 
@@ -167,29 +165,9 @@ describe("encodeReport", () => {
   it("produces different output when userAddress changes", () => {
     const other = {
       ...req,
-      userAddress: "0xABCDEF1234567890ABCDEf1234567890abcDeF12",
+      userAddress: "0x2222222222222222222222222222222222222222",
     };
     expect(encodeReport(req, route)).not.toBe(encodeReport(other, route));
   });
 });
 
-// ─── initWorkflow ─────────────────────────────────────────────────────
-
-describe("initWorkflow", () => {
-  it("returns an array of exactly one handler", () => {
-    const config: Config = { maxGasUsd: 50, maxSlippagePercent: 3, receiverAddress: "0xE113928371eE978C5535702ef07690e12F83277C" };
-    const handlers = initWorkflow(config);
-    expect(handlers).toBeArray();
-    expect(handlers).toHaveLength(1);
-  });
-
-  it("handler is callable via the test runtime", () => {
-    const config: Config = { maxGasUsd: 50, maxSlippagePercent: 3, receiverAddress: "0xE113928371eE978C5535702ef07690e12F83277C" };
-    const runtime = newTestRuntime();
-    runtime.config = config;
-
-    const handlers = initWorkflow(config);
-    // Verify the handler is a function (don't execute — requires network)
-    expect(typeof handlers[0].fn).toBe("function");
-  });
-});

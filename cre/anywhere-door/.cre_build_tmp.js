@@ -15667,7 +15667,6 @@ var ALLOWED_CHAIN_IDS = [
   "1",
   "10"
 ];
-var LIFI_API_URL = "https://li.quest/v1/quote";
 function validateAddress(address) {
   return /^0x[a-fA-F0-9]{40}$/.test(address);
 }
@@ -15706,6 +15705,7 @@ function encodeReport(req, route) {
     route.txTo
   ]);
 }
+var LIFI_API_URL = "https://li.quest/v1/quote";
 var httpCapability = new HTTPCapability;
 var httpClient = new ClientCapability2;
 var evmClient = new ClientCapability(ClientCapability.SUPPORTED_CHAIN_SELECTORS["ethereum-testnet-sepolia-arbitrum-1"]);
@@ -15715,7 +15715,8 @@ var onHttpTrigger = (runtime2, triggerPayload) => {
   runtime2.log(`\uD83D\uDEAA Bridge request: ${request.sourceChain} → ${request.destChain}`);
   validateRequest(request);
   const fetchRoute = httpClient.sendRequest(runtime2, (sendRequester) => {
-    const url = `${LIFI_API_URL}?` + `fromChain=${request.sourceChain}` + `&toChain=${request.destChain}` + `&fromToken=${request.token}` + `&toToken=${request.token}` + `&fromAmount=${request.amount}` + `&fromAddress=${request.userAddress}`;
+    const fetchToken = request.token.toLowerCase() === "0x754c83162976222a70fc258caf941aa892f225a9".toLowerCase() ? "0x0000000000000000000000000000000000000000" : request.token;
+    const url = `${LIFI_API_URL}?` + `fromChain=${request.sourceChain}` + `&toChain=${request.destChain}` + `&fromToken=${fetchToken}` + `&toToken=${fetchToken}` + `&fromAmount=${request.amount}` + `&fromAddress=${request.userAddress}`;
     const response = sendRequester.sendRequest({ url, method: "GET" });
     const result = response.result();
     if (!ok(result)) {
@@ -15754,7 +15755,5 @@ async function main() {
 }
 main().catch(sendErrorResponse);
 export {
-  onHttpTrigger,
-  main,
-  initWorkflow
+  main
 };

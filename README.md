@@ -1,868 +1,570 @@
-# 🌱 OverGuild Backend - Farm Service
+<div align="center">
+
+# 🌿 The Valley — OverGuild Backend
+
+### *Grow. Learn. Bridge Worlds.*
 
 <p align="center">
-  <img src="https://img.shields.io/badge/NestJS-E0234E?style=for-the-badge&logo=nestjs&logoColor=white" alt="NestJS" />
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma" />
-  <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
-  <img src="https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/NestJS-E0234E?style=for-the-badge&logo=nestjs&logoColor=white" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
+  <img src="https://img.shields.io/badge/Chainlink-375BD2?style=for-the-badge&logo=chainlink&logoColor=white" />
+  <img src="https://img.shields.io/badge/Solidity-363636?style=for-the-badge&logo=solidity&logoColor=white" />
+  <img src="https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white" />
+  <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white" />
+  <img src="https://img.shields.io/badge/Socket.io-010101?style=for-the-badge&logo=socket.io&logoColor=white" />
+  <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" />
 </p>
 
-Backend service for OverGuild - A Web3 GameFi platform where users grow virtual plants through social interactions, event participation, and GitHub contributions.
+**OverGuild** is a cross-chain Web3 Social GameFi ecosystem where users grow virtual plants, forge on-chain friendships, master DeFi through AI mentors, and earn real-world phygital rewards — all powered by Chainlink's decentralized oracle network.
 
-## 📋 Table of Contents
+</div>
 
-- [Features](#-features)
-- [Tech Stack](#-tech-stack)
-- [Getting Started](#-getting-started)
-- [Environment Variables](#-environment-variables)
-- [Database Setup](#-database-setup)
-- [API Documentation](#-api-documentation)
-- [Project Structure](#-project-structure)
-- [Development](#-development)
-- [Deployment](#-deployment)
+---
 
-## ✨ Features
+## ✨ What Makes OverGuild Unique
 
-### 🔐 Authentication
+| Feature | Description |
+|---------|-------------|
+| 🌱 **Virtual Ecology** | Social-driven plant garden with harvest-based in-game economy |
+| 🌉 **Chainlink Anywhere Door** | Cross-chain asset bridging via Chainlink DON + Li.Fi consensus |
+| 🎓 **The Academy — Classroom** | AI Teacher/Mentor (Gemini) + daily quests + on-chain USC reputation |
+| 🐈 **The Academy — CyberCat** | 7 archetype companions, each granting a learner identity on-chain |
+| 🤖 **DeFi Master NPC** | AI-powered DeFi advisor + **ERC-8004 AI Agent** registration portal |
+| 🐈 **Soulbound NFTs** | FriendCards (ERC-1155, non-transferable) — proof of social connection |
+| 💱 **P2P Marketplace** | Real-time in-game trading and open marketplace |
+| 🎁 **Phygital Rewards** | Redeem in-game resources for real-world items (iPhone, Gold, Headsets) |
+| 🧩 **Blockchain Quizzes** | Knowledge quizzes with XP, Gold, and on-chain Badge NFT rewards |
+| 🔮 **AI Entertainment** | Horoscope readings, Tarot card sessions powered by AI |
+| 🎮 **Mini-Games** | Multiple games with score tracking and global leaderboards |
 
-- **Wallet Registration** - Register new users with wallet address
-- **Wallet Login** - Login with existing wallet address (no signature)
-- **JWT Tokens** - Stateless authentication
-- **Auto-create Assets** - New users receive 1 Land + 1 Plant automatically
+---
 
-### 👤 User Management
+## 🔄 How It Works
 
-- **Profile Management** - Get/Update username, avatar, network
-- **Multi-chain Support** - Sui, Ethereum networks
-- **QR Code Generation** - For user identity and social interactions
+### 1. 🌱 The Social Garden
 
-### 📦 Inventory System
+The heart of The Valley is a **social-driven virtual garden**. Every user starts with 1 land plot and 1 companion plant ready to grow.
 
-- **Complete Item Management** - View, add, remove, transfer all items
-- **Item Categories** - Seeds, Fruits, Fertilizers, Event Rewards
-- **Filtering & Search** - Filter by category, search by item type
-- **Item Transfer** - Send items to other users (by wallet or user ID)
-- **Rich Metadata** - Item names, rarity, icons, descriptions
-- **Inventory Summary** - Quick overview of totals by category
+- **Social Watering**: Any user can water any plant — growth is a community effort
+- **Growth Stages**: Plants evolve through `SPROUT → BLOOM → FRUIT` stages the more interactions they receive
+- **Wilt Timer**: Plants need care within 72 hours or they go `DEAD` — a Tamagotchi-style retention loop
+- **Health States**: `HEALTHY` → `WILTING` (<24h left) → `CRITICAL` (<12h left) → `DEAD`
+- **Harvest**: Fully grown plants yield fruits (Trees, Mushrooms, Algae Spores) that fuel the entire in-game economy
 
-### 🎁 Phygital Exchange (Real-world Rewards)
+### 2. 🌉 Cross-Chain Anywhere Door (Chainlink)
 
-- **Multi-resource Pricing** - Redeem rewards using Trees / Mushrooms / Spores (FRUIT_TREE / FRUIT_MUSHROOM / FRUIT_ALGAE)
-- **Reward Catalog API** - `GET /phygital/rewards` returns price table + current balances
-- **Redeem Flow** - `POST /phygital/redeem` spends resources and records an off-chain redemption request
-- **History Tracking** - `GET /phygital/redemptions` lists past redemptions for the user
+The flagship technical innovation. Users can bridge assets across chains seamlessly:
 
-| Reward              | Exchange Cost                              |
-| ------------------- | ------------------------------------------ |
-| **Tote Bag**        | 1 Tree / 7 Mushrooms / 14 Spores           |
-| **Lottery Ticket**  | 5 Trees / 50 Mushrooms / 100 Spores        |
-| **Razer Headset**   | 10 Trees / 200 Mushrooms / 400 Spores      |
-| **$300 Voucher**    | 50 Trees / 1000 Mushrooms / 2000 Spores    |
-| **1 Chi Gold 9999** | 100 Trees / 2000 Mushrooms / 4000 Spores   |
-| **Latest iPhone**   | 150 Trees / 3000 Mushrooms / 6000 Spores   |
-| **1 Seed NFT**      | _5000 Mushrooms / 10000 Spores_ (no Trees) |
+```
+User calls POST /anywhere-door/bridge
+         │
+         ▼
+  Chainlink CRE DON Workflow activated
+         │
+         ├─► 1. Parse BridgeRequest (sourceChain, destChain, token, amount)
+         ├─► 2. HTTPClient → Li.Fi API (/v1/quote) — consensus across all DON nodes
+         ├─► 3. Validate: gas ≤ $50 USD, slippage ≤ 3%, address checksum
+         ├─► 4. encodeAbiParameters (viem) → runtime.report() — DON cryptographic sign
+         └─► 5. EVMClient.writeReport() → AnywhereDoorReceiver.sol (on-chain)
+```
 
-### 🛒 Gold Shop
+The Chainlink Decentralized Oracle Network achieves **multi-node consensus** on the bridge route before committing anything on-chain — providing security by design.
 
-- **Gold Currency** - Uses `balanceGold` from the user profile as soft currency
-- **Weekly / Daily Limits** - Some items have per-day or per-week purchase caps
-- **Mushroom Spore Exchange** - Convert Algae Spores into Mushrooms via the shop
+### 3. 🐈 On-Chain Identity (NFTs)
 
-| Item                    | Price / Requirement                                                  | Limit     |
-| ----------------------- | -------------------------------------------------------------------- | --------- |
-| **Shovel**              | 500 Gold                                                             | 1 / week  |
-| **Bug Catch Glove**     | 30 Gold                                                              | Unlimited |
-| **Growth Water**        | 100 Gold                                                             | 1 / day   |
-| **Fish Food**           | 20 Gold                                                              | Unlimited |
-| **Mushroom Spore Swap** | 0 Gold + 5x Algae Spore (FRUIT_ALGAE) → 1x Mushroom (FRUIT_MUSHROOM) | 2 / week  |
+Every social action on OverGuild is backed by real on-chain state:
 
-### 📍 Event Check-in (Location Service)
+- **CyberCat**: Claim 1 of 7 unique companions (Origin Cat, Mystic Cat, Scholar Cat, Time Cat, Ninja Cat, Scout Cat, Builder Cat). One per wallet. Permissionless, self-mint.
+- **FriendCards**: Soulbound ERC-1155 NFTs minted for both parties when a friend request is accepted. Non-transferable — true social proof.
+- **CyberCatEngine**: Every completed quest records XP on-chain. Level = `floor(sqrt(xp/100))`.
 
-- **FundX Integration** - Microservice communication via REST API
-- **Active Events** - Get upcoming events from FundX
-- **Check-in System** - Validate event time and status
-- **Reward System** - 3x SEED_COMMON per check-in
-- **Duplicate Prevention** - One check-in per user per event
+### 4. 🎓 The Academy — Classroom
 
-### 🌱 Ecology Service (Plant Lifecycle)
+The Valley is more than a game — it is a **Web3 learning hub** built around the belief that education and play belong together.
 
-- **Auto Plant on Register** - New users receive 1 Land + 1 Plant (SEED stage) automatically
-- **Plant Growth Stages** - Plants grow through SEED → SPROUT → BLOOM → FRUIT
-- **Social Watering** - Water any plant to help it grow (rate limit: 1 water per hour per plant)
-- **Growth Thresholds** - 3 waters to SPROUT, 8 to BLOOM, 15 to FRUIT
-- **Harvest System** - Harvest fruits when plant reaches FRUIT stage (base 3 + bonus fruits)
-- **72h Wilt System** - Plants automatically marked as DEAD if not interacted with for 72 hours
-- **Cron Job** - Automatic wilt check runs every hour
-- **Health Status** - Real-time health tracking (HEALTHY, WILTING, CRITICAL, DEAD)
+#### 🧑‍🏫 AI Teacher & Mentor System
 
-## 🛠 Tech Stack
+Every user has access to a personal AI Teacher and AI Mentor, powered by **Gemini 2.5 Flash** and routed through the dedicated `agent.overguild.com` AI service:
 
-- **Framework**: [NestJS](https://nestjs.com/) - Progressive Node.js framework
-- **Language**: [TypeScript](https://www.typescriptlang.org/) - Type-safe JavaScript
-- **Database**: [Supabase](https://supabase.com/) (PostgreSQL) - Open-source Firebase alternative
-- **ORM**: [Prisma](https://www.prisma.io/) - Next-generation ORM
-- **Authentication**: [@nestjs/jwt](https://docs.nestjs.com/security/authentication) - Wallet-based JWT tokens
-- **Documentation**: [Swagger/OpenAPI](https://swagger.io/) - Interactive API docs
-- **Package Manager**: [pnpm](https://pnpm.io/) - Fast, disk space efficient
+- **POST `/classroom/chat`** — Chat freely with your AI Teacher or Mentor. Ask about blockchain, DeFi, smart contracts, or strategy.
+- **Dual AI Mode**: The system intelligently routes between a *Teacher* (structured lessons) and a *Mentor* (contextual advice) depending on the user's need.
+- **Paywall Gate**: Advanced mentor sessions are gated by USC reputation score — incentivizing learning progression.
 
-## 🚀 Getting Started
+#### 📜 Daily Lessons & Quest System
+
+- **GET `/classroom/lesson`** — Retrieve the day's structured lesson (public, no auth required)
+- **GET `/classroom/quest/active`** — View the current active quest
+- **POST `/classroom/quest/complete`** — Submit quest completion and unlock skills
+- **GET `/classroom/skills`** — Browse your unlocked skill tree
+
+#### 🏅 On-Chain USC Reputation
+
+Learning progress isn't just a database score — it lives on-chain:
+
+- `CyberCatReputationUSC.sol` deployed on **Creditcoin Testnet** records each user's academic standing
+- The backend reads this score via `ContractsClient.getReputationScore(walletAddress)` and caches it in **Redis (5 min TTL)**
+- A higher USC score unlocks gated classroom features and signals trust across the ecosystem
+
+#### 🧩 Blockchain Knowledge Quizzes
+
+The classroom is reinforced by hands-on quiz challenges:
+
+- One attempt per quiz — no retries, results are permanent
+- Submit answers → instant grading → **XP + Gold** awarded
+- **Perfect score (100%)** → earn a unique **Badge NFT** tied to the topic (e.g. `cardano-master`)
+- Public leaderboard per quiz: `GET /quiz/:id/leaderboard`
+
+---
+
+### 5. 🐈 The Academy — CyberCat (Learner Identity)
+
+Every learner in The Valley is represented by a **CyberCat** — a unique, on-chain AI companion that reflects their archetype and learning journey.
+
+#### The 7 CyberCat Archetypes
+
+| # | Type | Archetype |
+|---|------|-----------|
+| 1 | **Origin Cat** | The Pioneer — first movers and ecosystem builders |
+| 2 | **Mystic Cat** | The Strategist — deep thinkers and researchers |
+| 3 | **Scholar Cat** | The Learner — academy-focused, knowledge seekers |
+| 4 | **Time Cat** | The Historian — blockchain historians and archivists |
+| 5 | **Ninja Cat** | The Hacker — developers and technical contributors |
+| 6 | **Scout Cat** | The Explorer — cross-chain travelers and DeFi navigators |
+| 7 | **Builder Cat** | The Creator — protocol builders and DAO contributors |
+
+#### How to Claim Your CyberCat
+
+```bash
+# 1. Register (creates your wallet identity)
+POST /auth/register
+  { "walletAddress": "0x...", "username": "Alice", "network": "ethereum" }
+
+# 2. Claim your archetype (one per wallet, permissionless on-chain mint)
+POST /cat/claim
+  { "catType": 3 }   # 1–7 corresponding to the archetype table above
+
+# 3. Your CyberCat is now a Soulbound NFT on-chain
+# FriendCards.sol → mintCat(catType) → ERC-1155 minted to your wallet
+# hasClaimed[msg.sender] = true — cannot be changed
+```
+
+Your CyberCat stats (mood, hunger, name) live on the backend and evolve as you interact with the world:
+```bash
+GET  /cat          # View your cat info + on-chain balance status
+PATCH /cat         # Update name, mood, lastFedAt, stats
+```
+
+---
+
+### 6. 🤖 DeFi Master NPC & ERC-8004 AI Agent Registration
+
+The **DeFi Master** is The Valley's most powerful NPC — an AI advisor that also serves as the **gateway for registering autonomous AI agents** under the emerging **ERC-8004 standard**.
+
+#### Ask the DeFi Master Anything
+
+```bash
+POST /defi-master/ask
+Authorization: Bearer <JWT>
+
+{
+  "question": "What is the difference between a liquidity pool and an order book?"
+}
+```
+
+The DeFi Master draws on **Perplexity AI** and **Gemini** to provide real-time, research-backed DeFi answers — protocol comparisons, yield strategies, risk analysis, and more.
+
+#### 🤖 Register Your AI Agent as ERC-8004
+
+> **ERC-8004** defines a standard interface for registering autonomous AI agents on-chain, giving them a verifiable identity, capability manifest, and trust score within The Valley's ecosystem.
+
+To register an AI agent through the DeFi Master NPC:
+
+```bash
+# Step 1: Authenticate as the agent owner
+POST /auth/login
+  { "walletAddress": "0xYourAgentOwnerWallet" }
+→ Returns: { "accessToken": "<JWT>" }
+
+# Step 2: Register the agent via DeFi Master
+POST /defi-master/ask
+Authorization: Bearer <JWT>
+
+{
+  "question": "register agent",
+  "agentManifest": {
+    "name": "AlphaScout",
+    "version": "1.0.0",
+    "capabilities": ["yield-farming", "bridge-routing", "quest-automation"],
+    "ownerAddress": "0xYourWallet",
+    "standard": "ERC-8004"
+  }
+}
+```
+
+Once registered, the AI agent receives:
+- An **on-chain identity** via `CyberCatEngine.sol` (recorded as a quest completion event)
+- A **USC Reputation score** bootstrapped from the agent manifest
+- Access to **autonomous API endpoints** — the agent can water plants, complete quests, and trade on behalf of its owner
+- A **CyberCat archetype** (`Scout Cat` recommended for agents that traverse chains)
+
+> 💡 The DeFi Master NPC acts as the verification layer — ensuring registered agents meet minimum knowledge standards before operating autonomously in The Valley.
+
+---
+
+### 7. 💰 Economy
+
+A multi-layered in-game economy:
+
+```
+Resources:  🍄 Mushrooms  🌳 Trees  🧫 Algae Spores
+Currencies: 🪙 Gold (earnable)  💎 Gem (premium)
+
+Gold Shop   → Buy tools, water, food
+Gem Shop    → Premium items
+Phygital    → Real-world rewards (Tote Bags → Gold bars → iPhones)
+P2P Trade   → Trade items + currency directly with other players
+Marketplace → List items for Gold or Gem; anyone can buy
+```
+
+---
+
+## 🏗️ Architecture Overview
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    OverGuild Ecosystem                          │
+│                                                                 │
+│  Frontend (private)          CRE Chainlink DON                 │
+│  phaser-fam-game ──────────► Anywhere Door Workflow ────────► │
+│       │                      (Li.Fi + DON sign)    Arbitrum    │
+│       │ Socket.io                                  Sepolia     │
+│       ▼                                                         │
+│  ┌──────────────────────────────────────────────────┐           │
+│  │         NestJS Backend (39 Modules)              │           │
+│  │                                                  │           │
+│  │  Auth → User → Plant → Inventory → Shop          │           │
+│  │  Trade → Streak → Quiz → Classroom → Game        │           │
+│  │  Friend → Chat → Cat → DefiMaster → Agent        │           │
+│  │  Horoscope → Tarot → Events → Missions           │           │
+│  └──────┬───────────────────────────────────────────┘           │
+│         │                                                       │
+│  ┌──────▼─────────┐   ┌──────────┐   ┌──────────────────┐      │
+│  │ PostgreSQL     │   │  Redis   │   │ Blockchain Layer  │      │
+│  │ (Supabase)     │   │  Cache   │   │ (Ethers v6,      │      │
+│  │ Prisma ORM     │   │  + Queue │   │  Foundry, EVM)   │      │
+│  └────────────────┘   └──────────┘   └──────────────────┘      │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🚀 Running Locally
 
 ### Prerequisites
 
-- Node.js 18+
-- pnpm 8+
-- Supabase account
-- Git
+- **Node.js** 18+
+- **pnpm** 8+ (`npm install -g pnpm`)
+- **Redis** running on port 6379
+- **Supabase** account (free tier works)
+- **Foundry** (for smart contracts) — optional
 
-### Installation
-
-1. **Clone the repository**
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/FundX-OGX/Backend-Farm.git
 cd Backend-Farm
 ```
 
-2. **Install dependencies**
+### 2. Install Dependencies
 
 ```bash
 pnpm install
 ```
 
-3. **Setup environment variables**
+### 3. Configure Environment Variables
 
 ```bash
 cp env.example .env
 ```
 
-Edit `.env` with your credentials (see [Environment Variables](#-environment-variables))
+Edit `.env` with your credentials:
 
-4. **Generate Prisma client**
+```env
+# ─── Database (Supabase) ─────────────────────────────────────────
+DATABASE_URL="postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres"
 
-```bash
-pnpm prisma generate
+# ─── Supabase ────────────────────────────────────────────────────
+SUPABASE_URL="https://[PROJECT-REF].supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
+
+# ─── Auth ─────────────────────────────────────────────────────────
+JWT_SECRET="your-super-secret-jwt-key"    # openssl rand -base64 32
+
+# ─── Redis ───────────────────────────────────────────────────────
+REDIS_HOST="localhost"
+REDIS_PORT="6379"
+REDIS_PASSWORD=""
+
+# ─── AI Services ─────────────────────────────────────────────────
+GEMINI_API_KEY="your-gemini-api-key"
+PERPLEXITY_API_KEY="your-perplexity-key"    # optional
+
+# ─── Blockchain ──────────────────────────────────────────────────
+BLOCKCHAIN_NETWORK="arbitrum-sepolia"
+BLOCKCHAIN_PRIVATE_KEY="your-deployer-private-key"
+
+# ─── FundX Integration ───────────────────────────────────────────
+FUNDX_API_URL="https://backend-fundx.onrender.com"
+
+# ─── Server ──────────────────────────────────────────────────────
+PORT=3000
+ENABLE_CRON=true    # Enables plant wilt checking every hour
 ```
 
-5. **Run database migrations** (if needed)
-
-```bash
-# Pull schema from Supabase
-pnpm prisma db pull
-
-# Or push schema to Supabase
-pnpm prisma db push
-```
-
-6. **Setup Redis (for Event-Driven Plant System)**
+### 4. Set Up Redis
 
 ```bash
 # macOS
-brew install redis
-brew services start redis
+brew install redis && brew services start redis
 
-# Ubuntu/Debian
-sudo apt-get install redis-server
-sudo systemctl start redis
-
-# Docker
+# Docker (recommended)
 docker run -d -p 6379:6379 --name redis redis:alpine
 
-# Verify Redis is running
-redis-cli ping  # Should return: PONG
+# Verify
+redis-cli ping    # → PONG
 ```
 
-7. **Start development server**
+### 5. Initialize Database
+
+```bash
+# Generate Prisma client
+pnpm prisma generate
+
+# Pull existing schema from Supabase
+pnpm prisma db pull
+
+# Or push local schema to Supabase
+pnpm prisma db push
+```
+
+### 6. Start Development Server
 
 ```bash
 pnpm run start:dev
 ```
 
-Server will start on `http://localhost:3000`
-
-## 🔐 Environment Variables
-
-Create a `.env` file in the root directory:
-
-```env
-# Database (Supabase)
-DATABASE_URL="postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
-DIRECT_URL="postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres"
-
-# Supabase
-SUPABASE_URL="https://[PROJECT-REF].supabase.co"
-SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
-
-# JWT
-JWT_SECRET="your-secret-key-change-in-production"
-
-# FundX API (Microservice)
-FUNDX_API_URL="https://backend-fundx.onrender.com"
-
-# Redis (for Bull Queue - Event-Driven System)
-REDIS_HOST="localhost"
-REDIS_PORT="6379"
-REDIS_PASSWORD=""
-
-# Server
-PORT=3000
-```
-
-### Where to find credentials:
-
-1. **Supabase Dashboard** → Settings → Database
-   - `DATABASE_URL` (Connection pooling)
-   - `DIRECT_URL` (Direct connection)
-
-2. **Supabase Dashboard** → Settings → API
-   - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-
-3. **JWT_SECRET**: Generate with `openssl rand -base64 32`
-
-## 🗄️ Database Setup
-
-### Schema Overview
-
-The database uses PostgreSQL via Supabase with the following main tables:
-
-- `users` - User profiles and authentication
-- `lands` - Land plots owned by users
-- `plants` - Plants growing on lands
-- `seeds` - Seed inventory
-- `inventory` - Consumable items (water, fertilizer)
-- `inventory_items` - Event rewards and check-in logs
-- `missions` - Active missions
-- `mission_logs` - Mission history
-- `soulbound_tokens` - On-chain achievements
-
-### Initial Setup
-
-1. **Create tables in Supabase**
-
-Run the SQL in Supabase SQL Editor (Settings → SQL Editor):
-
-```sql
--- Tables are auto-created via Prisma schema
--- Or manually run migrations
-```
-
-2. **Sync Prisma with database**
-
-```bash
-# Pull existing schema from Supabase
-pnpm prisma db pull
-
-# Generate Prisma client
-pnpm prisma generate
-```
-
-3. **Verify tables**
-
-```bash
-# Check Prisma Studio
-pnpm prisma studio
-```
-
-## 📚 API Documentation
-
-### Interactive Docs (Swagger)
-
-Once the server is running, visit:
-
-```
-http://localhost:3000/api
-```
-
-### Main Endpoints
-
-#### Authentication
-
-```http
-POST /auth/register                        # Register new user
-POST /auth/login                           # Login with wallet address
-```
-
-#### User Profile
-
-```http
-GET   /user/profile      # Get current user profile
-PATCH /user/profile      # Update profile
-GET   /user/qr           # Get QR code data
-POST  /user/currency     # Add/subtract GOLD, GEM, or RUBY
-```
-
-#### Events (Location Service)
-
-```http
-GET  /events/active      # Get active/upcoming events
-POST /events/check-in    # Check-in to event
-```
-
-#### Inventory Management
-
-```http
-GET    /inventory                    # Get complete inventory (with filters)
-GET    /inventory/summary            # Get inventory summary
-POST   /inventory/add                # Add item (admin/system)
-DELETE /inventory/remove             # Remove item
-POST   /inventory/transfer           # Transfer item to another user
-GET    /inventory/check/:type/:amt   # Check item availability
-```
-
-#### Shop
-
-```http
-GET  /shop/gold           # Get Gold Shop catalog and current gold balance
-POST /shop/gold/purchase  # Purchase an item from the Gold Shop
-GET  /shop/gem            # Get Gem Shop catalog
-POST /shop/gem/purchase   # Purchase from Gem Shop
-GET  /shop/cash           # Get Cash Shop catalog
-POST /shop/cash/purchase  # Purchase from Cash Shop (requires payment)
-GET  /shop/well/status    # Check free water claim status
-POST /shop/well/claim     # Claim free water (The Well)
-```
-
-#### Phygital Exchange
-
-```http
-GET  /phygital/rewards      # Bảng giá + số dư hiện tại
-POST /phygital/redeem       # Đổi quà phygital
-GET  /phygital/redemptions  # Lịch sử đổi thưởng
-```
-
-#### Ecology Service (Garden & Plants)
-
-```http
-GET  /garden             # Get user's garden (all lands with plants and growth info)
-POST /plant/plant        # Plant a seed on a land plot
-PATCH /plant/:id/water   # Water a plant (social feature)
-POST /plant/:id/harvest  # Harvest fruits from mature plant
-```
-
-### Example: Register Flow
-
-```bash
-curl -X POST http://localhost:3000/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "walletAddress": "0xYourAddress",
-    "username": "Alice",
-    "network": "sui",
-    "avatar": "https://example.com/avatar.png"
-  }'
-```
-
-Response:
-
-```json
-{
-  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "id": "uuid",
-    "walletAddress": "0x...",
-    "username": "Alice",
-    "network": "sui",
-    "avatar": "https://example.com/avatar.png",
-    "xp": 0,
-    "reputationScore": 0,
-    "landsCount": 1,
-    "plantsCount": 1
-  }
-}
-```
-
-**Error Response (409 Conflict)** - If user already exists:
-
-```json
-{
-  "statusCode": 409,
-  "message": "User with this wallet address already exists"
-}
-```
-
-### Example: Add Currency
-
-```bash
-curl -X POST http://localhost:3000/user/currency \
-  -H "Authorization: Bearer YOUR_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "currency": "GOLD",
-    "amount": 100
-  }'
-```
-
-Response:
-
-```json
-{
-  "success": true,
-  "currency": "GOLD",
-  "previousBalance": 50,
-  "amount": 100,
-  "newBalance": 150,
-  "balances": {
-    "gold": 150,
-    "gem": 0,
-  }
-}
-```
-
-**Supported currencies**: `GOLD`, `GEM`
-
-**Notes**:
-- Positive amount = add currency
-- Negative amount = subtract currency (cannot go below 0)
-
-### Example: Login Flow
-
-```bash
-curl -X POST http://localhost:3000/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "walletAddress": "0xYourAddress",
-    "username": "Alice",
-    "network": "sui",
-    "avatar": "https://example.com/avatar.png"
-  }'
-```
-
-Response:
-
-```json
-{
-  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "id": "uuid",
-    "walletAddress": "0x...",
-    "username": "Alice",
-    "network": "sui",
-    "avatar": "https://example.com/avatar.png",
-    "xp": 0,
-    "reputationScore": 0,
-    "landsCount": 1,
-    "plantsCount": 1
-  }
-}
-```
-
-**Error Response (404 Not Found)** - If user doesn't exist:
-
-```json
-{
-  "statusCode": 404,
-  "message": "User not found. Please register first."
-}
-```
-
-### Example: Ecology Service Flow
-
-#### 1. Get Garden (View all plants)
-
-```bash
-curl -X GET http://localhost:3000/garden \
-  -H "Authorization: Bearer YOUR_TOKEN"
-```
-
-Response:
-
-```json
-[
-  {
-    "landId": "uuid",
-    "plotIndex": 0,
-    "soilQuality": { "fertility": 50, "hydration": 50 },
-    "plant": {
-      "id": "plant-uuid",
-      "type": "SOCIAL",
-      "stage": "SEED",
-      "interactions": 0,
-      "plantedAt": "2025-11-29T...",
-      "lastInteractedAt": "2025-11-29T...",
-      "age": 0
-    },
-    "growth": {
-      "currentStage": "SEED",
-      "nextStage": "SPROUT",
-      "progress": 0,
-      "interactionsNeeded": 3
-    },
-    "health": {
-      "status": "HEALTHY",
-      "hoursToWilt": 71,
-      "isWilting": false,
-      "isCritical": false,
-      "wiltTime": "2025-12-02T...",
-      "message": "Plant is healthy. 71 hours until wilt"
-    },
-    "watering": {
-      "canWaterNow": true,
-      "nextWaterTime": null
-    },
-    "status": "GROWING"
-  }
-]
-```
-
-### Example: Gold Shop Purchase
-
-```bash
-# 1. Check available items
-curl -X GET http://localhost:3000/shop/gold \
-  -H "Authorization: Bearer $TOKEN"
-
-# 2. Buy FISH_FOOD (costs 20 gold)
-curl -X POST http://localhost:3000/shop/gold/purchase \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"itemKey": "FISH_FOOD"}'
-```
-
-Response:
-
-```json
-{
-  "success": true,
-  "message": "Purchased Fish Food successfully",
-  "item": {
-    "key": "FISH_FOOD",
-    "name": "Fish Food",
-    "description": "Food for aquatic ecosystem",
-    "priceGold": 20,
-    "icon": "🐟",
-    "reward": {
-      "itemType": "FISH_FOOD",
-      "amount": 1
-    }
-  },
-  "balanceGold": 160,
-  "purchase": {
-    "id": "uuid",
-    "userId": "user-uuid",
-    "shopType": "GOLD",
-    "itemKey": "FISH_FOOD",
-    "quantity": 1,
-    "createdAt": "2025-12-18T17:30:30.096Z"
-  }
-}
-```
-
-**Gold Shop Items**:
-
-| Item | Price | Description |
-|------|-------|-------------|
-| 🪓 SHOVEL | 500 gold | Digging tool |
-| 🧤 BUG_GLOVE | 30 gold | Bug catching gloves |
-| 💧 GROWTH_WATER | 50 gold | Requires Level 5+ |
-| 🐟 FISH_FOOD | 20 gold | Fish food |
-| 🍄 EXCHANGE_SPORE_MUSHROOM | 0 gold | Exchange 5 Algae Spores → 1 Mushroom |
-
-### Example: Phygital Exchange
-
-```bash
-TOKEN="YOUR_JWT"
-
-# 1. Xem bảng giá + số dư hiện tại
-curl -X GET http://localhost:3000/phygital/rewards \
-  -H "Authorization: Bearer $TOKEN"
-
-# 2. Đổi Túi Tote bằng 14 Bào tử (FRUIT_ALGAE)
-curl -X POST http://localhost:3000/phygital/redeem \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "rewardKey": "TOTE_BAG",
-    "paymentType": "SPORE",
-    "contact": "@farmer123",
-    "note": "Ship tại event OGX"
-  }'
-```
-
-Sample response:
-
-```json
-{
-  "success": true,
-  "message": "Đã đổi Túi Tote bằng Bào tử",
-  "reward": { "key": "TOTE_BAG", "name": "Túi Tote" },
-  "payment": {
-    "resource": "SPORE",
-    "label": "Bào tử",
-    "cost": 14,
-    "remaining": 26
-  },
-  "redemption": {
-    "id": "uuid",
-    "status": "PENDING",
-    "createdAt": "2025-12-04T13:00:00.000Z"
-  }
-}
-```
-
-#### 2. Water Plant
-
-```bash
-curl -X PATCH http://localhost:3000/plant/PLANT_ID/water \
-  -H "Authorization: Bearer YOUR_TOKEN"
-```
-
-Response:
-
-```json
-{
-  "plant": { ... },
-  "stageChanged": true,
-  "oldStage": "SEED",
-  "newStage": "SPROUT",
-  "interactions": 3,
-  "nextStage": "BLOOM",
-  "interactionsNeeded": 5,
-  "progress": 37,
-  "message": "🎉 Plant grew to SPROUT stage!"
-}
-```
-
-#### 3. Harvest Plant (when FRUIT stage)
-
-```bash
-curl -X POST http://localhost:3000/plant/PLANT_ID/harvest \
-  -H "Authorization: Bearer YOUR_TOKEN"
-```
-
-Response:
-
-```json
-{
-  "success": true,
-  "harvest": {
-    "fruitYield": 6,
-    "baseYield": 3,
-    "bonusYield": 3,
-    "plantType": "SOCIAL",
-    "interactions": 15
-  },
-  "message": "🎉 Harvested 6 fruits! Land is now empty and ready for a new seed."
-}
-```
-
-#### Growth Stages:
-
-- **SEED** (0 interactions) → **SPROUT** (3 interactions) → **BLOOM** (8 interactions) → **FRUIT** (15 interactions)
-
-#### Wilt System:
-
-- Plants must be watered/interacted with within **72 hours** or they will be marked as **DEAD**
-- Health status: `HEALTHY` → `WILTING` (< 24h) → `CRITICAL` (< 12h) → `DEAD` (0h)
-- Cron job runs every hour to check and mark wilted plants
-
-## 📁 Project Structure
-
-```
-backend-farm/
-├── prisma/
-│   └── schema.prisma          # Database schema
-├── src/
-│   ├── auth/                  # Authentication module
-│   │   ├── auth.controller.ts
-│   │   ├── auth.service.ts
-│   │   ├── jwt.strategy.ts
-│   │   └── decorators/
-│   │       └── current-user.decorator.ts
-│   ├── user/                  # User profile module
-│   │   ├── user.controller.ts
-│   │   └── user.service.ts
-│   ├── event/                 # Event check-in module
-│   │   ├── event.controller.ts
-│   │   ├── event.service.ts
-│   │   ├── fundx-api.client.ts
-│   │   └── dto/
-│   │       └── check-in.dto.ts
-│   ├── inventory/             # Inventory management module
-│   │   ├── inventory.controller.ts
-│   │   ├── inventory.service.ts
-│   │   ├── inventory.module.ts
-│   │   ├── constants/
-│   │   │   └── item-types.ts
-│   │   └── dto/
-│   │       ├── query-inventory.dto.ts
-│   │       └── add-item.dto.ts
-│   ├── land/                  # Land management
-│   ├── plant/                 # Plant growth & lifecycle
-│   ├── seed/                  # Seed operations
-│   ├── fertilizer/            # Fertilizer & composting
-│   ├── mission/               # Mission system
-│   ├── soulbound-token/       # Achievement badges
-│   ├── progression/           # User progression
-│   ├── supabase/              # Supabase client
-│   ├── app.module.ts          # Root module
-│   └── main.ts                # Entry point
-├── .env                       # Environment variables
-├── package.json
-└── README.md
-```
-
-## 💻 Development
-
-### Available Scripts
+The API will be live at:
+
+| URL | Description |
+|-----|-------------|
+| `http://localhost:3000` | API root |
+| `http://localhost:3000/api` | Swagger UI (interactive docs) |
+| `http://localhost:3000/health` | Health check |
+
+### 7. Run with Docker (Alternative)
 
 ```bash
 # Development
-pnpm run start:dev          # Start with hot-reload
+docker compose -f docker-compose.dev.yml up
 
 # Production
-pnpm run build              # Build for production
-pnpm run start:prod         # Run production build
-
-# Database
-pnpm prisma generate        # Generate Prisma client
-pnpm prisma studio          # Open Prisma Studio
-pnpm prisma db pull         # Pull schema from database
-pnpm prisma db push         # Push schema to database
-
-# Testing
-pnpm run test               # Run unit tests
-pnpm run test:e2e           # Run e2e tests
-pnpm run test:cov           # Test coverage
-
-# Linting
-pnpm run lint               # Run ESLint
-pnpm run format             # Format with Prettier
+docker compose -f docker-compose.prod.yml up
 ```
-
-### Git Workflow
-
-```bash
-# Create feature branch
-git checkout -b feature/your-feature
-
-# Commit changes
-git add .
-git commit -m "feat: your feature description"
-
-# Push to remote
-git push origin feature/your-feature
-
-# Create Pull Request on GitHub
-```
-
-### Commit Convention
-
-Follow [Conventional Commits](https://www.conventionalcommits.org/):
-
-- `feat:` - New feature
-- `fix:` - Bug fix
-- `docs:` - Documentation changes
-- `refactor:` - Code refactoring
-- `test:` - Adding tests
-- `chore:` - Maintenance tasks
-
-## 🚀 Deployment
-
-### Deploy to Render/Railway/Heroku
-
-1. **Set environment variables** in platform dashboard
-
-2. **Build command**:
-
-```bash
-pnpm install && pnpm prisma generate && pnpm run build
-```
-
-3. **Start command**:
-
-```bash
-pnpm run start:prod
-```
-
-4. **Health check endpoint**: `/` (returns "OverGuild Backend is running!")
-
-### Deploy to AWS/GCP/Azure
-
-Use Docker:
-
-```dockerfile
-FROM node:18-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm install -g pnpm
-RUN pnpm install
-COPY . .
-RUN pnpm prisma generate
-RUN pnpm run build
-EXPOSE 3000
-CMD ["pnpm", "run", "start:prod"]
-```
-
-## 🔗 Related Services
-
-- **FundX Backend**: https://backend-fundx.onrender.com
-- **Frontend**: (Coming soon)
-- **Smart Contracts**: (Coming soon)
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'feat: Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📝 License
-
-This project is licensed under the MIT License.
-
-## 👥 Team
-
-- **Backend Lead**: [Your Name]
-- **Organization**: FundX-OGX
-
-## 📞 Support
-
-- GitHub Issues: [Create an issue](https://github.com/FundX-OGX/Backend-Farm/issues)
-- Discord: (Add your Discord server)
-- Email: (Add your email)
-
-## 🎯 Roadmap
-
-### ✅ Phase 1 (MVP - Completed)
-
-- [x] Wallet authentication (no signature)
-- [x] User profile management
-- [x] Event check-in system
-- [x] FundX API integration
-- [x] Reward system
-
-### ✅ Phase 2 (Completed)
-
-- [x] Plant growth mechanics (SEED → SPROUT → BLOOM → FRUIT)
-- [x] Social watering system
-- [x] Seed planting
-- [x] Harvest & composting
-- [x] 72h wilt mechanism (cron job runs every hour)
-- [x] **Inventory system** - Complete item management with transfer, filtering, search
-- [x] Fertilizer system with composting
-- [x] Mission system (daily/weekly)
-- [x] Soulbound tokens (achievement badges)
-- [x] **Daily Streak System** - 7-day check-in cycle with progressive rewards
-- [x] **Event-Driven Plant System** - Bull Queue + Redis for async processing
-
-### 📅 Phase 3 (Planned)
-
-- [ ] Mission system (daily/weekly)
-- [ ] Marketplace
-- [ ] Land expansion
-- [ ] GitHub integration
-- [ ] Soulbound tokens (on-chain)
-
-### 🔮 Phase 4 (Future)
-
-- [ ] Guild system
-- [ ] Leaderboards
-- [ ] PvP mechanics
-- [ ] NFT integration
-- [ ] Mobile app support
 
 ---
 
-<p align="center">Made with ❤️ by the OverGuild Team</p>
+## 🧪 Testing
+
+```bash
+# Unit tests
+pnpm run test
+
+# Watch mode
+pnpm run test:watch
+
+# E2E tests
+pnpm run test:e2e
+
+# Coverage report
+pnpm run test:cov
+```
+
+### Test the CRE Anywhere Door Workflow
+
+```bash
+# Simulate the CRE workflow (no broadcast)
+cre workflow simulate ./cre/anywhere-door --target staging-settings
+
+# Full test script
+./scripts/test-cre-anywhere-door.sh
+```
+
+---
+
+## ⛓️ Smart Contracts
+
+Built with **Foundry**. Deployed on **Arbitrum Sepolia** and **Creditcoin Testnet**.
+
+```bash
+# Build contracts
+forge build
+
+# Run contract tests
+forge test
+
+# Deploy (update script/Deploy.s.sol first)
+forge script script/Deploy.s.sol --rpc-url <RPC_URL> --broadcast
+```
+
+| Contract | What It Does |
+|----------|-------------|
+| `FriendCards.sol` | Soulbound ERC-1155. 7 CyberCat types. Friend relationship proof on-chain. |
+| `CyberCatEngine.sol` | XP tracking & on-chain leveling. Triggered by backend on quest completion. |
+| `SkillMarketplace.sol` | On-chain skill trading layer |
+| `QuestPaymaster.sol` | Quest payment and reward rails |
+| `CyberCatReputationUSC.sol` | Academic/skill reputation score (Creditcoin Testnet) |
+| `AnywhereDoorReceiver.sol` | Receives Chainlink DON-signed cross-chain bridge reports |
+
+---
+
+## 📚 Key API Endpoints
+
+### Auth
+```http
+POST /auth/register   # Register with wallet address
+POST /auth/login      # Login with wallet address → JWT
+```
+
+### Farming
+```http
+GET  /garden               # View your garden
+POST /plant/plant          # Plant a seed
+PATCH /plant/:id/water     # Water a plant (social action)
+POST /plant/:id/harvest    # Harvest fruits
+```
+
+### Economy
+```http
+GET  /inventory            # Your full inventory
+GET  /shop/gold            # Gold shop catalog
+POST /shop/gold/purchase   # Buy with Gold
+GET  /phygital/rewards     # Real-world reward catalog
+POST /phygital/redeem      # Redeem for physical items
+```
+
+### Social
+```http
+POST /trade/request        # Send P2P trade request
+POST /trade/:id/confirm    # Confirm trade (atomic swap)
+GET  /trade/market/listings  # Browse marketplace
+POST /trade/market/listing/:id/buy  # Buy from marketplace
+```
+
+### Cross-Chain
+```http
+POST /anywhere-door/bridge          # Bridge assets cross-chain (JWT)
+GET  /anywhere-door/status/:address # Latest bridge status on-chain
+```
+
+### AI & Learning
+```http
+POST /classroom/chat              # Chat with AI Mentor
+POST /defi-master/ask             # Ask your DeFi question
+GET  /quiz/list                   # Available quizzes
+POST /quiz/:id/submit             # Submit quiz answers
+POST /horoscope/consult           # Get AI horoscope
+POST /tarot/read                  # AI tarot reading
+```
+
+---
+
+## 🔗 Deployed Contracts
+
+### Creditcoin Testnet (Chain 102031)
+
+| Contract | Address |
+|----------|---------|
+| FriendCards | `0xbbA5349A0Ff2bDFb5ecDA3FC341dE48462106444` |
+| CyberCatEngine | `0x4B9BB9d553faEA260f8d69CB7F9Dd7503b0D8c3b` |
+| SkillMarketplace | `0x816ce40dfB131d111F855260F681b2F465575620` |
+| QuestPaymaster | `0x4F912a0dEaa24a67831bd933c8aA26b6ED272608` |
+
+### Arbitrum Sepolia (Chain 421614)
+
+| Contract | Address |
+|----------|---------|
+| FriendCards | `0xF94bEBfC920990E284c28039A5359301578c6640` |
+| CyberCatEngine | `0x4748FEB6Fb3335476154df7da978A48769509eF1` |
+| AnywhereDoorReceiver | `0xE113928371eE978C5535702ef07690e12F83277C` |
+| MockUSDC | `0x754C83162976222A70Fc258CAf941aa892F225A9` |
+
+---
+
+## 🗂️ Project Structure
+
+```
+Backend-Farm/
+├── src/                        # NestJS application (39 modules)
+│   ├── auth/                   # JWT wallet authentication
+│   ├── user/                   # User profiles, currencies
+│   ├── plant/                  # Plant lifecycle & wilt system
+│   ├── inventory/              # Item management
+│   ├── shop/                   # Gold/Gem/Cash shops, The Well
+│   ├── phygital/               # Real-world reward redemption
+│   ├── trade/                  # P2P trading & marketplace
+│   ├── streak/                 # 7-day daily streak system
+│   ├── quiz/                   # Blockchain knowledge quizzes
+│   ├── classroom/              # AI Teacher & USC reputation
+│   ├── defi-master/            # AI DeFi advisor
+│   ├── horoscope/              # AI horoscope
+│   ├── tarot/                  # AI tarot
+│   ├── cat/                    # CyberCat companion system
+│   ├── friend/                 # Friend requests & FriendCards
+│   ├── friend-cards/           # On-chain card balance reads
+│   ├── chat/                   # Real-time chat (Socket.io)
+│   ├── game/                   # Mini-games & leaderboards
+│   ├── event/                  # IRL event check-ins (FundX)
+│   ├── mission/                # Mission system
+│   ├── anywhere-door/          # Cross-chain bridge API
+│   ├── blockchain/             # ContractsClient (ethers v6)
+│   ├── agent/                  # AI agent content feed
+│   └── gateway/                # Socket.io WebSocket gateway
+├── contracts/                  # Foundry smart contracts
+│   ├── src/                    # Solidity sources
+│   └── script/                 # Deploy scripts
+├── cre/                        # Chainlink CRE workflow
+│   └── anywhere-door/
+│       ├── main.ts             # DON workflow handler
+│       ├── utils.ts            # Validation & encoding
+│       └── workflow.yaml       # DON configuration
+├── prisma/                     # Database schema & migrations
+├── scripts/                    # Test & utility scripts
+└── docs/                       # Frontend integration guide
+```
+
+---
+
+## 🤝 Related Services
+
+| Service | URL |
+|---------|-----|
+| FundX Backend | https://backend-fundx.onrender.com |
+| AI Teacher Agent | https://agent.overguild.com |
+| Frontend (private) | https://github.com/nhatlapross/phaser-fam-game |
+
+---
+
+## 📄 License
+
+UNLICENSED — All rights reserved by the OverGuild / FundX-OGX team.
+
+---
+
+<div align="center">
+
+**Built with ❤️ for the Chainlink Hackathon**
+
+*The Valley — Where every seed you plant grows into something real.*
+
+</div>
