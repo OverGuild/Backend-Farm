@@ -111,6 +111,7 @@ Copy `env.example` to `.env` to get started.
 
 The `.context/` directory contains living documentation:
 - `active_state.md` — Current focus and active bugs (**read before coding**)
+- `product_knowledge.md` — Core product vision, features, and mechanics for the AI agent to learn from.
 - `project_architecture.md` — Architecture decisions
 - `business_logic.md` — Business rules
 - `agent_skills.md` — Agent capabilities manifest

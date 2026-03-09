@@ -1,5 +1,5 @@
 -- DropIndex
-DROP INDEX "user_badges_status_idx";
+DROP INDEX IF EXISTS "user_badges_status_idx";
 
 -- CreateTable
 CREATE TABLE "redemption_logs" (
